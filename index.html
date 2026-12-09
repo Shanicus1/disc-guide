@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disc Guide</title>
+<style>
+  :root{color-scheme:light dark;--bg:#f6f4ef;--card:#fff;--ink:#1d2421;--muted:#5f6b66;--line:#dfe3df;--green:#2f7d5b}
+  @media (prefers-color-scheme:dark){:root{--bg:#141816;--card:#1d2321;--ink:#e9eeeb;--muted:#9aa7a1;--line:#2f3834}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:640px;margin:0 auto;padding:32px 16px 60px}
+  h1{font-size:1.8rem;margin:0 0 4px}
+  p{color:var(--muted);margin:0 0 20px}
+  a.card{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0;color:inherit;text-decoration:none}
+  a.card:hover,a.card:focus-visible{border-color:var(--green);outline:none}
+  .disc{width:48px;height:48px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 5px #0002}
+  .card b{display:block;font-size:1.05rem}
+  .card span{color:var(--muted);font-size:.88rem}
+  .tip{font-size:.85rem;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Disc guide</h1>
+  <p>Pick your bag. Each guide shows your discs' flight paths, a stability map, gaps to fill, a hole planner and a 3D flight replay.</p>
+  <a class="card" href="shane.html"><div class="disc" style="background:#2f6ea8"></div><div><b>Shane</b><span>10 discs</span></div></a>
+  <a class="card" href="tyler.html"><div class="disc" style="background:#c2453b"></div><div><b>Tyler</b><span>15 discs</span></div></a>
+  <p class="tip">On a phone, open a guide and use your browser's "Add to Home Screen" to keep it like an app. Set your max distance in the Conditions bar at the top of your guide.</p>
+</main>
+</body>
+</html>
