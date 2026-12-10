@@ -200,6 +200,11 @@
   .dc-card{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);margin-bottom:10px} .dc-card span{font-size:.8rem;color:var(--muted)} .dc-card .goal{font-weight:900;color:#ffd23f}
   .big-go.alt{background:#2c3c31;color:var(--ink);margin-top:8px}
   .lb{width:100%;border-collapse:collapse;font-size:.85rem} .lb th,.lb td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left} .lb tr.me{background:rgba(255,122,26,.18);font-weight:800}
+  #intro{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.85);text-align:center;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s cubic-bezier(.2,1.4,.4,1);
+         background:linear-gradient(180deg,rgba(31,61,43,.92),rgba(14,22,17,.92));border:3px solid #f2c230;border-radius:18px;padding:12px 26px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45);min-width:220px}
+  #intro.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #in-c{font-size:.75rem;color:#f2c230;font-weight:800;letter-spacing:.06em;text-transform:uppercase} #in-h{font-size:clamp(36px,11vw,54px);font-weight:900;line-height:1.05}
+  #in-p{display:flex;gap:14px;justify-content:center;font-size:1.1rem} #in-p b:last-child{color:#f2c230} #in-n{font-size:.78rem;color:var(--muted);margin-top:5px}
   #toast{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 4px);transform:translate(-50%,-80px);z-index:30;background:rgba(10,16,12,.9);border:1.5px solid rgba(255,255,255,.2);border-radius:14px;padding:8px 14px;
          font-size:.9rem;pointer-events:none;transition:transform .3s cubic-bezier(.2,1.4,.4,1);max-width:92vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
   #toast.on{transform:translate(-50%,0)} #toast span{color:var(--muted);font-size:.78rem} #toast.ach{border-color:#ffd23f} #toast.lvl{border-color:#8dff8a}
@@ -274,6 +279,7 @@
   <div id="aicard"><div id="aic-icons"></div><div><div id="aic-name"></div><div id="aic-shot"></div><div id="aic-sub"></div></div></div>
   <div id="replay"><b>▶ REPLAY</b><span id="replay-t"></span><i>tap to skip</i></div>
   <div id="toast"></div>
+  <div id="intro"><div id="in-c"></div><div id="in-h"></div><div id="in-p"></div><div id="in-n"></div></div>
   <div id="celebrate"><div id="cel-conf"></div><div class="card"><div id="cel-nm"></div><div id="cel-sub"></div></div></div>
   <div id="sink"><div class="d" id="sink-d"></div><div class="p" id="sink-p"></div><div class="bar"><i id="sink-bar"></i></div></div>
 
@@ -764,6 +770,22 @@ function buildHole(h){
     const tx=new THREE.CanvasTexture(cv); tx.encoding=THREE.sRGBEncoding; const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.6),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}));
     sign.position.set(mando.x,y+2.7,mando.z); sign.rotation.y=Math.atan2(-mando.dx,-mando.dz); if(mando.side<0) sign.scale.x=-1; holeGroup.add(sign);
     const dzR=new THREE.Mesh(new THREE.RingGeometry(1.1,1.35,28),new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide,transparent:true,opacity:.85})); dzR.rotation.x=-Math.PI/2; dzR.position.set(mando.dz2.x,groundY(mando.dz2.x,mando.dz2.z)+.07,mando.dz2.z); holeGroup.add(dzR); }
+  // tee sign: hole number, par, distance and a little map of the hole
+  { const cv=document.createElement("canvas"); cv.width=256; cv.height=320; const g=cv.getContext("2d");
+    g.fillStyle="#1f3d2b"; g.fillRect(0,0,256,320); g.strokeStyle="#f2c230"; g.lineWidth=8; g.strokeRect(6,6,244,308);
+    g.fillStyle="#fff"; g.font="900 64px sans-serif"; g.textAlign="center"; g.fillText(h.n,128,72); g.font="800 26px sans-serif"; g.fillText(`PAR ${h.par}`,128,108);
+    g.font="700 22px sans-serif"; g.fillStyle="#f2c230"; g.fillText(`${h.ft} FT`,128,136);
+    const xs=path.map(p=>p[0]), zs=path.map(p=>p[1]), mx=Math.min(...xs)-halfW, Mx=Math.max(...xs)+halfW, mz=Math.min(...zs)-6, Mz=6, sc=Math.min(180/(Mx-mx),150/(Mz-mz)), ox=128-(mx+Mx)/2*sc, oz=232-(mz+Mz)/2*sc;
+    g.strokeStyle="#6fb34a"; g.lineWidth=Math.max(6,halfW*2*sc); g.lineCap=g.lineJoin="round"; g.beginPath(); path.forEach((p,i)=>i?g.lineTo(ox+p[0]*sc,oz+p[1]*sc):g.moveTo(ox+p[0]*sc,oz+p[1]*sc)); g.stroke();
+    if(pond){ g.fillStyle="#3c7fb0"; g.beginPath(); g.arc(ox+pond.x*sc,oz+pond.z*sc,pond.r*sc,0,7); g.fill(); }
+    if(obD){ g.strokeStyle="#fff"; g.lineWidth=3; g.setLineDash([6,5]); g.beginPath(); path.forEach((p,i)=>{ const a=path[Math.max(0,i-1)], b=path[Math.min(path.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+      const x=ox+(p[0]+(-(b[1]-a[1])/l)*h.ob*obD)*sc, z=oz+(p[1]+((b[0]-a[0])/l)*h.ob*obD)*sc; i?g.lineTo(x,z):g.moveTo(x,z); }); g.stroke(); g.setLineDash([]); }
+    if(mando){ g.fillStyle="#e33"; g.beginPath(); g.arc(ox+mando.x*sc,oz+mando.z*sc,6,0,7); g.fill(); }
+    g.fillStyle="#ff7a1a"; g.beginPath(); g.arc(ox+B[0]*sc,oz+B[1]*sc,8,0,7); g.fill(); g.fillStyle="#fff"; g.fillRect(ox-5,oz-3,10,8);
+    const tx=new THREE.CanvasTexture(cv); tx.encoding=THREE.sRGBEncoding;
+    const sg=new THREE.Group(), board=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.05),[toon({color:0x4a3524}),toon({color:0x4a3524}),toon({color:0x4a3524}),toon({color:0x4a3524}),new THREE.MeshBasicMaterial({map:tx}),toon({color:0x4a3524})]);
+    board.position.y=1.25; sg.add(board); for(const sx of [-.32,.32]){ const post=new THREE.Mesh(new THREE.BoxGeometry(.07,1.3,.07),toon({color:0x5b4130})); post.position.set(sx,.65,-.04); sg.add(post); }
+    sg.position.set(-2.3,groundY(-2.3,-6.5),-6.5); sg.scale.setScalar(1.35); sg.rotation.y=.3; holeGroup.add(sg); }   // beside the tee pad, facing you as you line up
   H={h,path,basket,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,pen,aimLine,liftLine,bounds:{minX,maxX,minZ,maxZ},teeY,latOff,obD,obSide:h.ob,mando,
      meshes,fmeshes,faded:[],FMAX};
 }
@@ -1175,7 +1197,7 @@ function applyWeatherLook(){
 }
 function startHole(){
   const h=G.holes[G.hi]; buildHole(h); G.trails=[];
-  G.lie={x:0,z:0}; G.stepOrigin=null; G.mandoDone=false; ghost.visible=false; G.aim=aimToPin(); G.loft=0; G.strokesHole=0; G.disc=defaultDisc("drive"); renderDiscs(); setDiscObj(); placeDiscAtLie();
+  avatar.visible=false; aiAvatar.visible=false; G.lie={x:0,z:0}; G.stepOrigin=null; G.mandoDone=false; ghost.visible=false; G.aim=aimToPin(); G.loft=0; G.strokesHole=0; G.disc=defaultDisc("drive"); renderDiscs(); setDiscObj(); placeDiscAtLie();
   aiResetHole(); updateHud(); drawMini();
   flyover();
 }
@@ -1263,7 +1285,8 @@ let drag=null;
 /* ---- pull back on the disc to throw: down = power, sideways = hyzer/anhyzer, let go = release. Putts use a shorter, gentler pull ---- */
 const _gp=new THREE.Vector3();
 function discScreen(){ if(!discObj) return null; _gp.copy(discObj.position).project(camera); const r=view.getBoundingClientRect(), top=$("ctl").getBoundingClientRect().top;
-  return {x:clamp(r.left+(_gp.x+1)/2*r.width,60,innerWidth-60),y:Math.min(r.top+(1-_gp.y)/2*r.height,top-58)}; }   // keep the grip above the control panel
+  const st=$("styles"), sr=st&&!st.classList.contains("off")?st.getBoundingClientRect():null, minX=sr?Math.max(60,sr.right+48):60;   // stay clear of the throw-style buttons
+  return {x:clamp(r.left+(_gp.x+1)/2*r.width,minX,innerWidth-60),y:Math.min(r.top+(1-_gp.y)/2*r.height,top-58)}; }   // keep the grip above the control panel
 // where the pull ring sits: on the held disc for drives; for putts, low and centred just above the controls so your thumb stays down
 function gripPos(){ if(G.state==="putt"){ const top=$("ctl").getBoundingClientRect().top; return {x:innerWidth/2,y:top-Math.min(70,innerHeight*.085)}; } return discScreen(); }
 function pullStart(e){ const ds=gripPos(); if(!ds) return false; const gr=$("grip").getBoundingClientRect(), gx=gr.left+gr.width/2, gy=gr.top+gr.height/2, rad=Math.max(64,innerWidth*.17);
@@ -1524,7 +1547,7 @@ function aiPrep(info,go){
   $("aic-shot").textContent=pl?`${pl.d[0]} · ${pl.dir>0?"backhand":"forehand"}${pl.style!=="air"?" "+pl.style:""}${rel}`:`${info.putt.disc} · putt`;
   $("aic-sub").textContent=pl?`${Math.round(info.dft)} ft to go · ${Math.round(pl.p*100)}% power`+(c.sig?` · ${c.sig}`:""):`${Math.round(info.dft)} ft putt`;
   $("aicard").classList.add("on"); aiTag.visible=false;
-  G.state="aiprep"; prep={t:0,dur:pl?(c.prep||2):1.1,aim,go};
+  G.state="aiprep"; prep={t:0,dur:pl?(c.prep||2):1.1,aim,go,dir:pl?pl.dir:1,putt:!pl}; placeAvatar(aiAvatar,AI.lie,aim,prep.dir);
 }
 function endPrep(){ $("aicard").classList.remove("on"); aiDots.count=0; const go=prep.go; prep=null; go(); }
 /* after you make one: look back at where you threw from, then replay the shot from there a bit faster */
@@ -1578,6 +1601,7 @@ function aiLanded(){
   if(r.type==="trunk") note=" · hit a tree";
   AI.lie=unstick(lie); aiPlace(!r.water&&Math.hypot(AI.lie.x-lie.x,AI.lie.z-lie.z)<.01); say(AI.name,`${Math.round(aiDistFt())} ft to go${note}`,1200); drawMini(); setTimeout(cb,1200);
 }
+function aiAvatarHide(){ aiAvatar.visible=false; }
 function aiPuttDone(){
   const P=fl.putt, cb=fl.cb; fl=null;
   if(P.ok){ AI.holed=true; AI.done[G.hi]=true; aiTag.visible=false; say(`${AI.name} drains it`,`${AI.sh} on the hole`,1300); updateHud(); }
@@ -1715,7 +1739,8 @@ function updateGuide(power,now){
 /* ===================== throwing ===================== */
 let fl=null; // active flight
 function doThrow(power){
-  $("throw").disabled=true; G.state="flight";
+  if(!W&&avatar.visible){ $("throw").disabled=true; G.state="windup"; W={t:0,T:G.runup?.95:.45,power,run:G.runup}; return; }
+  W=null; $("throw").disabled=true; G.state="flight";
   const d=bag()[G.disc]; const sim=simulate(d,power,G.aim,G.rel,G.dir,{style:G.style});
   Object.assign(discObj.userData,{bank:G.relDeg*G.dir*Math.PI/180,pitch:.12+G.loft*.18,lp:null,sv:12,yaw:null});
   fl={sim,d,t:0,trail:[],style:G.style,power,ft:distPinFt(),from:{...G.lie}}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole; sfx.whoosh(clamp(power,.4,1.1));
@@ -1901,21 +1926,74 @@ function drawMini(){
   x.fillStyle="#fff"; x.beginPath(); x.arc(X(G.lie.x),Z(G.lie.z),3.5,0,7); x.fill();
 }
 
+/* ===================== ambient life: birds, butterflies, birdsong ===================== */
+const birds=[], flies=[];
+{ const wingG=new THREE.BufferGeometry(); wingG.setAttribute("position",new THREE.Float32BufferAttribute([0,0,0, .55,0,.18, .2,0,-.2],3)); wingG.computeVertexNormals();
+  const bm=new THREE.MeshBasicMaterial({color:0x2a2a30,side:THREE.DoubleSide});
+  for(let i=0;i<9;i++){ const b=new THREE.Group(), l=new THREE.Mesh(wingG,bm), r=new THREE.Mesh(wingG,bm); r.scale.x=-1; const body=new THREE.Mesh(new THREE.SphereGeometry(.09,6,4),bm); body.scale.set(1,.8,2.2); b.add(l,r,body);
+    b.userData={l,r,ph:Math.random()*6,rad:25+Math.random()*35,h:18+Math.random()*16,sp:.12+Math.random()*.1,cx:0,cz:0,flock:i%3}; scene.add(b); birds.push(b); }
+  const fwG=new THREE.CircleGeometry(.07,8); const cols=[0xffd23f,0xff8a3d,0xffffff,0x9fd3ff,0xff6b8a];
+  for(let i=0;i<8;i++){ const f=new THREE.Group(), m=new THREE.MeshBasicMaterial({color:cols[i%cols.length],side:THREE.DoubleSide}), a=new THREE.Mesh(fwG,m), b=new THREE.Mesh(fwG,m);
+    a.position.x=.06; b.position.x=-.06; f.add(a,b); f.userData={a,b,ph:Math.random()*6,x:0,z:0,tx:0,tz:0,y:.8}; scene.add(f); flies.push(f); } }
+function seedAmbient(){ if(!H) return; const B=H.B; birds.forEach(b=>{ const u=b.userData, f=[.25,.55,.8][u.flock]; u.cx=lerp(0,B.x,f)+(Math.random()-.5)*20; u.cz=lerp(0,B.z,f); });
+  flies.forEach(f=>{ const u=f.userData, t=Math.random(); u.x=u.tx=lerp(0,B.x,t)+(Math.random()-.5)*H.halfW*2.4; u.z=u.tz=lerp(0,B.z,t); }); }
+let chirpAt=0;
+function ambientStep(dt,now){ if(!H) return; const rain=G.wx&&G.wx.rain;
+  birds.forEach(b=>{ const u=b.userData; b.visible=rain<2; u.ph+=dt*u.sp*(u.flock+1)*.6; const a=u.ph+u.flock*2.1+birds.indexOf(b)*.12;
+    b.position.set(u.cx+Math.cos(a)*u.rad,H.groundY(u.cx,u.cz)+u.h+Math.sin(a*2)*1.5,u.cz+Math.sin(a)*u.rad); b.rotation.y=-a; const fl=Math.sin(now/90+u.ph*30)*.7; u.l.rotation.z=fl; u.r.rotation.z=-fl; });
+  flies.forEach(f=>{ const u=f.userData; f.visible=!rain; if(Math.hypot(u.tx-u.x,u.tz-u.z)<.3){ u.tx=u.x+(Math.random()-.5)*6; u.tz=u.z+(Math.random()-.5)*6; }
+    u.x+=(u.tx-u.x)*dt*.6; u.z+=(u.tz-u.z)*dt*.6; u.ph+=dt*14; f.position.set(u.x,H.groundY(u.x,u.z)+.6+Math.sin(u.ph*.2)*.35,u.z);
+    const w=Math.sin(u.ph)*1.1; u.a.rotation.y=w; u.b.rotation.y=-w; f.rotation.y=Math.atan2(u.tx-u.x,u.tz-u.z); });
+  if(!rain&&SND.ctx&&SND.on&&now>chirpAt){ chirpAt=now+3500+Math.random()*7000;   // a little birdsong now and then
+    const base=2200+Math.random()*1800, n=2+Math.floor(Math.random()*4); for(let i=0;i<n;i++){ tone(base*(1+(i%2)*.18),.09,.018,"sine",i*.13); tone(base*1.5,.05,.008,"sine",i*.13+.04); } } }
+
+/* ===================== cartoon thrower ===================== */
+function makeAvatar(shirt){ const g=new THREE.Group(), skin=toon({color:0xf1c27d}), sh=toon({color:shirt}), pants=toon({color:0x2f3a4a}), cap=toon({color:0xff7a1a}), shoe=toon({color:0xeeeeee});
+  const cap2=(r,h,m)=>{ const o=new THREE.Group(), c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),m), a=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),m), b=a.clone(); a.position.y=h/2; b.position.y=-h/2; o.add(c,a,b); return o; };
+  const hip=new THREE.Group(); hip.position.y=.92; g.add(hip);
+  const legs=[]; for(const sx of [-.11,.11]){ const L=new THREE.Group(); L.position.set(sx,0,0); const leg=cap2(.075,.62,pants); leg.position.y=-.42; L.add(leg); const f=new THREE.Mesh(new THREE.BoxGeometry(.13,.08,.24),shoe); f.position.set(0,-.86,-.05); L.add(f); hip.add(L); legs.push(L); }
+  const torso=new THREE.Group(); hip.add(torso); const body=cap2(.19,.36,sh); body.position.y=.3; torso.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.15,14,10),skin); head.position.y=.78; torso.add(head);
+  const hat=new THREE.Mesh(new THREE.SphereGeometry(.155,14,8,0,Math.PI*2,0,Math.PI/2),cap); hat.position.y=.8; torso.add(hat);
+  const brim=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.02,12,1,false,0,Math.PI),cap); brim.position.set(0,.8,-.12); brim.rotation.y=Math.PI/2; torso.add(brim);
+  const arms=[]; for(const sx of [-1,1]){ const sh2=new THREE.Group(); sh2.position.set(sx*.25,.56,0); const a=cap2(.06,.5,sh); a.position.y=-.27; sh2.add(a);
+    const hand=new THREE.Mesh(new THREE.SphereGeometry(.065,8,6),skin); hand.position.y=-.58; sh2.add(hand); torso.add(sh2); arms.push(sh2); }
+  g.userData={hip,torso,legs,arms,t:0}; g.traverse(o=>{ if(o.isMesh) o.castShadow=true; }); return g; }
+const avatar=makeAvatar(0x2e8bd6); avatar.scale.setScalar(.92); scene.add(avatar); avatar.visible=false;
+const aiAvatar=makeAvatar(0x8a5ad0); scene.add(aiAvatar); aiAvatar.visible=false;
+// pose: reach 0..1 (pull back), swing -1..1 (follow-through), run 0..1 (stride phase), dir: +1 backhand / -1 forehand
+function poseAvatar(av,reach,swing,run,dir,putt){ const u=av.userData, R=u.arms[1], L=u.arms[0];
+  const twist=(reach*1.1-swing*.9)*(putt?.25:1)*dir;
+  u.torso.rotation.y=twist; u.hip.rotation.y=twist*.35;
+  if(dir>0){ R.rotation.set(-1.45+.2*reach,0,0); R.rotation.y=(reach*1.6-swing*1.2)*(putt?.3:1); R.rotation.z=.2; }   // backhand: arm across the chest, out through the hit
+  else { R.rotation.set(-1.2,0,0); R.rotation.y=(-reach*1.4+swing*1.0)*(putt?.3:1); R.rotation.z=-.1-reach*.5; }      // forehand: elbow back, wrist snap
+  L.rotation.set(-.3-reach*.4,0,-.25-reach*.3*dir);
+  const st=Math.sin(run*Math.PI*2)*.6*Math.min(1,run*4); u.legs[0].rotation.x=st; u.legs[1].rotation.x=-st;
+  u.hip.position.y=.92+Math.abs(Math.sin(run*Math.PI*2))*.04-(putt?.06:0); }
+function placeAvatar(av,lie,aimDeg,dir){ const th=aimDeg*Math.PI/180, gy=H.groundY(lie.x,lie.z), rx=Math.cos(th), rz=Math.sin(th);
+  // stand so the throwing hand is at the disc: body a little to the left for a backhand, to the right for a forehand
+  av.position.set(lie.x-rx*.62*dir+Math.sin(th)*.3,gy,lie.z-rz*.62*dir-Math.cos(th)*.3); av.rotation.y=-th; av.visible=true; }
+let W=null;   // throw wind-up in progress
+
 /* ===================== cameras ===================== */
 const camLook=new THREE.Vector3(); let fly=null;
 function flyover(){
   G.state="flyover"; $("throw").disabled=true; $("hint").textContent="Tap the course to skip the flyover.";
-  const h=G.holes[G.hi]; say(`Hole ${h.n}`,`Par ${h.par} · ${h.ft} ft${H.pond?" · water in play":""}${H.obD?" · OB "+(H.obSide>0?"right":"left"):""}${H.mando?" · mando":""}`,2400);
+  const h=G.holes[G.hi]; showIntro(h);
   fly={t:0,T:Math.min(4.5,1.8+h.ft/180)};
 }
-function endFlyover(){ fly=null; G.aim=aimToPin(); updateHud(); setupAimState(); }
+function showIntro(h){ seedAmbient(); const el=$("intro"), notes=[H.pond?"💧 Water in play":"",H.obD?`⚪ OB ${H.obSide>0?"right":"left"}`:"",H.mando?"🔴 Mando":"",G.wx.mph>=8?`💨 ${G.wx.mph} mph wind`:"",G.wx.rain?"🌧 Rain":""].filter(Boolean);
+  $("in-c").textContent=G.mode==="daily"?"Daily challenge · "+G.course.name:G.mode==="tour"?`${(TOURS.find(t=>t.id===(prog().tour||{}).id)||{name:G.course.name}).name} · round ${(prog().tour||{round:0}).round+1}`:G.course.name;
+  $("in-h").textContent=`Hole ${h.n}`; $("in-p").innerHTML=`<b>Par ${h.par}</b><b>${h.ft} ft</b>`; $("in-n").textContent=notes.join("  ·  ")||"Clean look from the tee";
+  el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("on"),3200); }
+function endFlyover(){ fly=null; $("intro").classList.remove("on"); G.aim=aimToPin(); updateHud(); setupAimState(); }
 function aimCam(dt,snap){
   const th=G.aim*Math.PI/180, A=new THREE.Vector3(Math.sin(th),0,-Math.cos(th)), gy=H.groundY(G.lie.x,G.lie.z);
   const putting=G.state==="putt"||G.state==="puttmeter", dPin=Math.hypot(H.B.x-G.lie.x,H.B.z-G.lie.z);
   // close shots: frame both the disc in your hand and the basket (camera eases back as the basket gets further)
   const near=putting?1:clamp((22-dPin)/14,0,1);
   const back=lerp(3.6,clamp(1.7+.2*dPin,1.9,3.4),near), camH=lerp(1.9,1.95+.012*dPin,near);
-  const pos=new THREE.Vector3(G.lie.x,gy+camH,G.lie.z).addScaledVector(A,-back).addScaledVector(new THREE.Vector3(-A.z,0,A.x),.35*near);   // a little to the side so the disc doesn't cover the chains
+  const pos=new THREE.Vector3(G.lie.x,gy+camH,G.lie.z).addScaledVector(A,-back).addScaledVector(new THREE.Vector3(-A.z,0,A.x),.35*near+(avatar.visible?.22*G.dir:0));   // over the thrower's shoulder, and a little to the side so the disc doesn't cover the chains
   pos.y=Math.max(pos.y,H.groundY(pos.x,pos.z)+1.2);
   const far=new THREE.Vector3(G.lie.x,gy+1.4+G.loft*5,G.lie.z).addScaledVector(A,18);
   const both=new THREE.Vector3(G.lie.x,gy+1.4,G.lie.z).lerp(new THREE.Vector3(H.B.x,H.B.y+.85,H.B.z),.72);   // between the disc and the chains
@@ -2029,6 +2107,7 @@ function frame(now){
     camLook.set(lerp(0,B.x,e),lerp(H.teeY,B.y,e),lerp(-10,B.z,e)); camera.lookAt(camLook);
     if(u>=1) endFlyover();
   } else if((G.state==="flight"||G.state==="aiflight")&&fl&&fl.sim){
+    { const k=clamp(fl.t/.5,0,1); poseAvatar(fl.ai?aiAvatar:avatar,0,Math.sin(k*Math.PI*.5)*1.2,0,fl.dir||G.dir); }
     const ob=fl.obj||discObj;
     guideLine.visible=guideRing.visible=guideDots.visible=false;
     const R0=fl.sim.result, sinking=R0.type==="chains"&&R0.ti!=null&&fl.t>=R0.ti-.45;
@@ -2060,6 +2139,12 @@ function frame(now){
     if(fl.ai){ aiTag.position.set(pos.x,pos.y+1.2,pos.z); aiTag.visible=true; }
     if(!fl.snd&&fl.sim.result.ti!=null&&fl.t>=fl.sim.result.ti){ fl.snd=true; impactSound(fl.sim.result); }
     if(fl.t>=T){ fl.t=T; if(fl.ai) aiLanded(); else finishFlight(); }
+  } else if(G.state==="windup"&&W){   // run-up and reach back, then let it rip
+    W.t+=dt; const u=clamp(W.t/W.T,0,1), runPart=W.run?.55:0, th=G.aim*Math.PI/180;
+    if(W.run&&u<runPart){ const k=u/runPart; placeAvatar(avatar,{x:G.lie.x-Math.sin(th)*(1.6*(1-k)),z:G.lie.z+Math.cos(th)*(1.6*(1-k))},G.aim,G.dir); poseAvatar(avatar,.3,0,k*1.5,G.dir); }
+    else { const k=(u-runPart)/(1-runPart); placeAvatar(avatar,G.lie,G.aim,G.dir); poseAvatar(avatar,k<.7?k/.7:1-(k-.7)/.3*1.6,0,0,G.dir); }
+    aimCam(dt,false); orientDisc(dt); $("grip").classList.remove("on");
+    if(u>=1) doThrow(W.power);
   } else if(G.state==="scout"&&SC){ scoutStep(dt); updateFade(camera.position,{x:SC.tx,y:H.groundY(SC.tx,SC.tz)+1,z:SC.tz},now);
   } else if(G.state==="replay"&&RP){ replayStep(dt,now);
   } else if(G.state==="aiprep"&&prep){
@@ -2067,6 +2152,7 @@ function frame(now){
     const k=1-Math.exp(-dt*3.5); camera.position.lerp(new THREE.Vector3(AI.lie.x,gy+2.1,AI.lie.z).addScaledVector(A,-3.4).addScaledVector(Rt,1.1),k);
     camLook.lerp(new THREE.Vector3(AI.lie.x,gy+1.3,AI.lie.z).addScaledVector(A,9),k); camera.lookAt(camLook);
     AI.obj.userData.spin.rotation.y-=dt*.8; updateFade(camera.position,AI.obj.position,now);
+    { const k=clamp((prep.t-(prep.dur-.6))/.6,0,1); poseAvatar(aiAvatar,Math.sin(k*Math.PI*.5),0,0,prep.dir,prep.putt); }
     if(prep.t>=prep.dur) endPrep();
   } else if(G.state==="aiputt"&&fl&&fl.putt){
     const P=fl.putt, late=fl.t>P.T*.5, done=puttStep(AI.obj,P,P.ok&&fl.t>P.T*.7?dt*.5:dt);
@@ -2089,9 +2175,11 @@ function frame(now){
     aimCam(dt,false); discObj.userData.spin.rotation.y-=dt*.6; orientDisc(dt);
     if(AI.on&&!AI.holed) aiTag.visible=camera.position.distanceTo(aiTag.position)>7;
     updateGuide(G.pull&&!G.pull.putt?G.pull.p:G.state==="meter"?meter.v:G.sugPower,now); placeGrip();
+    placeAvatar(avatar,G.lie,G.aim,G.dir); poseAvatar(avatar,G.pull?G.pull.p*(G.pull.putt?.6:1):Math.sin(now/700)*.05+.05,0,0,G.dir,G.state==="putt"||G.state==="puttmeter");
     { const th=G.aim*Math.PI/180, gy=H.groundY(G.lie.x,G.lie.z); updateFade(camera.position,{x:G.lie.x+Math.sin(th)*6,y:gy+1.4,z:G.lie.z-Math.cos(th)*6},now,true); }
     const gy=H.groundY(G.lie.x,G.lie.z); sun.position.set(G.lie.x+8,gy+20,G.lie.z+6); sun.target.position.set(G.lie.x,gy,G.lie.z);
   }
+  ambientStep(dt,now);
   drawOutlines(camera.position);
   renderer.render(scene,camera);
 }
