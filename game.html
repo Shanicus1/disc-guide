@@ -974,7 +974,7 @@ function placeDiscAtLie(){ if(!discObj||!H) return; const y=H.groundY(G.lie.x,G.
 function orientDisc(dt){ if(!discObj) return;
   _hold.q.setFromEuler(_hold.e.set(.12+G.loft*.18,-G.aim*Math.PI/180,G.relDeg*G.dir*Math.PI/180,"YXZ"));
   if(performance.now()<G.easeUntil){ if(dt){ const k=1-Math.exp(-dt*5); discObj.quaternion.slerp(_hold.q,k); discObj.position.lerp(_hold.p,k); } return; }
-  discObj.quaternion.copy(_hold.q); }
+  discObj.quaternion.copy(_hold.q); discObj.position.copy(_hold.p); }
 function segBind(id,cb){ document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{ document.querySelectorAll(`#${id} button`).forEach(x=>x.classList.toggle("on",x===b)); cb(+b.dataset.v); }); }
 segBind("seg-dir",v=>{G.dir=v; setRel(G.relDeg,true); if(G.state==="aim"){ suggestStart(); markGuide(); } });
 /* release angle: + = hyzer, - = anhyzer (degrees). Model strength: 25° ≈ one full "hyzer" step */
@@ -1438,12 +1438,15 @@ function endFlyover(){ fly=null; G.aim=aimToPin(); updateHud(); setupAimState();
 function aimCam(dt,snap){
   const th=G.aim*Math.PI/180, A=new THREE.Vector3(Math.sin(th),0,-Math.cos(th)), gy=H.groundY(G.lie.x,G.lie.z);
   const putting=G.state==="putt"||G.state==="puttmeter", dPin=Math.hypot(H.B.x-G.lie.x,H.B.z-G.lie.z);
-  const close=putting?clamp((6-dPin)/4.5,0,1):0;                     // tap-ins and short putts: tighter on the basket
-  const back=putting?lerp(2.4,1.5,close):3.6;
-  const pos=new THREE.Vector3(G.lie.x,gy+lerp(1.9,1.65,close),G.lie.z).addScaledVector(A,-back);
+  // close shots: frame both the disc in your hand and the basket (camera eases back as the basket gets further)
+  const near=putting?1:clamp((22-dPin)/14,0,1);
+  const back=lerp(3.6,clamp(1.7+.2*dPin,1.9,3.4),near), camH=lerp(1.9,1.95+.012*dPin,near);
+  const pos=new THREE.Vector3(G.lie.x,gy+camH,G.lie.z).addScaledVector(A,-back).addScaledVector(new THREE.Vector3(-A.z,0,A.x),.35*near);   // a little to the side so the disc doesn't cover the chains
   pos.y=Math.max(pos.y,H.groundY(pos.x,pos.z)+1.2);
-  const look=putting?new THREE.Vector3(H.B.x,H.B.y+lerp(.95,.85,close),H.B.z)                       // putting: look at the chains
-    :new THREE.Vector3(G.lie.x,gy+1.4+G.loft*5,G.lie.z).addScaledVector(A,18);
+  const far=new THREE.Vector3(G.lie.x,gy+1.4+G.loft*5,G.lie.z).addScaledVector(A,18);
+  const both=new THREE.Vector3(G.lie.x,gy+1.4,G.lie.z).lerp(new THREE.Vector3(H.B.x,H.B.y+.85,H.B.z),.72);   // between the disc and the chains
+  if(!putting) both.y+=G.loft*2*(1-near*.5);
+  const look=far.lerp(both,near);
   const k=snap?1:1-Math.exp(-dt*6); camera.position.lerp(pos,k); camLook.lerp(look,k); camera.lookAt(camLook);
   // aim line on the ground
   const a=H.aimLine.geometry.attributes.position;
@@ -1613,7 +1616,7 @@ function frame(now){
 }
 
 /* test hook (only with ?debug in the URL) */
-if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),resume:()=>resumePlayer(),throwAt:p=>doThrow(p),fl:()=>fl};
+if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),disc:()=>discObj,cam:()=>camera,resume:()=>resumePlayer(),throwAt:p=>doThrow(p),fl:()=>fl};
 /* boot */
 G.arm=store.get("dg-arm-Shane")||300;
 renderStart(); camera.position.set(0,30,40); camera.lookAt(0,0,0);
