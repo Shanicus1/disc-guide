@@ -28,40 +28,42 @@
   #wx .t{font-size:.8rem;line-height:1.25}
   #wx .t b{font-size:.95rem}
   #mini{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 64px);width:96px;height:150px;border-radius:12px;border:1px solid var(--line);background:rgba(14,21,17,.6)}
-  #aibtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 146px);padding:6px 10px;font-size:.8rem;border-color:rgba(200,160,255,.5)}
-  #sndbtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 184px);padding:6px 10px;font-size:.8rem}
+  #aibtn{border-color:rgba(200,160,255,.5)}
   /* throw-style buttons: game-style stack on the left, icons show how the hand holds the disc */
   #styles{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:300px;display:flex;gap:8px;align-items:flex-end;transition:opacity .2s}
   #styles.off{opacity:0;pointer-events:none}
   #styles .sg{display:flex;flex-direction:column;gap:6px}
   #styles .sg.hide{display:none}
-  .sb{width:52px;height:52px;border-radius:14px;border:1.5px solid rgba(255,255,255,.22);background:rgba(14,21,17,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  .sb{width:60px;height:60px;border-radius:14px;border:1.5px solid rgba(255,255,255,.22);background:rgba(14,21,17,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
       display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 0 3px;color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.35)}
-  .sb svg{width:32px;height:32px;display:block}
+  .sb svg{width:36px;height:36px;display:block}
   .sb span{font-size:.58rem;font-weight:700;letter-spacing:.02em;line-height:1;margin-top:1px;opacity:.85}
   .sb.on{border-color:var(--orange);background:rgba(255,122,26,.3);box-shadow:0 0 0 2px rgba(255,122,26,.35),0 3px 10px rgba(0,0,0,.35)}
   .sb.on span{opacity:1}
   .sb:active{transform:scale(.94)}
-  @media (max-height:740px){ .sb{width:46px;height:44px;border-radius:12px} .sb svg{width:26px;height:26px} .sb span{font-size:.52rem} #styles .sg{gap:5px} }
-  #aimenu{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 184px);z-index:5;padding:6px;display:flex;flex-direction:column;gap:4px;width:min(78vw,290px)}
+  @media (max-height:740px){ .sb{width:54px;height:52px;border-radius:12px} .sb svg{width:30px;height:30px} .sb span{font-size:.55rem} #styles .sg{gap:5px} }
+  #aimenu{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 158px);z-index:5;padding:6px;display:flex;flex-direction:column;gap:4px;width:min(78vw,290px)}
   #aimenu[hidden]{display:none}
   #aimenu .t{font-size:.7rem;color:var(--muted);padding:2px 6px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
-  #aimenu button{text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:10px;padding:6px 10px;min-height:44px}
+  #aimenu button{text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:10px;padding:8px 12px;min-height:52px}
   #aimenu button b{display:block;font-size:.88rem}
   #aimenu button span{font-size:.72rem;color:var(--muted)}
   #aimenu button.on{border-color:#c8a0ff;background:rgba(120,70,190,.4)}
   #aibtn.on{background:rgba(120,70,190,.55)}
-  #cardbtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 108px);padding:6px 10px;font-size:.8rem}
+  #tl{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 108px);display:flex;gap:6px;max-width:calc(100vw - 140px)}
+  #tl button{min-height:44px;padding:0 12px;font-size:.85rem;font-weight:700;white-space:nowrap}
+  #aibtn{overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:150px}
+  #sndbtn{min-width:44px;padding:0!important;font-size:1.1rem!important}
   /* center message */
   #msg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
   #msg.on{opacity:1}
-  #steppad{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:300px;display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px);gap:3px;
+  #steppad{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:300px;display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:4px;
            padding:5px;border-radius:14px;background:rgba(14,21,17,.62);border:1.5px solid rgba(141,255,138,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s}
   #steppad.on{opacity:1;pointer-events:auto}
-  #steppad button{border:1px solid var(--line);background:rgba(255,255,255,.08);border-radius:9px;font-size:1.05rem;color:var(--ink);padding:0}
+  #steppad button{border:1px solid var(--line);background:rgba(255,255,255,.08);border-radius:10px;font-size:1.3rem;color:var(--ink);padding:0}
   #steppad button:active{background:rgba(141,255,138,.35)}
   #step-m{display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:800;color:#b9ffb6;text-align:center;line-height:1.1}
-  @media (max-height:740px){ #steppad{grid-template-columns:repeat(3,33px);grid-template-rows:repeat(3,33px)} }
+  @media (max-height:740px){ #steppad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px)} }
   #caution{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:300px;display:flex;align-items:center;gap:6px;padding:6px 10px 6px 7px;border-radius:12px;
            background:rgba(40,32,0,.72);border:1.5px solid #ffd23f;color:#ffe98a;font-weight:800;font-size:.78rem;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;max-width:58vw}
   #caution.on{opacity:1;transform:none;animation:cpulse 1.2s ease-in-out infinite}
@@ -137,7 +139,12 @@
   .relv span{font-size:.68rem;line-height:1;color:var(--muted);white-space:nowrap}
   #meter .sug{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;background:#7fe3ff;box-shadow:0 0 6px #7fe3ff;display:none}
   #guide-wrap{display:flex;align-items:center;gap:8px;margin-top:10px}
-  .ud{display:flex;flex-direction:column;gap:2px}.ud .iconbtn{min-height:19px;height:19px;font-size:.7rem;line-height:1}
+  /* big touch targets: every control at least 48px tall, sharing the row evenly */
+  .ctlrow{gap:4px}
+  .ctlrow>button{flex:1 1 0;min-width:0;min-height:50px;height:50px;font-size:1.25rem;padding:0;border-radius:12px}
+  .ctlrow>#rel-v{flex:1.6 1 0;min-width:0;padding:2px 2px}
+  .ctlrow .sep{flex:none;width:1px;align-self:stretch;margin:4px 2px;background:var(--line)}
+  .dc{min-height:50px;padding:6px 11px}
   #throw{position:relative;flex:1;min-height:54px;border:0;border-radius:12px;background:var(--orange);color:#1b0f04;font-weight:900;font-size:1.1rem;letter-spacing:.02em;overflow:hidden}
   #throw:disabled{opacity:.45}
   #meter{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden}
@@ -145,7 +152,8 @@
   #meter .over{position:absolute;top:0;bottom:0;left:90.9%;right:0;background:rgba(255,80,60,.35)}
   #meter .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffd27a,var(--orange))}
   #meter .tick{position:absolute;top:0;bottom:0;width:3px;background:#fff;display:none}
-  #hint{font-size:.75rem;color:var(--muted);text-align:center}
+  #hint{font-size:.75rem;color:var(--muted);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  @media (max-height:740px){ #hint{-webkit-line-clamp:1} #ctl{gap:6px} }
   /* overlays */
   .overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,22,17,.92),rgba(14,22,17,.97));overflow-y:auto;padding:max(18px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));touch-action:pan-y}
   .overlay[hidden]{display:none}
@@ -187,8 +195,7 @@
     </div>
   </div>
   <canvas id="mini" width="192" height="300" aria-label="Hole map"></canvas>
-  <button id="cardbtn" class="glass">Scorecard <span id="h-score">E</span></button>
-  <button id="aibtn" class="glass">Play vs AI</button>
+  <div id="tl"><button id="cardbtn" class="glass">Score <span id="h-score">E</span></button><button id="aibtn" class="glass">Play vs AI</button><button id="sndbtn" class="glass" aria-label="Sound on">🔊</button></div>
   <div id="aimenu" class="glass" hidden>
     <div class="t">Opponent</div>
     <button data-lv="beginner"><b>Beginner</b><span>Tree Magnet Terry · flat throws, shaky putts</span></button>
@@ -197,7 +204,6 @@
     <button data-lv="pro"><b>PRO</b><span>A random current pro, throwing their usual shots</span></button>
     <button data-lv="off"><b>Off</b><span>Play solo</span></button>
   </div>
-  <button id="sndbtn" class="glass">Sound on</button>
   <div id="styles" aria-label="Throw style">
     <div class="sg" id="seg-dir"><button class="sb on" data-v="1" aria-label="Backhand: thumb on top, fingers curled under the rim"><svg viewBox="0 0 40 40"><path d="M25 6 Q35 9 36 18" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/><path d="M36 18 l-3-2 M36 18 l1.5-3" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/>
 <ellipse cx="22" cy="22" rx="15" ry="5" fill="#ff7a1a" stroke="#ffd2a8" stroke-width=".8"/><rect x="2" y="15" width="9" height="19" rx="4" fill="#f1c27d" stroke="#7a4a22" stroke-width="1.2" stroke-linejoin="round"/>
@@ -228,10 +234,10 @@
 
   <div id="ctl" class="glass">
     <div id="discs"></div>
-    <div class="row">
-      <div class="relbox"><button class="iconbtn sm" id="rel-l" aria-label="Rotate disc counterclockwise">⟲</button><button id="rel-v" class="relv" aria-label="Release angle, tap to cycle"><svg viewBox="-24 -13 48 26"><line x1="-22" y1="9" x2="22" y2="9" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/><g id="rel-g"><ellipse rx="17" ry="3.6" fill="#ff7a1a"/><ellipse rx="17" ry="1.2" cy="-1.2" fill="#ffb066"/></g></svg><span id="rel-t">Flat</span></button><button class="iconbtn sm" id="rel-r" aria-label="Rotate disc clockwise">⟳</button></div>
-      <div class="spacer"></div>
-      <button class="iconbtn" id="aim-l" aria-label="Aim left">◀</button><div class="ud"><button class="iconbtn" id="aim-u" aria-label="Aim higher">▲</button><button class="iconbtn" id="aim-d" aria-label="Aim lower">▼</button></div><button class="iconbtn" id="aim-r" aria-label="Aim right">▶</button>
+    <div class="row ctlrow">
+      <button class="iconbtn" id="rel-l" aria-label="Rotate disc counterclockwise">⟲</button><button id="rel-v" class="relv" aria-label="Release angle, tap to cycle"><svg viewBox="-24 -13 48 26"><line x1="-22" y1="9" x2="22" y2="9" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/><g id="rel-g"><ellipse rx="17" ry="3.6" fill="#ff7a1a"/><ellipse rx="17" ry="1.2" cy="-1.2" fill="#ffb066"/></g></svg><span id="rel-t">Flat</span></button><button class="iconbtn" id="rel-r" aria-label="Rotate disc clockwise">⟳</button>
+      <i class="sep"></i>
+      <button class="iconbtn" id="aim-l" aria-label="Aim left">◀</button><button class="iconbtn" id="aim-u" aria-label="Aim higher">▲</button><button class="iconbtn" id="aim-d" aria-label="Aim lower">▼</button><button class="iconbtn" id="aim-r" aria-label="Aim right">▶</button>
     </div>
     <div id="meter"><div class="zone"></div><div class="over"></div><div class="fill"></div><div class="sug"></div><div class="tick"></div></div>
     <button id="throw">THROW</button>
@@ -994,7 +1000,7 @@ function updateHud(){
   $("h-dist").innerHTML=`<b>${Math.round(distPinFt())}</b> ft to pin · throw ${G.strokesHole+1}<br><span style="color:var(--muted)">Launch ${la}° ${G.loft>1.4?"(very high)":G.loft>.35?"(high)":G.loft<-1.4?"(nose down)":G.loft<-.35?"(low)":""}</span>`;
   const tp=toPar(); $("h-score").textContent=tp===0?"E":tp>0?"+"+tp:tp;
   const ap=aiToPar(), ab=$("aibtn"); ab.classList.toggle("on",AI.on);
-  ab.textContent=AI.on?`AI: ${AI.name} ${ap===0?"E":ap>0?"+"+ap:ap}${AI.holed?" ✓":` · ${Math.round(aiDistFt())} ft`}`:"Play vs AI";
+  ab.textContent=AI.on?`${AI.name.split(" ")[0]} ${ap===0?"E":ap>0?"+"+ap:ap}${AI.holed?" ✓":` · ${Math.round(aiDistFt())} ft`}`:"Play vs AI";
   const mphNow=G.wx.mph; $("wx-wind").textContent=mphNow?`${mphNow} mph`+(G.wx.gust>mphNow+2?` (g ${G.wx.gust})`:""):"No wind";
   // wind arrow relative to aim: up = blowing toward where you aim (tailwind)
   const w=windLocal(h,1), th=G.aim*Math.PI/180, A={x:Math.sin(th),z:-Math.cos(th)}, R={x:Math.cos(th),z:Math.sin(th)};
@@ -1119,7 +1125,7 @@ function audioInit(){
   const r1=ctx.createBiquadFilter(); r1.type="highpass"; r1.frequency.value=1100; const r2=ctx.createBiquadFilter(); r2.type="lowpass"; r2.frequency.value=7500;
   SND.rainG=loop(SND.white,[r1,r2],0);
 }
-function setSound(on){ SND.on=on; store.set("dg-sound",on); if(SND.master) SND.master.gain.setTargetAtTime(on?.9:0,SND.ctx.currentTime,.05); $("sndbtn").textContent=on?"Sound on":"Sound off"; }
+function setSound(on){ SND.on=on; store.set("dg-sound",on); if(SND.master) SND.master.gain.setTargetAtTime(on?.9:0,SND.ctx.currentTime,.05); $("sndbtn").textContent=on?"🔊":"🔇"; $("sndbtn").setAttribute("aria-label",on?"Sound on":"Sound off"); }
 const now0=()=>SND.ctx.currentTime;
 function noise(dur,filt,gain,opts={}){ if(!SND.ctx) return; const c=SND.ctx, t=c.currentTime+(opts.delay||0), src=c.createBufferSource(); src.buffer=opts.brown?SND.brown:SND.white;
   const f=c.createBiquadFilter(); f.type=filt[0]; f.frequency.setValueAtTime(filt[1],t); if(filt[2]) f.frequency.exponentialRampToValueAtTime(filt[2],t+dur); f.Q.value=filt[3]||1;
