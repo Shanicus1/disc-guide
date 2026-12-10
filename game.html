@@ -488,6 +488,9 @@ function buildHole(h){
     m.instanceColor.needsUpdate=true; holeGroup.add(m); meshes[k]=m;
     const fmat=PARTS[k].m.clone(); if(k!=="bark") swayPatch(fmat); fmat.transparent=true; fmat.opacity=k==="bark"?.2:.14; fmat.depthWrite=false;
     const fm=new THREE.InstancedMesh(PARTS[k].g,fmat,Math.min(L.length,FMAX*9)); fm.count=0; fm.renderOrder=2; holeGroup.add(fm); fmeshes[k]=fm;
+    // wireframe outline drawn over the see-through trees, so you can still tell where they stand
+    const wmat=new THREE.MeshBasicMaterial({color:0xe8fbff,wireframe:true,transparent:true,opacity:k==="bark"?.4:k==="branch"?.12:.18,depthWrite:false,fog:true}); if(k!=="bark") swayPatch(wmat);
+    const wm=new THREE.InstancedMesh(PARTS[k].g,wmat,fm.instanceMatrix.count); wm.instanceMatrix=fm.instanceMatrix; wm.count=0; wm.renderOrder=3; wm.frustumCulled=false; holeGroup.add(wm); fm.userData.wire=wm;
   });
   buildGroundCover({c,f,r,trees,groundY,dPath,halfW,pond,minX,maxX,minZ,maxZ,B,woods});
   // spatial grid for collisions
@@ -1317,24 +1320,26 @@ function aimCam(dt,snap){
 /* ===================== see-through trees ===================== */
 const ZERO=new THREE.Matrix4().makeScale(0,0,0);
 let fadeAt=0;
-function updateFade(from,to,now){
+function updateFade(from,to,now,tunnel){ // tunnel: also clear the line of sight from the camera to the basket
   if(now-fadeAt<110) return; fadeAt=now;
-  const sx=to.x-from.x, sz=to.z-from.z, L2=sx*sx+sz*sz||1e-9, pick=[];
-  const cand=new Set(); const L=Math.sqrt(L2), n=Math.ceil(L/6)+1;
-  for(let i=0;i<=n;i++){ const f=i/n; H.near(from.x+sx*f,from.z+sz*f).forEach(t=>cand.add(t)); }
-  cand.forEach(t=>{
-    let q=((t.x-from.x)*sx+(t.z-from.z)*sz)/L2; q=clamp(q,0,1);
-    const d=Math.hypot(from.x+sx*q-t.x,from.z+sz*q-t.z), yAt=lerp(from.y,to.y,q)-t.y;
-    const rad=yAt<t.h*.22?t.r+.4:t.r*(1-(yAt-t.h*.22)/(t.h*.78))+.6;
-    if(d<Math.max(rad,t.tr+.6)&&q<.97) pick.push(t);
-  });
+  const picked=new Set();
+  const along=(a,b,pad)=>{ const sx=b.x-a.x, sz=b.z-a.z, L2=sx*sx+sz*sz||1e-9, cand=new Set(), L=Math.sqrt(L2), n=Math.ceil(L/6)+1;
+    for(let i=0;i<=n;i++){ const f=i/n; H.near(a.x+sx*f,a.z+sz*f).forEach(t=>cand.add(t)); }
+    cand.forEach(t=>{ if(picked.has(t)) return;
+      let q=((t.x-a.x)*sx+(t.z-a.z)*sz)/L2; q=clamp(q,0,1);
+      const d=Math.hypot(a.x+sx*q-t.x,a.z+sz*q-t.z), yAt=lerp(a.y,b.y,q)-t.y;
+      const rad=yAt<t.h*.22?t.r+.4:t.r*(1-(yAt-t.h*.22)/(t.h*.78))+.6;
+      if(d<Math.max(rad,t.tr+.6)+pad&&q<.97) picked.add(t); }); };
+  along(from,to,0);
+  if(tunnel) along(from,{x:H.B.x,y:H.B.y+1,z:H.B.z},.5);
+  const pick=[...picked].sort((a,b)=>Math.hypot(a.x-from.x,a.z-from.z)-Math.hypot(b.x-from.x,b.z-from.z));
   pick.length=Math.min(pick.length,H.FMAX);
   const same=pick.length===H.faded.length&&pick.every((t,i)=>t===H.faded[i]); if(same) return;
   H.faded.forEach(t=>t.parts.forEach(pt=>H.meshes[pt.k].setMatrixAt(pt.idx,pt.m)));
   const cnt={}; Object.keys(H.fmeshes).forEach(k=>cnt[k]=0);
   pick.forEach(t=>t.parts.forEach(pt=>{ const fm=H.fmeshes[pt.k]; if(cnt[pt.k]>=fm.instanceMatrix.count) return;
     H.meshes[pt.k].setMatrixAt(pt.idx,ZERO); fm.setMatrixAt(cnt[pt.k],pt.m); fm.setColorAt(cnt[pt.k],pt.c); cnt[pt.k]++; }));
-  Object.keys(H.fmeshes).forEach(k=>{ const fm=H.fmeshes[k], m=H.meshes[k]; fm.count=cnt[k];
+  Object.keys(H.fmeshes).forEach(k=>{ const fm=H.fmeshes[k], m=H.meshes[k]; fm.count=cnt[k]; if(fm.userData.wire) fm.userData.wire.count=cnt[k];
     fm.instanceMatrix.needsUpdate=true; if(fm.instanceColor) fm.instanceColor.needsUpdate=true; m.instanceMatrix.needsUpdate=true; });
   H.faded=pick;
 }
@@ -1408,7 +1413,7 @@ function frame(now){
     aimCam(dt,false); discObj.userData.spin.rotation.y-=dt*.6; orientDisc(dt);
     if(AI.on&&!AI.holed) aiTag.visible=camera.position.distanceTo(aiTag.position)>7;
     updateGuide(G.state==="meter"?meter.v:G.sugPower,now);
-    { const th=G.aim*Math.PI/180, gy=H.groundY(G.lie.x,G.lie.z); updateFade(camera.position,{x:G.lie.x+Math.sin(th)*6,y:gy+1.4,z:G.lie.z-Math.cos(th)*6},now); }
+    { const th=G.aim*Math.PI/180, gy=H.groundY(G.lie.x,G.lie.z); updateFade(camera.position,{x:G.lie.x+Math.sin(th)*6,y:gy+1.4,z:G.lie.z-Math.cos(th)*6},now,true); }
     const gy=H.groundY(G.lie.x,G.lie.z); sun.position.set(G.lie.x+8,gy+20,G.lie.z+6); sun.target.position.set(G.lie.x,gy,G.lie.z);
   }
   renderer.render(scene,camera);
