@@ -79,6 +79,13 @@
   #caution.on{opacity:1;transform:none;animation:cpulse 1.2s ease-in-out infinite}
   #caution svg{width:24px;height:22px;flex:none}
   @keyframes cpulse{50%{box-shadow:0 0 0 4px rgba(255,210,63,.25)}}
+  #tstats{position:absolute;left:50%;top:calc(34% + 64px);transform:translate(-50%,8px);display:flex;gap:6px;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s}
+  #tstats.on{opacity:1;transform:translate(-50%,0)}
+  #tstats>div{background:rgba(10,16,12,.72);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:5px 9px;text-align:center;min-width:64px}
+  #tstats b{font-size:1.25rem;font-weight:900} #tstats span{font-size:.65rem;color:var(--muted);margin-left:2px} #tstats i{display:block;font-style:normal;font-size:.58rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  #scoutbar{position:absolute;left:50%;bottom:300px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:3px;padding:8px 14px;z-index:5}
+  #scoutbar.on{display:flex} #scoutbar span{font-size:.72rem;color:var(--muted)} #scoutbar button{margin-top:3px;min-height:44px;padding:0 16px;border-radius:12px;border:0;background:var(--orange);color:#2a1300;font-weight:900}
+  #minilbl{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 216px);width:96px;text-align:center;font-size:.66rem;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
   #aicard{position:absolute;left:50%;bottom:300px;transform:translate(-50%,-8px);display:flex;gap:8px;align-items:center;
           background:rgba(30,18,48,.78);border:1.5px solid rgba(200,160,255,.6);border-radius:14px;padding:7px 12px 7px 8px;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;width:max-content;max-width:min(70vw,330px)}
   #aicard.on{opacity:1;transform:translate(-50%,0)}
@@ -207,7 +214,7 @@
       <div class="t"><b id="wx-wind">— mph</b><br><span id="wx-sky">—</span></div>
     </div>
   </div>
-  <canvas id="mini" width="192" height="300" aria-label="Hole map"></canvas>
+  <canvas id="mini" width="192" height="300" aria-label="Hole map: tap to scout"></canvas><div id="minilbl">🔭 Tap to scout</div>
   <div id="tl"><button id="cardbtn" class="glass">Score <span id="h-score">E</span></button><button id="aibtn" class="glass">Play vs AI</button><button id="sndbtn" class="glass" aria-label="Sound on">🔊</button></div>
   <div id="aimenu" class="glass" hidden>
     <div class="t">Opponent</div>
@@ -218,7 +225,7 @@
     <button data-lv="off"><b>Off</b><span>Play solo</span></button>
   </div>
   <div id="styles" aria-label="Throw style">
-    <div class="sg" id="seg-dir"><button class="sb on" data-v="1" aria-label="Backhand: thumb on top, fingers curled under the rim"><svg viewBox="0 0 40 40"><path d="M25 6 Q35 9 36 18" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/><path d="M36 18 l-3-2 M36 18 l1.5-3" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/>
+    <div class="sg" id="seg-dir"><button class="sb" id="runbtn" aria-label="Run-up: more distance, less accuracy"><svg viewBox="0 0 40 40"><circle cx="24" cy="7" r="3.6" fill="#f1c27d"/><path d="M22 12 L17 22 L24 26 L21 35 M17 22 L10 26 M21 14 L29 18 L33 14 M24 26 L31 31" fill="none" stroke="#f1c27d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 30h6 M1 25h5 M4 20h4" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/></svg><span>Run-up</span></button><button class="sb on" data-v="1" aria-label="Backhand: thumb on top, fingers curled under the rim"><svg viewBox="0 0 40 40"><path d="M25 6 Q35 9 36 18" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/><path d="M36 18 l-3-2 M36 18 l1.5-3" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/>
 <ellipse cx="22" cy="22" rx="15" ry="5" fill="#ff7a1a" stroke="#ffd2a8" stroke-width=".8"/><rect x="2" y="15" width="9" height="19" rx="4" fill="#f1c27d" stroke="#7a4a22" stroke-width="1.2" stroke-linejoin="round"/>
 <path d="M6 32 q4 2 7 0 M6 29 q4 2 7 0 M6 26 q4 2 7 0 M6 23 q4 2 7 0" fill="none" stroke="#7a4a22" stroke-width="1.1"/>
 <path d="M9 17 Q14 14 21 17" fill="none" stroke="#f1c27d" stroke-width="3.2" stroke-linecap="round"/><path d="M9 17 Q14 14 21 17" fill="none" stroke="#7a4a22" stroke-width=".7" stroke-linecap="round" opacity=".6"/></svg><span>Backhand</span></button><button class="sb" data-v="-1" aria-label="Forehand: two fingers under the rim, thumb on top"><svg viewBox="0 0 40 40"><path d="M15 6 Q5 9 4 18" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/><path d="M4 18 l3-2 M4 18 l-1.5-3" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/>
@@ -242,6 +249,8 @@
     <button data-f="-1" data-r="-1">↙</button><button data-f="-1" data-r="0">↓</button><button data-f="-1" data-r="1">↘</button>
   </div>
   <div id="caution"><svg viewBox="0 0 40 36"><path d="M20 2 L38 34 H2 Z" fill="#ffd23f" stroke="#2a2200" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 12 v11" stroke="#2a2200" stroke-width="3.4" stroke-linecap="round"/><circle cx="20" cy="28.5" r="2.1" fill="#2a2200"/></svg><span id="caution-t">Tree in your line</span></div>
+  <div id="tstats"><div><b id="ts-d">0</b><span>ft</span><i>distance</i></div><div><b id="ts-h">0</b><span>ft</span><i>max height</i></div><div><b id="ts-t">0</b><span>s</span><i>hang time</i></div><div><b id="ts-v">0</b><span>mph</span><i>release</i></div></div>
+  <div id="scoutbar" class="glass"><b>Scouting</b><span>Drag to look around · pinch to zoom</span><button id="scout-x">Back to throw</button></div>
   <div id="aicard"><div id="aic-icons"></div><div><div id="aic-name"></div><div id="aic-shot"></div><div id="aic-sub"></div></div></div>
   <div id="replay"><b>▶ REPLAY</b><span id="replay-t"></span><i>tap to skip</i></div>
   <div id="celebrate"><div id="cel-conf"></div><div class="card"><div id="cel-nm"></div><div id="cel-sub"></div></div></div>
@@ -331,7 +340,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){ret
 
 /* ===================== game state ===================== */
 const G={player:"Shane",arm:300,course:COURSES[0],weatherMode:"live",dir:1,rel:0,relDeg:0,aim:0,loft:0,disc:0,guide:true,sugPower:1,
-  holes:[],hi:0,strokes:[],done:[],lie:null,state:"start",wx:null,trails:[],style:"air",easeUntil:0};
+  holes:[],hi:0,strokes:[],done:[],lie:null,state:"start",wx:null,trails:[],style:"air",easeUntil:0,runup:false,mandoDone:false};
 
 /* ===================== three.js setup ===================== */
 const view=$("view");
@@ -545,8 +554,8 @@ function genHoles(c){
   const k=c.ft/raw.reduce((a,b)=>a+b,0);
   const shapes=c.fol==="open"||c.fol==="sparse"?["straight","straight","left","right"]:["straight","left","right","s","left","right"];
   return raw.map((v,i)=>{
-    const ft=Math.max(110,Math.round(v*k/5)*5);
-    return {n:i+1,ft,par:ft<=330?3:ft<=560?4:5,shape:shapes[Math.floor(r()*shapes.length)],elev:(r()*2-1)*c.hills*1.3,heading:r()*360,seed:Math.floor(r()*1e9),
+    const ft=Math.max(110,Math.round(v*k/5)*5), ob=r()<.38?(r()<.5?-1:1):0, mando=ft>260&&r()<.28?(r()<.5?-1:1):0;
+    return {n:i+1,ft,ob,mando,par:ft<=330?3:ft<=560?4:5,shape:shapes[Math.floor(r()*shapes.length)],elev:(r()*2-1)*c.hills*1.3,heading:r()*360,seed:Math.floor(r()*1e9),
       water:!!c.water&&r()<.45};
   });
 }
@@ -568,6 +577,15 @@ function buildHole(h){
   if(h.water){ const t=.35+r()*.4, i=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[i],b=path[i+1], side=r()<.5?-1:1, rad=9+r()*9;
     const px=lerp(a[0],b[0],.5), pz=lerp(a[1],b[1],.5), len=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
     pond={x:px+side*(halfW*.35+rad*.6)*(-(b[1]-a[1])/len), z:pz+side*(halfW*.35+rad*.6)*((b[0]-a[0])/len), r:rad}; }
+  // signed sideways offset from the fairway centreline (+ = right of the line of play)
+  const latOff=(x,z)=>{ let best=1e9, sgn=1; for(let i=0;i<path.length-1;i++){ const a=path[i], b=path[i+1], dx=b[0]-a[0], dz=b[1]-a[1], L2=dx*dx+dz*dz;
+      let t=L2?((x-a[0])*dx+(z-a[1])*dz)/L2:0; t=clamp(t,0,1); const cx=a[0]+t*dx, cz=a[1]+t*dz, d=Math.hypot(x-cx,z-cz);
+      if(d<best){ best=d; sgn=Math.sign((x-cx)*(-dz)+(z-cz)*dx)||1; } } return best*-sgn; };
+  // out of bounds along one side, and a mandatory: pass the post on the arrow's side
+  const obD=h.ob?halfW+6+r()*5:0;
+  let mando=null; if(h.mando){ const t=.42+r()*.12, i=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[i], b=path[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, u=t*(path.length-1)-i;
+    const dx=(b[0]-a[0])/l, dz=(b[1]-a[1])/l, px=lerp(a[0],b[0],u), pz=lerp(a[1],b[1],u), off=-h.mando*halfW*.55;   // post sits off-centre; you pass on the open side
+    mando={x:px+(-dz)*-off,z:pz+dx*-off,dx,dz,side:h.mando,dz2:{x:px-dx*9,z:pz-dz*9}}; }
   // terrain
   const ph=[r()*6,r()*6,r()*6], amp=c.hills;
   const baseY=(x,z)=>{
@@ -680,7 +698,21 @@ function buildHole(h){
   const aimLine=new THREE.Line(aimGeo,new THREE.LineDashedMaterial({color:0xffffff,dashSize:.6,gapSize:.5,transparent:true,opacity:.8})); aimLine.frustumCulled=false; holeGroup.add(aimLine);
   const liftGeo=new THREE.BufferGeometry(); liftGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(6),3));
   const liftLine=new THREE.Line(liftGeo,new THREE.LineBasicMaterial({color:0xffb066,transparent:true,opacity:.9})); liftLine.frustumCulled=false; holeGroup.add(liftLine);
-  H={h,path,basket,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,pen,aimLine,liftLine,bounds:{minX,maxX,minZ,maxZ},teeY,
+  // OB line: white rope on low stakes, offset along the fairway
+  if(obD){ const pos=[], idx=[]; let last=null, acc=0; const stake=new THREE.CylinderGeometry(.04,.05,.7,6), sm=toon({color:0xffffff}), tm=toon({color:0xff4a3a});
+    for(let i=0;i<path.length-1;i++){ const a=path[i], b=path[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(l/2), dx=(b[0]-a[0])/l, dz=(b[1]-a[1])/l, nx=-dz*h.ob, nz=dx*h.ob;
+      for(let k=0;k<=n;k++){ const u=k/n, x=lerp(a[0],b[0],u)+nx*obD, z=lerp(a[1],b[1],u)+nz*obD, y=groundY(x,z)+.08;
+        for(const w of [-.09,.09]) pos.push(x+(-nz)*w,y,z+nx*w); const v=pos.length/3-2; if(last!=null) idx.push(last,last+1,v,v,last+1,v+1); last=v;
+        if(last!=null&&(acc+=2)%8===0){ const st=new THREE.Mesh(stake,sm); st.position.set(x,y+.3,z); holeGroup.add(st); const cap=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.12,6),tm); cap.position.set(x,y+.68,z); holeGroup.add(cap); } } }
+    const gl=new THREE.BufferGeometry(); gl.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); gl.setIndex(idx);
+    holeGroup.add(new THREE.Mesh(gl,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-8}))); }
+  if(mando){ const y=groundY(mando.x,mando.z), post=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,3.2,8),toon({color:0xf2f2f2})); post.position.set(mando.x,y+1.6,mando.z); holeGroup.add(post);
+    const cv=document.createElement("canvas"); cv.width=128; cv.height=64; const g=cv.getContext("2d"); g.fillStyle="#d8261c"; g.fillRect(0,0,128,64); g.fillStyle="#fff"; g.font="bold 20px sans-serif"; g.textAlign="center"; g.fillText("MANDO",64,22);
+    g.beginPath(); const dir=1; g.moveTo(24,42); g.lineTo(92,42); g.lineTo(92,32); g.lineTo(112,46); g.lineTo(92,60); g.lineTo(92,50); g.lineTo(24,50); g.closePath(); g.fill();
+    const tx=new THREE.CanvasTexture(cv); tx.encoding=THREE.sRGBEncoding; const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.6),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}));
+    sign.position.set(mando.x,y+2.7,mando.z); sign.rotation.y=Math.atan2(-mando.dx,-mando.dz); if(mando.side<0) sign.scale.x=-1; holeGroup.add(sign);
+    const dzR=new THREE.Mesh(new THREE.RingGeometry(1.1,1.35,28),new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide,transparent:true,opacity:.85})); dzR.rotation.x=-Math.PI/2; dzR.position.set(mando.dz2.x,groundY(mando.dz2.x,mando.dz2.z)+.07,mando.dz2.z); holeGroup.add(dzR); }
+  H={h,path,basket,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,pen,aimLine,liftLine,bounds:{minX,maxX,minZ,maxZ},teeY,latOff,obD,obSide:h.ob,mando,
      meshes,fmeshes,faded:[],FMAX};
 }
 /* ===================== ground cover: grass, ferns, shrubs, roots, logs ===================== */
@@ -871,11 +903,12 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
   const th=aimDeg*Math.PI/180, A={x:Math.sin(th),z:-Math.cos(th)}, R={x:Math.cos(th),z:Math.sin(th)};
   const head=-(w.x*A.x+w.z*A.z)/8, cross=(w.x*R.x+w.z*R.z)/8;
   // release error: more when overpowered, in rain, or in gusts
-  const over=Math.max(0,power-1), err=(r()+r()+r()-1.5)*(1.1+G.wx.rain*1.2+over*14+(G.wx.gust-G.wx.mph)*.05);
+  const runup=opt.runup??(opt.lie?false:G.runup);                                  // run-up: more distance, less control
+  const over=Math.max(0,power-1), err=(r()+r()+r()-1.5)*(1.1+G.wx.rain*1.2+over*14+(G.wx.gust-G.wx.mph)*.05)*(runup?1.9:1);
   const th2=th+err*Math.PI/180, A2={x:Math.sin(th2),z:-Math.cos(th2)}, R2={x:Math.cos(th2),z:Math.sin(th2)};
-  const e=effective(d,(opt.arm||G.arm)*Math.min(power,1.08),head,0,rel,G.wx.rain);   // head/tail changes stability at launch
+  const e=effective(d,(opt.arm||G.arm)*Math.min(power,1.08)*(runup?1.12:1),head,0,rel,G.wx.rain);   // head/tail changes stability at launch
   // launch angle: higher = taller, a bit shorter, stalls into more fade; lower = flatter and skips further
-  const lf=opt.loft??G.loft; e.dist*=(1-.07*Math.min(1,Math.abs(lf)))*(1-.12*Math.max(0,lf-1))*(1-.28*Math.max(0,-lf-1));   // very steep: loses distance; nose-down: hits the ground early e.f+=.5*Math.max(0,lf);
+  const lf=opt.loft??G.loft; e.dist*=(1-.07*Math.min(1,Math.abs(lf)))*(1-.12*Math.max(0,lf-1))*(1-.28*Math.max(0,-lf-1)); e.f+=.5*Math.max(0,lf);   // very steep: loses distance and fades; nose-down: hits the ground early
   const style=opt.style||G.style||"air";
   let Dm=e.dist*FT, Hh=Math.max(.5,(1.6+d[2]*.55+Math.min(d[1],e.P)*.2)*e.H*clamp(power,.12,1.1)*(1+(lf>0?.75:.45)*lf));
   if(style==="roller"){ Dm*=.32; Hh=.35+Math.min(Hh,2)*.25; }            // roller: low, short air phase, then it rolls
@@ -1042,7 +1075,7 @@ function applyWeatherLook(){
 }
 function startHole(){
   const h=G.holes[G.hi]; buildHole(h); G.trails=[];
-  G.lie={x:0,z:0}; G.stepOrigin=null; G.aim=aimToPin(); G.loft=0; G.strokesHole=0; G.disc=defaultDisc("drive"); renderDiscs(); setDiscObj(); placeDiscAtLie();
+  G.lie={x:0,z:0}; G.stepOrigin=null; G.mandoDone=false; ghost.visible=false; G.aim=aimToPin(); G.loft=0; G.strokesHole=0; G.disc=defaultDisc("drive"); renderDiscs(); setDiscObj(); placeDiscAtLie();
   aiResetHole(); updateHud(); drawMini();
   flyover();
 }
@@ -1163,15 +1196,34 @@ function drawPull(fx,fy){ const P=G.pull; if(!P) return; const svg=$("pullsvg"),
 // the grip ring that sits on the held disc
 function placeGrip(){ const g=$("grip"), on=(G.state==="aim"||G.state==="putt")&&!drag; g.classList.toggle("on",on||!!G.pull); if(!on&&!G.pull) return;
   const ds=G.pull?{x:G.pull.x0,y:G.pull.y0}:gripPos(); if(!ds) return; const r=view.getBoundingClientRect(); g.style.left=(ds.x-r.left)+"px"; g.style.top=(ds.y-r.top)+"px"; }
-view.addEventListener("pointerdown",e=>{ if(G.state==="flyover"){ endFlyover(); return; } if(G.state==="replay"){ endReplay(); return; } if(G.state!=="aim"&&G.state!=="putt") return;
+/* scout: an overhead camera you can drag and pinch to look over the hole before throwing */
+let SC=null; const ptrs=new Map();
+function enterScout(){ if(G.state!=="aim"&&G.state!=="putt") return; const B=H.B;
+  SC={prev:G.state,tx:lerp(G.lie.x,B.x,.5),tz:lerp(G.lie.z,B.z,.5),zoom:clamp(Math.hypot(B.x-G.lie.x,B.z-G.lie.z)*1.05,35,150),yaw:G.aim*Math.PI/180,drag:null,pinch:null};
+  G.state="scout"; $("scoutbar").classList.add("on"); $("grip").classList.remove("on"); $("throw").disabled=true; $("minilbl").textContent="🔭 Tap to return"; }
+function exitScout(){ if(!SC) return; G.state=SC.prev; SC=null; $("scoutbar").classList.remove("on"); $("throw").disabled=false; $("minilbl").textContent="🔭 Tap to scout"; }
+$("mini").addEventListener("click",()=>{ if(G.state==="scout") exitScout(); else enterScout(); });
+$("scout-x").onclick=exitScout;
+function scoutStep(dt){ const gy=H.groundY(SC.tx,SC.tz), ax=Math.sin(SC.yaw), az=-Math.cos(SC.yaw);
+  const want=new THREE.Vector3(SC.tx-ax*SC.zoom*.62,gy+SC.zoom*.78,SC.tz-az*SC.zoom*.62), k=1-Math.exp(-dt*5);
+  camera.position.lerp(want,k); camLook.lerp(new THREE.Vector3(SC.tx,gy,SC.tz),k); camera.lookAt(camLook); }
+view.addEventListener("wheel",e=>{ if(SC){ e.preventDefault(); SC.zoom=clamp(SC.zoom*(1+e.deltaY*.001),12,160); } },{passive:false});
+view.addEventListener("pointerdown",e=>{ if(SC){ ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); view.setPointerCapture(e.pointerId);
+    if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; SC.pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:SC.zoom}; SC.drag=null; } else SC.drag={x:e.clientX,y:e.clientY,tx:SC.tx,tz:SC.tz}; return; }
+  if(G.state==="flyover"){ endFlyover(); return; } if(G.state==="replay"){ endReplay(); return; } if(G.state!=="aim"&&G.state!=="putt") return;
   if(pullStart(e)){ view.setPointerCapture(e.pointerId); return; }
   drag={x:e.clientX,y:e.clientY,a:G.aim,l:G.loft,mode:null}; view.setPointerCapture(e.pointerId); });
-view.addEventListener("pointermove",e=>{ if(G.pull){ pullMove(e); return; } if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+view.addEventListener("pointermove",e=>{ if(SC){ if(ptrs.has(e.pointerId)) ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(SC.pinch&&ptrs.size>=2){ const [a,b]=[...ptrs.values()]; SC.zoom=clamp(SC.pinch.z*SC.pinch.d/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),12,160); }
+    else if(SC.drag){ const dx=e.clientX-SC.drag.x, dy=e.clientY-SC.drag.y, m=SC.zoom/innerHeight*1.6, ax=Math.sin(SC.yaw), az=-Math.cos(SC.yaw);
+      SC.tx=SC.drag.tx-Math.cos(SC.yaw)*dx*m+ax*dy*m; SC.tz=SC.drag.tz-Math.sin(SC.yaw)*dx*m+az*dy*m; }   // grab and drag the ground
+    return; }
+  if(G.pull){ pullMove(e); return; } if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
   if(!drag.mode&&Math.hypot(dx,dy)>6) drag.mode=Math.abs(dx)>=Math.abs(dy)?"aim":"loft";
   if(drag.mode==="aim") G.aim=drag.a+dx*.25;
   if(drag.mode==="loft"&&G.state==="aim") G.loft=clamp(drag.l-dy*.006,-LOFT_MAX,LOFT_MAX);
   updateHud(); drawMini(); markGuide(); });
-view.addEventListener("pointerup",()=>{ if(G.pull){ pullEnd(); return; } drag=null; });
+view.addEventListener("pointerup",e=>{ if(SC){ ptrs.delete(e.pointerId); SC.pinch=null; SC.drag=null; return; } if(G.pull){ pullEnd(); return; } drag=null; });
 view.addEventListener("pointercancel",()=>{ if(G.pull){ G.pull.p=0; pullEnd(); } drag=null; });
 let holdT=null;
 function nudge(d){ if(busy()) return; G.aim+=d; updateHud(); drawMini(); markGuide(); }
@@ -1307,7 +1359,7 @@ function aiShowDisc(d){ if(AI.obj) scene.remove(AI.obj); AI.obj=discMesh(d); sce
 function aiPlace(keep){ if(!AI.obj||!H) return; const gy=H.groundY(AI.lie.x,AI.lie.z);
   if(!keep){ AI.obj.position.set(AI.lie.x,gy+.06,AI.lie.z); AI.obj.rotation.set(0,0,0); } AI.obj.visible=AI.on&&!AI.holed;
   aiTag.position.set(AI.lie.x,gy+2.4,AI.lie.z); aiTag.visible=AI.on&&!AI.holed; }
-function aiResetHole(){ AI.lie={x:1.1,z:.4}; AI.sh=0; AI.holed=false; AI.trails=[]; if(AI.on){ aiShowDisc(AI.bag[0]); aiPlace(); } }
+function aiResetHole(){ AI.lie={x:1.1,z:.4}; AI.sh=0; AI.mandoDone=false; AI.holed=false; AI.trails=[]; if(AI.on){ aiShowDisc(AI.bag[0]); aiPlace(); } }
 const aiDistFt=()=>Math.hypot(H.B.x-AI.lie.x,H.B.z-AI.lie.z)/FT;
 function aiToPar(){ let s=0; for(let i=0;i<G.holes.length;i++) if(AI.done[i]) s+=AI.strokes[i]-G.holes[i].par; return s; }
 // try a shortlist of discs with each throw style, release and launch; keep the shot that ends closest without trouble
@@ -1323,7 +1375,7 @@ function aiPlan(){
       for(let it=0;it<2;it++){ let lo=.12,hi=1; for(let k=0;k<8;k++){ const m=(lo+hi)/2; if(L(simulate(d,m,aim,rel,dir,o))<want) lo=m; else hi=m; } p=hi;
         const s=simulate(d,p,aim,rel,dir,o); aim+=aim0-Math.atan2(s.result.sx-lie.x,-(s.result.sz-lie.z))*180/Math.PI; }
       const r=simulate(d,p,aim,rel,dir,{det:true,lie,arm:AI.arm,loft,style}).result;
-      let score=Math.hypot(r.sx-B.x,r.sz-B.z)+(r.type==="trunk"||r.type==="branches"?10:0)+(r.water?40:0);
+      let score=Math.hypot(r.sx-B.x,r.sz-B.z)+(r.type==="trunk"||r.type==="branches"?10:0)+(r.water?40:0)+(isOB(r.sx,r.sz)?35:0);
       score+=c.dirPen?(c.dirPen[dir]||0):(dir<0?1.5:0);                                          // favourite hand
       if(c.flair&&(relDeg!==0||style!=="air")) score-=c.flair*(Math.abs(relDeg)>25||style!=="air"?1.2:.8);  // the Joker loves a shape
       if(c.relPref&&Math.sign(relDeg)===c.relPref) score-=.8;                                     // signature release
@@ -1420,6 +1472,8 @@ function aiLanded(){
   const r=fl.sim.result, cb=fl.cb; AI.trails.push(fl.sim.pts.map(p=>[p.x,p.z])); fl=null;
   if(r.type==="chains"){ AI.holed=true; AI.done[G.hi]=true; aiPlace(); say(`${AI.name} holes out!`,`${AI.sh} throw${AI.sh>1?"s":""}`,1600); updateHud(); setTimeout(cb,1400); return; }
   let lie={x:r.sx,z:r.sz}, note="";
+  const pen=r.water?null:penaltyFor(fl.sim.pts,fl.from,r,!AI.mandoDone);
+  if(pen&&pen.kind==="mando-ok") AI.mandoDone=true; else if(pen){ AI.sh++; AI.strokes[G.hi]=AI.sh; lie=pen.lie; note=pen.kind==="ob"?" · OB, +1":" · missed mando, +1"; }
   if(r.water){ AI.sh++; AI.strokes[G.hi]=AI.sh; const p=H.pond, a=Math.atan2(AI.lie.z-p.z,AI.lie.x-p.x); lie={x:p.x+Math.cos(a)*(p.r+2),z:p.z+Math.sin(a)*(p.r+2)}; note=" · splash, +1"; }
   if(r.type==="trunk") note=" · hit a tree";
   AI.lie=unstick(lie); aiPlace(!r.water&&Math.hypot(AI.lie.x-lie.x,AI.lie.z-lie.z)<.01); say(AI.name,`${Math.round(aiDistFt())} ft to go${note}`,1200); drawMini(); setTimeout(cb,1200);
@@ -1462,15 +1516,17 @@ function updateStepPad(force){
 }
 function resumePlayer(){ G.stepOrigin=null; G.lie=unstick(G.lie); G.easeUntil=performance.now()+900; G.aim=aimToPin(); updateHud(); drawMini(); setupAimState(); placeDiscAtLie(); }
 const SHOTS={air:["Air","Normal flight"],roller:["Roller","Low release on edge: short flight, then it rolls. Overstable discs curl back, understable ones roll further."],grenade:["Grenade","Overhead, upside down: tall and short, curves hard, then dives and lands upside down."]};
+$("runbtn").onclick=()=>{ if(busy()) return; G.runup=!G.runup; $("runbtn").classList.toggle("on",G.runup);
+  say(G.runup?"Run-up":"Standstill",G.runup?"About 12% more distance, but less accurate":"Shorter, but straighter and more repeatable",1600); if(G.state==="aim"){ suggestStart(); markGuide(); } };
 document.querySelectorAll("#steppad button").forEach(b=>b.onclick=()=>stepOut(+b.dataset.f,+b.dataset.r));
 document.querySelectorAll("#seg-shot .sb").forEach(b=>b.onclick=()=>{ if(busy()) return; G.style=b.dataset.s;
   document.querySelectorAll("#seg-shot .sb").forEach(x=>x.classList.toggle("on",x===b)); say(SHOTS[G.style][0],SHOTS[G.style][1],1800);
   if(G.state==="aim"){ suggestStart(); markGuide(); } });
 // keep the style stack just above the control panel; hide it while the disc is in the air, and the shot column when putting
-const stylesEl=$("styles"), placeStyles=()=>{ const c=$("ctl"); stylesEl.style.bottom=$("caution").style.bottom=$("aicard").style.bottom=$("steppad").style.bottom=(innerHeight-c.getBoundingClientRect().top+10)+"px"; };
+const stylesEl=$("styles"), placeStyles=()=>{ const c=$("ctl"); stylesEl.style.bottom=$("caution").style.bottom=$("aicard").style.bottom=$("scoutbar").style.bottom=$("steppad").style.bottom=(innerHeight-c.getBoundingClientRect().top+10)+"px"; };
 new ResizeObserver(()=>{ placeStyles(); resize(); }).observe($("ctl")); addEventListener("resize",placeStyles);
 function syncStyles(){ const st=G.state, show=["aim","meter","putt","puttmeter"].includes(st); stylesEl.classList.toggle("off",!show);
-  $("seg-shot").classList.toggle("hide",st==="putt"||st==="puttmeter"); }
+  $("seg-shot").classList.toggle("hide",st==="putt"||st==="puttmeter"); $("runbtn").style.display=st==="putt"||st==="puttmeter"?"none":""; }
 $("sndbtn").onclick=()=>{ audioInit(); setSound(!SND.on); };
 window.addEventListener("pointerdown",()=>{ if(SND.ctx) audioInit(); },{passive:true});
 $("aibtn").onclick=()=>{ const m=$("aimenu"); m.hidden=!m.hidden;
@@ -1551,7 +1607,7 @@ function updateGuide(power,now){
       if(acc>=.9){ acc=0; const sc=1+Math.min(1.2,Math.hypot(p.x-G.lie.x,p.z-G.lie.z)/40); M.makeScale(sc,sc,sc).setPosition(p.x,p.y,p.z); guideDots.setMatrixAt(k++,M); } }
     guideDots.count=k; guideDots.instanceMatrix.needsUpdate=true; }
   const r=sim.result, gy=H.groundY(r.sx,r.sz); guideRing.position.set(r.sx,gy+.06,r.sz);
-  const bad=r.type==="trunk"||r.type==="branches"||r.water, good=r.type==="chains";
+  const bad=r.type==="trunk"||r.type==="branches"||r.water||isOB(r.sx,r.sz), good=r.type==="chains";
   G.guideHit=r.type==="trunk"||r.type==="branches"; G.guideHitD=Math.hypot(r.x-G.lie.x,r.z-G.lie.z);
   const c=bad?0xff6b5a:good?0x8dff8a:0x7fe3ff; guideRing.material.color.setHex(c); guideLine.material.color.setHex(c); guideDots.material.color.setHex(c);
 }
@@ -1576,6 +1632,31 @@ function doPutt(made,dft){ const pw=meter.v, dname=bag()[G.disc][0];
   else { const a=Math.random()*Math.PI*2, m=.6+Math.random()*(1.2+dm*.12); end={x:B.x+Math.cos(a)*m,z:B.z+Math.sin(a)*m,y:H.groundY(B.x+Math.cos(a)*m,B.z+Math.sin(a)*m)+.03}; }
   fl={putt:{start,end,ok,T:.55+dm*.06,ft:dft,power:dft<=5?null:pw,disc:dname},t:0};
 }
+/* penalties: out of bounds (play from where it crossed), missed mandatory (drop zone), water handled with the pond */
+function isOB(x,z){ return !!(H.obD&&H.obSide*H.latOff(x,z)>H.obD); }
+function penaltyFor(pts,from,res,useMando){
+  const M=H.mando;
+  if(M&&useMando){ const al=p=>(p.x-M.x)*M.dx+(p.z-M.z)*M.dz, lat=p=>((p.x-M.x)*(-M.dz)+(p.z-M.z)*M.dx);   // lat>0: right of the post
+    if(al(from)<0) for(let i=1;i<pts.length;i++){ const a=pts[i-1], b=pts[i]; if(al(a)<0&&al(b)>=0){ const u=-al(a)/(al(b)-al(a)), l=lerp(lat(a),lat(b),u);
+        if(Math.abs(l)<40){ if(Math.sign(l)===M.side) return {kind:"mando-ok"}; return {kind:"mando",lie:{...M.dz2},msg:"Missed the mando! +1, drop zone"}; } } } }
+  if(isOB(res.sx,res.sz)){ let i=pts.length-1; while(i>0&&isOB(pts[i].x,pts[i].z)) i--; const p=pts[i]||from;
+    let x=p.x, z=p.z; for(let k=0;k<20&&H.obSide*H.latOff(x,z)>H.obD-1.2;k++){ x=lerp(x,from.x,.08); z=lerp(z,from.z,.08); }   // a step back inside the line
+    return {kind:"ob",lie:{x,z},msg:"Out of bounds! +1, play from where it crossed"}; }
+  return null;
+}
+const ghostGeo=new THREE.BufferGeometry(); ghostGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(1500*3),3));
+const ghost=new THREE.Line(ghostGeo,new THREE.LineDashedMaterial({color:0xffffff,dashSize:.6,gapSize:.5,transparent:true,opacity:.45,depthWrite:false}));
+ghost.frustumCulled=false; ghost.visible=false; ghost.renderOrder=5; scene.add(ghost);
+function showThrowStats(f,r){ const pts=f.sim.pts, from=f.from, g0=H.groundY(from.x,from.z);
+  const dist=Math.hypot(r.sx-from.x,r.sz-from.z)/FT, maxH=Math.max(0,...pts.map(p=>p.y-g0))/FT;
+  const land=pts.find((p,i)=>i>3&&p.m)||pts[pts.length-1], hang=(r.ti??land.t);
+  const p0=pts[0], p2=pts[Math.min(3,pts.length-1)], mph=Math.hypot(p2.x-p0.x,p2.y-p0.y,p2.z-p0.z)/Math.max(.01,p2.t-p0.t)*2.237;
+  $("ts-d").textContent=Math.round(dist); $("ts-h").textContent=Math.round(maxH); $("ts-t").textContent=hang.toFixed(1); $("ts-v").textContent=Math.round(mph);
+  const el=$("tstats"); el.classList.add("on"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("on"),2600);
+  G.round=G.round||{}; G.round.longest=Math.max(G.round.longest||0,dist);
+  // faint ghost of this throw stays up while you line up the next one
+  const a=ghostGeo.attributes.position.array, n=Math.min(1500,pts.length); for(let i=0;i<n;i++){ a[i*3]=pts[i].x; a[i*3+1]=pts[i].y; a[i*3+2]=pts[i].z; }
+  ghostGeo.setDrawRange(0,n); ghostGeo.attributes.position.needsUpdate=true; ghost.computeLineDistances(); ghost.visible=true; }
 function finishFlight(){
   const r=fl.sim.result, d=fl.d;
   G.trails.push(fl.sim.pts.map(p=>[p.x,p.z]));
@@ -1590,11 +1671,15 @@ function finishFlight(){
   if(r.type==="band") note="Top band!";
   if(r.type==="rim") note="Off the cage!";
   if(r.type==="pole") note="Pole hit.";
+  const pen=r.water?null:penaltyFor(fl.sim.pts,fl.from,r,!G.mandoDone);
+  if(pen&&pen.kind==="mando-ok") G.mandoDone=true;
+  else if(pen){ G.strokesHole++; G.strokes[G.hi]=G.strokesHole; note=pen.msg; lie=pen.lie; G.penalties=(G.penalties||0)+1; sfx.clank&&sfx.clank(.4,true); }
   if(r.water){ G.strokesHole++; G.strokes[G.hi]=G.strokesHole; note="Splash! +1 penalty";
     const p=H.pond, a=Math.atan2(G.lie.z-p.z,G.lie.x-p.x);   // drop zone: pond edge on the side you threw from
     lie={x:p.x+Math.cos(a)*(p.r+2),z:p.z+Math.sin(a)*(p.r+2)}; }
   const prev=G.lie, flown=Math.hypot(lie.x-prev.x,lie.z-prev.z)/FT;
-  G.lie=lie; if(r.water){ discObj.position.set(lie.x,H.groundY(lie.x,lie.z)+.03,lie.z); discObj.rotation.set(0,discObj.rotation.y,0,"YXZ"); }
+  G.lie=lie; if(r.water||(pen&&pen.lie)){ discObj.position.set(lie.x,H.groundY(lie.x,lie.z)+.03,lie.z); discObj.rotation.set(0,discObj.rotation.y,0,"YXZ"); }
+  showThrowStats(fl,r);
   say(note||`${Math.round(flown)} ft`, note?`${Math.round(flown)} ft · ${Math.round(distPinFt())} ft to go`:`${Math.round(distPinFt())} ft to go`,1500);
   G.state="landed"; setTimeout(()=>aiTurn(resumePlayer),1300);
 }
@@ -1674,6 +1759,9 @@ function drawMini(){
   x.strokeStyle="rgba(255,255,255,.5)"; x.lineWidth=1.5; G.trails.forEach(tr=>{ x.beginPath(); tr.forEach((p,i)=>i?x.lineTo(X(p[0]),Z(p[1])):x.moveTo(X(p[0]),Z(p[1]))); x.stroke(); });
   if(AI.on){ x.strokeStyle="rgba(200,160,255,.7)"; AI.trails.forEach(tr=>{ x.beginPath(); tr.forEach((p,i)=>i?x.lineTo(X(p[0]),Z(p[1])):x.moveTo(X(p[0]),Z(p[1]))); x.stroke(); });
     if(!AI.holed){ x.fillStyle="#c8a0ff"; x.beginPath(); x.arc(X(AI.lie.x),Z(AI.lie.z),3.5,0,7); x.fill(); } }
+  if(H.obD){ x.strokeStyle="#fff"; x.lineWidth=2; x.setLineDash([5,3]); x.beginPath(); H.path.forEach((p,i)=>{ const a=H.path[Math.max(0,i-1)], b=H.path[Math.min(H.path.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/l*H.obSide, nz=(b[0]-a[0])/l*H.obSide;
+      const px=X(p[0]+nx*H.obD), pz=Z(p[1]+nz*H.obD); i?x.lineTo(px,pz):x.moveTo(px,pz); }); x.stroke(); x.setLineDash([]); }
+  if(H.mando){ x.fillStyle="#ff3b30"; x.beginPath(); x.arc(X(H.mando.x),Z(H.mando.z),3.5,0,7); x.fill(); x.fillStyle="#ffd23f"; x.beginPath(); x.arc(X(H.mando.dz2.x),Z(H.mando.dz2.z),2.5,0,7); x.fill(); }
   x.fillStyle="#bbb"; x.fillRect(X(0)-3,Z(0)-2,6,6);
   x.fillStyle="#ff7a1a"; x.beginPath(); x.arc(X(H.B.x),Z(H.B.z),4.5,0,7); x.fill();
   const th=G.aim*Math.PI/180; x.strokeStyle="#fff"; x.setLineDash([4,3]); x.lineWidth=1.5; x.beginPath(); x.moveTo(X(G.lie.x),Z(G.lie.z)); x.lineTo(X(G.lie.x+Math.sin(th)*60),Z(G.lie.z-Math.cos(th)*60)); x.stroke(); x.setLineDash([]);
@@ -1684,7 +1772,7 @@ function drawMini(){
 const camLook=new THREE.Vector3(); let fly=null;
 function flyover(){
   G.state="flyover"; $("throw").disabled=true; $("hint").textContent="Tap the course to skip the flyover.";
-  const h=G.holes[G.hi]; say(`Hole ${h.n}`,`Par ${h.par} · ${h.ft} ft${H.pond?" · water in play":""}`,2200);
+  const h=G.holes[G.hi]; say(`Hole ${h.n}`,`Par ${h.par} · ${h.ft} ft${H.pond?" · water in play":""}${H.obD?" · OB "+(H.obSide>0?"right":"left"):""}${H.mando?" · mando":""}`,2400);
   fly={t:0,T:Math.min(4.5,1.8+h.ft/180)};
 }
 function endFlyover(){ fly=null; G.aim=aimToPin(); updateHud(); setupAimState(); }
@@ -1797,7 +1885,7 @@ function frame(now){
   { const h=G.holes[G.hi], mph=G.wx.mph+(G.wx.gust-G.wx.mph)*(.5+.5*Math.sin(now/1700)), w=windLocal(h,mph*.447);
     WX.uTime.value=now/1000; WX.uCam.value.copy(camera.position); WX.uWind.value.set(w.x,w.z);
     const l=Math.hypot(w.x,w.z)||1; WX.uWindDir.value.set(w.x/l,w.z/l); WX.uSway.value=clamp(mph/15,0,1.8); }
-  syncStyles(); updateCaution(now); if(now-(G.stepAt||0)>200){ G.stepAt=now; updateStepPad(); }
+  syncStyles(); updateCaution(now); ghost.visible=ghost.visible&&!!H; if(ghost.material) ghost.material.opacity=(G.state==="aim"||G.state==="scout")?.45:0; if(now-(G.stepAt||0)>200){ G.stepAt=now; updateStepPad(); }
   if(G.state!=="aim"&&G.state!=="meter"){ guideLine.visible=guideRing.visible=guideDots.visible=false; }
   if(G.state==="flyover"&&fly){
     fly.t+=dt; const u=clamp(fly.t/fly.T,0,1), e=u*u*(3-2*u), B=H.B;
@@ -1839,6 +1927,7 @@ function frame(now){
     if(fl.ai){ aiTag.position.set(pos.x,pos.y+1.2,pos.z); aiTag.visible=true; }
     if(!fl.snd&&fl.sim.result.ti!=null&&fl.t>=fl.sim.result.ti){ fl.snd=true; impactSound(fl.sim.result); }
     if(fl.t>=T){ fl.t=T; if(fl.ai) aiLanded(); else finishFlight(); }
+  } else if(G.state==="scout"&&SC){ scoutStep(dt); updateFade(camera.position,{x:SC.tx,y:H.groundY(SC.tx,SC.tz)+1,z:SC.tz},now);
   } else if(G.state==="replay"&&RP){ replayStep(dt,now);
   } else if(G.state==="aiprep"&&prep){
     prep.t+=dt; const gy=H.groundY(AI.lie.x,AI.lie.z), a=prep.aim*Math.PI/180, A=new THREE.Vector3(Math.sin(a),0,-Math.cos(a)), Rt=new THREE.Vector3(Math.cos(a),0,Math.sin(a));
@@ -1875,7 +1964,7 @@ function frame(now){
 }
 
 /* test hook (only with ?debug in the URL) */
-if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),disc:()=>discObj,cam:()=>camera,resume:()=>resumePlayer(),throwAt:p=>doThrow(p),fl:()=>fl,ds:()=>discScreen()};
+if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),disc:()=>discObj,cam:()=>camera,resume:()=>resumePlayer(),startHole:()=>startHole(),throwAt:p=>doThrow(p),fl:()=>fl,ds:()=>discScreen()};
 /* boot */
 G.arm=store.get("dg-arm-Shane")||300;
 renderStart(); camera.position.set(0,30,40); camera.lookAt(0,0,0);
