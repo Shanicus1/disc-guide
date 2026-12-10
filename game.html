@@ -1131,12 +1131,14 @@ let drag=null;
 const _gp=new THREE.Vector3();
 function discScreen(){ if(!discObj) return null; _gp.copy(discObj.position).project(camera); const r=view.getBoundingClientRect(), top=$("ctl").getBoundingClientRect().top;
   return {x:clamp(r.left+(_gp.x+1)/2*r.width,60,innerWidth-60),y:Math.min(r.top+(1-_gp.y)/2*r.height,top-58)}; }   // keep the grip above the control panel
-function pullStart(e){ const ds=discScreen(); if(!ds) return false; const gr=$("grip").getBoundingClientRect(), gx=gr.left+gr.width/2, gy=gr.top+gr.height/2, rad=Math.max(64,innerWidth*.17);
+// where the pull ring sits: on the held disc for drives; for putts, low and centred just above the controls so your thumb stays down
+function gripPos(){ if(G.state==="putt"){ const top=$("ctl").getBoundingClientRect().top; return {x:innerWidth/2,y:top-Math.min(70,innerHeight*.085)}; } return discScreen(); }
+function pullStart(e){ const ds=gripPos(); if(!ds) return false; const gr=$("grip").getBoundingClientRect(), gx=gr.left+gr.width/2, gy=gr.top+gr.height/2, rad=Math.max(64,innerWidth*.17);
   if(Math.hypot(e.clientX-ds.x,e.clientY-ds.y)>rad&&Math.hypot(e.clientX-gx,e.clientY-gy)>rad) return false;   // grab the disc or its ring
   const putt=G.state==="putt";
   G.pull={x0:e.clientX,y0:e.clientY,rel0:G.relDeg,p:0,putt,crossed:false}; $("grip").classList.add("hold"); drawPull(e.clientX,e.clientY); return true; }
 function pullMove(e){ const P=G.pull, dx=e.clientX-P.x0, dy=Math.max(0,e.clientY-P.y0);
-  const full=innerHeight*(P.putt?.17:.3);                   // putts: a short, mild pull covers the whole range
+  const full=innerHeight*(P.putt?.15:.3);                   // putts: a short, mild pull covers the whole range
   P.p=clamp(dy/full*(P.putt?1:1.1),0,P.putt?1:1.18);
   if(!P.putt){ setRel(clamp(P.rel0-dx/(innerWidth*.24)*45*G.dir,-45,45)); }
   const sweet=P.putt?(meter.zone?(P.p>=meter.zone[0]&&P.p<=meter.zone[1]):false):Math.abs(P.p-G.sugPower)<.04;
@@ -1160,7 +1162,7 @@ function drawPull(fx,fy){ const P=G.pull; if(!P) return; const svg=$("pullsvg"),
    <text x="${fx}" y="${fy-30}" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="4" paint-order="stroke">${P.putt?"Putt ":""}${pct}%${rel}</text>`; }
 // the grip ring that sits on the held disc
 function placeGrip(){ const g=$("grip"), on=(G.state==="aim"||G.state==="putt")&&!drag; g.classList.toggle("on",on||!!G.pull); if(!on&&!G.pull) return;
-  const ds=G.pull?{x:G.pull.x0,y:G.pull.y0}:discScreen(); if(!ds) return; const r=view.getBoundingClientRect(); g.style.left=(ds.x-r.left)+"px"; g.style.top=(ds.y-r.top)+"px"; }
+  const ds=G.pull?{x:G.pull.x0,y:G.pull.y0}:gripPos(); if(!ds) return; const r=view.getBoundingClientRect(); g.style.left=(ds.x-r.left)+"px"; g.style.top=(ds.y-r.top)+"px"; }
 view.addEventListener("pointerdown",e=>{ if(G.state==="flyover"){ endFlyover(); return; } if(G.state==="replay"){ endReplay(); return; } if(G.state!=="aim"&&G.state!=="putt") return;
   if(pullStart(e)){ view.setPointerCapture(e.pointerId); return; }
   drag={x:e.clientX,y:e.clientY,a:G.aim,l:G.loft,mode:null}; view.setPointerCapture(e.pointerId); });
