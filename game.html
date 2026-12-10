@@ -29,6 +29,7 @@
   #wx .t b{font-size:.95rem}
   #mini{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 64px);width:96px;height:150px;border-radius:12px;border:1px solid var(--line);background:rgba(14,21,17,.6)}
   #aibtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 146px);padding:6px 10px;font-size:.8rem;border-color:rgba(200,160,255,.5)}
+  #sndbtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 184px);padding:6px 10px;font-size:.8rem}
   #aibtn.on{background:rgba(120,70,190,.55)}
   #cardbtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 108px);padding:6px 10px;font-size:.8rem}
   /* center message */
@@ -110,6 +111,7 @@
   <canvas id="mini" width="192" height="300" aria-label="Hole map"></canvas>
   <button id="cardbtn" class="glass">Scorecard <span id="h-score">E</span></button>
   <button id="aibtn" class="glass">Play vs AI</button>
+  <button id="sndbtn" class="glass">Sound on</button>
   <div id="msg"><div class="big" id="msg-big"></div><div class="small" id="msg-small"></div></div>
 
   <div id="ctl" class="glass">
@@ -240,16 +242,41 @@ let discObj=null;
 function setDiscObj(){ if(discObj) scene.remove(discObj); discObj=discMesh(bag()[G.disc]); scene.add(discObj); }
 
 /* basket */
+/* basket, built to real proportions (m): top band ~1.33–1.40, two rings of chains hanging to a collar at ~0.86,
+   wire tray 0.48–0.70 with a rim, pole into the ground, small cap on top */
 function makeBasket(){
-  const g=new THREE.Group(), m=new THREE.MeshStandardMaterial({color:0xb9bdc2,metalness:.6,roughness:.4}), y=new THREE.MeshStandardMaterial({color:0xf2c230,roughness:.6});
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.6,8),m); pole.position.y=.8; g.add(pole);
-  const tray=new THREE.Mesh(new THREE.CylinderGeometry(.33,.28,.2,20,1,true),y); tray.position.y=.7; g.add(tray);
-  const band=new THREE.Mesh(new THREE.TorusGeometry(.3,.02,6,24),y); band.rotation.x=Math.PI/2; band.position.y=1.55; g.add(band);
-  for(let i=0;i<12;i++){const a=i/12*Math.PI*2, ch=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.75,4),m); ch.position.set(Math.cos(a)*.2,1.18,Math.sin(a)*.2); g.add(ch);}
-  g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+  const g=new THREE.Group();
+  const steel=new THREE.MeshStandardMaterial({color:0xc3c7cc,metalness:.75,roughness:.32});
+  const chainM=new THREE.MeshStandardMaterial({color:0xd8dce0,metalness:.85,roughness:.25});
+  const yel=new THREE.MeshStandardMaterial({color:0xf2c230,roughness:.5,metalness:.2});
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,1.5,10),steel); pole.position.y=.72; g.add(pole);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.05,12,8,0,Math.PI*2,0,Math.PI/2),yel); cap.position.y=1.46; g.add(cap);
+  // top band: open ring with a rolled lip
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.07,40,1,true),yel); band.position.y=1.365; g.add(band);
+  [1.33,1.4].forEach(yy=>{ const t=new THREE.Mesh(new THREE.TorusGeometry(.31,.012,6,40),yel); t.rotation.x=Math.PI/2; t.position.y=yy; g.add(t); });
+  const spokes=new THREE.Group(); for(let i=0;i<4;i++){ const sp=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.62,5),steel); sp.rotation.z=Math.PI/2; sp.rotation.y=i*Math.PI/4; spokes.add(sp); } spokes.position.y=1.395; g.add(spokes);
+  // chains: outer 12 and inner 12, each a run of links bowing outward then pulling in to the collar
+  const chains=new THREE.Group(); chains.position.y=0; g.add(chains);
+  const linkG=new THREE.TorusGeometry(.011,.0028,4,8), L=[];
+  const runs=[[.29,.065,.06],[.165,.05,.025]];
+  runs.forEach(([r0,r1,bow],ri)=>{ for(let c=0;c<12;c++){ const a=(c+ri*.5)/12*Math.PI*2, n=22;
+    for(let k=0;k<n;k++){ const u=k/(n-1), y=1.33-(1.33-.86)*u, rad=lerp(r0,r1,u*u)+Math.sin(Math.PI*u)*bow;
+      L.push({x:Math.cos(a)*rad,y,z:Math.sin(a)*rad,rot:k%2?a:a+Math.PI/2}); } } });
+  const links=new THREE.InstancedMesh(linkG,chainM,L.length), M=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler();
+  L.forEach((l,i)=>{ q.setFromEuler(e.set(0,l.rot,0)); M.compose(new THREE.Vector3(l.x,l.y,l.z),q,new THREE.Vector3(1,1.4,1)); links.setMatrixAt(i,M); });
+  chains.add(links);
+  const collar=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.03,16),steel); collar.position.y=.86; g.add(collar);
+  // wire tray: bottom grate, vertical bars, two rings, yellow rim
+  const trayBot=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.012,32),new THREE.MeshStandardMaterial({color:0x9da2a8,metalness:.6,roughness:.45,transparent:true,opacity:.85})); trayBot.position.y=.48; g.add(trayBot);
+  const barG=new THREE.CylinderGeometry(.005,.005,.22,4), bars=new THREE.InstancedMesh(barG,steel,28);
+  for(let i=0;i<28;i++){ const a=i/28*Math.PI*2; q.setFromEuler(e.set(Math.sin(a)*.18,0,-Math.cos(a)*.18)); M.compose(new THREE.Vector3(Math.cos(a)*.29,.59,Math.sin(a)*.29),q,new THREE.Vector3(1,1,1)); bars.setMatrixAt(i,M); }
+  g.add(bars);
+  [[.27,.48,steel,.008],[.29,.58,steel,.007],[.31,.7,yel,.016]].forEach(([rr,yy,m,tb])=>{ const t=new THREE.Mesh(new THREE.TorusGeometry(rr,tb,6,40),m); t.rotation.x=Math.PI/2; t.position.y=yy; g.add(t); });
+  g.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
   // tall beacon so the pin shows through the woods
   const bm=new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.55,depthWrite:false});
-  const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,14,6),bm); beacon.position.y=8.6; g.add(beacon);
+  const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,13,6),bm); beacon.position.y=8; g.add(beacon);
+  g.userData.chains=chains; g.userData.shake=0;
   return g;
 }
 
@@ -478,7 +505,7 @@ function buildHole(h){
   const aimLine=new THREE.Line(aimGeo,new THREE.LineDashedMaterial({color:0xffffff,dashSize:.6,gapSize:.5,transparent:true,opacity:.8})); aimLine.frustumCulled=false; holeGroup.add(aimLine);
   const liftGeo=new THREE.BufferGeometry(); liftGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(6),3));
   const liftLine=new THREE.Line(liftGeo,new THREE.LineBasicMaterial({color:0xffb066,transparent:true,opacity:.9})); liftLine.frustumCulled=false; holeGroup.add(liftLine);
-  H={h,path,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,pen,aimLine,liftLine,bounds:{minX,maxX,minZ,maxZ},teeY,
+  H={h,path,basket,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,pen,aimLine,liftLine,bounds:{minX,maxX,minZ,maxZ},teeY,
      meshes,fmeshes,faded:[],FMAX};
 }
 /* ===================== ground cover: grass, ferns, shrubs, roots, logs ===================== */
@@ -619,6 +646,35 @@ function lateralFt(e,p,dir){
   const relX=-e.rel*D*.025*Math.sin(Math.PI/2*Math.min(p/.5,1));
   return (turnX+fadeX+relX)*dir+e.push*D*.03*Math.pow(p,1.3);
 }
+/* basket contact: checked in small sub-steps between two flight points */
+function basketEvent(h,ax,ay,az,bx,by,bz,r,det){
+  const DR=.105;
+  for(let s2=1;s2<=6;s2++){ const f=s2/6, x=lerp(ax,bx,f), y=lerp(ay,by,f), z=lerp(az,bz,f), rr=Math.hypot(x-h.B.x,z-h.B.z), yr=y-h.B.y;
+    if(yr>1.3&&yr<1.42&&rr>.22&&rr<.31+DR) return {type:"band",x,y,z,rr};                       // top band
+    if(yr>=.84&&yr<=1.32&&rr<.3){                                                            // chains: deep = caught, edge = maybe spit
+      const caught=rr<.22?(det?true:r()<.96):(det?rr<.26:r()<.58); return {type:caught?"chains":"spit",x,y,z,rr}; }
+    if(yr>.47&&yr<.72&&rr<.29&&by<ay) return {type:"tray",x,y,z,rr};                          // dropped into the tray
+    if(yr>.44&&yr<.74&&rr>=.27&&rr<.31+DR) return {type:"rim",x,y,z,rr};                     // off the cage
+    if(yr>0&&yr<.47&&rr<.027+DR) return {type:"pole",x,y,z,rr};                              // pole below the tray
+  }
+  return null;
+}
+function basketOutcome(h,ev,dx,dz,t,pts,r){
+  const B=h.B, vl=Math.hypot(dx,dz)||1, vx=dx/vl, vz=dz/vl, drop=(x,z,y0,steps,t0,dur,lift)=>{ const s=pts[pts.length-1]||{x:ev.x,y:ev.y,z:ev.z};
+    for(let i=1;i<=steps;i++){ const f=i/steps, gx=lerp(s.x,x,f), gz=lerp(s.z,z,f); pts.push({x:gx,z:gz,y:lerp(y0,h.groundY(gx,gz)+.03,f*f)+Math.sin(Math.PI*f)*(lift||0),t:t0+f*dur}); } };
+  pts.push({x:ev.x,y:ev.y,z:ev.z,t});
+  if(ev.type==="chains"||ev.type==="tray"){   // chains swallow the speed, disc slides down into the tray
+    const mx=lerp(ev.x,B.x,.6), mz=lerp(ev.z,B.z,.6);
+    pts.push({x:mx,y:ev.y-.05,z:mz,t:t+.18},{x:lerp(mx,B.x,.6),y:B.y+.75,z:lerp(mz,B.z,.6),t:t+.45},{x:B.x+(r()-.5)*.12,y:B.y+.53,z:B.z+(r()-.5)*.12,t:t+.65});
+    return {type:"chains",x:B.x,z:B.z,sx:B.x,sz:B.z,hit:ev.type,ti:t};
+  }
+  let ex,ez;
+  if(ev.type==="spit"){ const go=.5+r()*1.2; ex=B.x+vx*(.35+go); ez=B.z+vz*(.35+go); pts.push({x:lerp(ev.x,B.x,.5),y:ev.y-.08,z:lerp(ev.z,B.z,.5),t:t+.15}); drop(ex,ez,ev.y-.1,8,t+.15,.6,.05); }
+  else if(ev.type==="band"){ const go=1+r()*1.8, side=(r()-.5)*1.4; ex=ev.x-vx*go-vz*side; ez=ev.z-vz*go+vx*side; drop(ex,ez,ev.y,9,t,.7,.35); }
+  else if(ev.type==="rim"){ const nx=(ev.x-B.x)/(ev.rr||1), nz=(ev.z-B.z)/(ev.rr||1), go=.4+r()*1.1; ex=ev.x+nx*go-vx*.3; ez=ev.z+nz*go-vz*.3; drop(ex,ez,ev.y,7,t,.5,.15); }
+  else { ex=ev.x-vx*(.3+r()*.4); ez=ev.z-vz*(.3+r()*.4); drop(ex,ez,ev.y,5,t,.35,.05); }
+  return {type:ev.type,x:ex,z:ez,sx:ex,sz:ez,ti:t};
+}
 /* simulate a whole throw; returns time-stamped points and what happened */
 function simulate(d,power,aimDeg,rel,dir,opt={}){
   const h=H, lie=opt.lie||G.lie, r=opt.det?()=>.5:Math.random;
@@ -631,7 +687,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
   const e=effective(d,(opt.arm||G.arm)*Math.min(power,1.08),head,0,rel,G.wx.rain);   // head/tail changes stability at launch
   // launch angle: higher = taller, a bit shorter, stalls into more fade; lower = flatter and skips further
   const lf=opt.loft??G.loft; e.dist*=1-.07*Math.abs(lf); e.f+=.5*Math.max(0,lf);
-  const Dm=e.dist*FT, Hh=Math.max(.5,(1.6+d[2]*.55+Math.min(d[1],e.P)*.2)*e.H*clamp(power,.35,1.1)*(1+(lf>0?.75:.45)*lf)), T=2.2+Dm/26;
+  const Dm=e.dist*FT, Hh=Math.max(.5,(1.6+d[2]*.55+Math.min(d[1],e.P)*.2)*e.H*clamp(power,.12,1.1)*(1+(lf>0?.75:.45)*lf)), T=2.2+Dm/26;
   const g0=h.groundY(lie.x,lie.z), N=260, DR=.11;   // DR: disc radius (m)
   // the unobstructed flight, relative to the lie
   const model=u=>{ const p=1-Math.pow(1-u,1.5), fwd=p*Dm, lat=lateralFt(e,p,dir)*FT;
@@ -653,9 +709,8 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
     let nx=px+dx, ny=py+dy, nz=pz+dz;
     const t=pts[pts.length-1].t+dt;
     // basket
-    const db=Math.hypot(nx-h.B.x,nz-h.B.z);
-    if(db<.32&&ny>h.B.y+.5&&ny<h.B.y+1.5){ result={type:"chains",x:h.B.x,z:h.B.z}; pts.push({x:h.B.x,y:h.B.y+1.05,z:h.B.z,t}); break; }
-    if(db<.5&&ny>h.B.y&&ny<h.B.y+1.6){ result={type:"metal",x:h.B.x+(r()-.5)*1.6,z:h.B.z+(r()-.5)*1.6}; pts.push({x:nx,y:ny,z:nz,t}); break; }
+    const bev=Math.hypot(nx-h.B.x,nz-h.B.z)<2.5?basketEvent(h,px,py,pz,nx,ny,nz,r,opt.det):null;
+    if(bev){ result=basketOutcome(h,bev,dx,dz,t,pts,r); break; }
     const nearT=h.near(nx,nz);
     // trunks: exact segment-vs-circle test, so a disc can curve past by a few inches
     let hitT=null, best=1e9;
@@ -677,7 +732,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
       pts.push({x:ax,y:hy,z:az,t});
       const steps=8; for(let s2=1;s2<=steps;s2++){ const f=s2/steps, gx=lerp(ax,ex,f), gz=lerp(az,ez,f);
         pts.push({x:gx,z:gz,y:lerp(hy,h.groundY(gx,gz)+.03,f*f)+Math.sin(Math.PI*f)*.3,t:t+f*.6}); }
-      result={type:"trunk",x:ex,z:ez,tree:tr}; break;
+      result={type:"trunk",x:ex,z:ez,tree:tr,ti:t}; break;
     }
     // canopy: needles and small branches nudge, slow and drop the disc
     if(!opt.noTrees) for(const tr of nearT){
@@ -687,10 +742,10 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
     if(k<.45){ // lost its speed in the branches: falls out of the tree
       pts.push({x:nx,y:ny,z:nz,t});
       const gy=h.groundY(nx,nz); for(let s2=1;s2<=6;s2++) pts.push({x:nx+(r()-.5)*.3,z:nz+(r()-.5)*.3,y:lerp(ny,gy+.03,s2/6),t:t+s2*.12});
-      result={type:"branches",x:nx,z:nz}; break;
+      result={type:"branches",x:nx,z:nz,ti:t}; break;
     }
     // ground
-    if(ny<=h.groundY(nx,nz)+.03){ ny=h.groundY(nx,nz)+.03; result={type:"land",x:nx,z:nz,vx:dx,vz:dz}; }
+    if(ny<=h.groundY(nx,nz)+.03){ ny=h.groundY(nx,nz)+.03; result={type:"land",x:nx,z:nz,vx:dx,vz:dz,ti:t}; }
     pts.push({x:nx,y:ny,z:nz,t}); px=nx; py=ny; pz=nz;
   }
   if(!result){ const a=pts[pts.length-1]; result={type:"land",x:a.x,z:a.z,vx:0,vz:0}; }
@@ -702,7 +757,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
     for(let s2=0;s2<12;s2++){ const nx=sx+result.vx/vl*skid/12, nz=sz+result.vz/vl*skid/12;
       if(h.near(nx,nz).some(t=>Math.hypot(nx-t.x,nz-t.z)<t.tr+DR)) break; sx=nx; sz=nz; }
     result.sx=sx; result.sz=sz;
-  } else { result.sx=result.x; result.sz=result.z; }
+  } else if(result.sx==null){ result.sx=result.x; result.sz=result.z; }
   if(h.pond&&result.type!=="chains"&&Math.hypot(result.sx-h.pond.x,result.sz-h.pond.z)<h.pond.r){ result.water=true; }
   return {pts,result,T:pts[pts.length-1].t,e};
 }
@@ -733,6 +788,7 @@ function renderStart(){
 $("guide").addEventListener("change",e=>{ G.guide=e.target.checked; });
 $("arm").addEventListener("input",e=>{G.arm=+e.target.value; $("arm-v").textContent=G.arm+" ft"; store.set("dg-arm-"+G.player,G.arm);});
 $("go").onclick=async()=>{
+  audioInit(); setSound(SND.on);
   $("go").textContent="Checking the weather…"; $("go").disabled=true;
   let wx=null;
   if(G.weatherMode==="live") wx=await liveWeather(G.course);
@@ -881,6 +937,64 @@ function setupAimState(){
   $("throw").disabled=false;
 }
 
+/* ===================== sound (all synthesized, no files) ===================== */
+const SND={ctx:null,on:true};
+try{ const v=store.get("dg-sound"); if(v===false) SND.on=false; }catch(e){}
+function audioInit(){
+  if(SND.ctx){ if(SND.ctx.state==="suspended") SND.ctx.resume(); return; }
+  const C=window.AudioContext||window.webkitAudioContext; if(!C) return;
+  const ctx=new C(); SND.ctx=ctx; SND.master=ctx.createGain(); SND.master.gain.value=SND.on?.9:0; SND.master.connect(ctx.destination);
+  const len=ctx.sampleRate*2, wb=ctx.createBuffer(1,len,ctx.sampleRate), bb=ctx.createBuffer(1,len,ctx.sampleRate), w=wb.getChannelData(0), b=bb.getChannelData(0); let last=0;
+  for(let i=0;i<len;i++){ w[i]=Math.random()*2-1; last=(last+.02*(Math.random()*2-1))/1.02; b[i]=last*3.5; }
+  SND.white=wb; SND.brown=bb;
+  const loop=(buf,filters,gain)=>{ const src=ctx.createBufferSource(); src.buffer=buf; src.loop=true; let n=src; filters.forEach(f=>{n.connect(f); n=f;}); const g=ctx.createGain(); g.gain.value=gain; n.connect(g).connect(SND.master); src.start(); return g; };
+  const wf=ctx.createBiquadFilter(); wf.type="lowpass"; wf.frequency.value=400; SND.windF=wf;
+  const wf2=ctx.createBiquadFilter(); wf2.type="bandpass"; wf2.frequency.value=700; wf2.Q.value=.6; SND.windF2=wf2;
+  SND.windG=loop(SND.brown,[wf],0); SND.windG2=loop(SND.white,[wf2],0);
+  const r1=ctx.createBiquadFilter(); r1.type="highpass"; r1.frequency.value=1100; const r2=ctx.createBiquadFilter(); r2.type="lowpass"; r2.frequency.value=7500;
+  SND.rainG=loop(SND.white,[r1,r2],0);
+}
+function setSound(on){ SND.on=on; store.set("dg-sound",on); if(SND.master) SND.master.gain.setTargetAtTime(on?.9:0,SND.ctx.currentTime,.05); $("sndbtn").textContent=on?"Sound on":"Sound off"; }
+const now0=()=>SND.ctx.currentTime;
+function noise(dur,filt,gain,opts={}){ if(!SND.ctx) return; const c=SND.ctx, t=c.currentTime+(opts.delay||0), src=c.createBufferSource(); src.buffer=opts.brown?SND.brown:SND.white;
+  const f=c.createBiquadFilter(); f.type=filt[0]; f.frequency.setValueAtTime(filt[1],t); if(filt[2]) f.frequency.exponentialRampToValueAtTime(filt[2],t+dur); f.Q.value=filt[3]||1;
+  const g=c.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gain,t+(opts.attack||.01)); g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  src.connect(f).connect(g).connect(SND.master); src.start(t,Math.random()); src.stop(t+dur+.05); }
+function tone(freq,dur,gain,type,delay){ if(!SND.ctx) return; const c=SND.ctx, t=c.currentTime+(delay||0), o=c.createOscillator(), g=c.createGain();
+  o.type=type||"sine"; o.frequency.value=freq; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gain,t+.003); g.gain.exponentialRampToValueAtTime(.0006,t+dur);
+  o.connect(g).connect(SND.master); o.start(t); o.stop(t+dur+.02); }
+const sfx={
+  whoosh:(p)=>{ noise(.45,["bandpass",320,1700,1.2],.5*p,{attack:.04}); noise(.25,["highpass",2500],.08*p); },
+  chains:(k)=>{ // many small link strikes thinning out, plus a bright jingle
+    const n=Math.round(18+k*18); for(let i=0;i<n;i++){ const d=Math.pow(i/n,1.6)*.9; tone(2600+Math.random()*4400,.06+Math.random()*.12,.05*k*(1-i/n*.6),i%3?"triangle":"sine",d); }
+    noise(.55,["highpass",4200],.16*k,{attack:.005}); noise(.18,["bandpass",1800,900,2],.12*k); },
+  clank:(k,lo)=>{ const b=lo?330:520; [1,2.41,3.89,5.3].forEach((m,i)=>tone(b*m*(1+Math.random()*.02),.5-i*.08,.16*k/(i+1),"sine")); noise(.08,["bandpass",2600],.15*k); },
+  thock:()=>{ noise(.14,["lowpass",380],.55,{brown:true}); tone(140,.12,.18,"sine"); },
+  rustle:()=>{ noise(.4,["bandpass",2400,1400,.8],.22,{attack:.03}); },
+  thud:(k)=>{ noise(.12,["lowpass",220],.35*k,{brown:true}); },
+  splash:()=>{ noise(.7,["bandpass",900,400,.7],.4,{attack:.02}); noise(.35,["highpass",3000],.12); },
+};
+function impactSound(r){
+  const sh=k=>{ if(H&&H.basket) H.basket.userData.shake=Math.max(H.basket.userData.shake,k); };
+  if(r.water){ sfx.splash(); return; }
+  if(r.type==="chains"){ sfx.chains(1); sh(1); if(r.hit==="tray") sfx.clank(.4,true); }
+  else if(r.type==="spit"){ sfx.chains(.6); sh(.7); }
+  else if(r.type==="band"){ sfx.clank(1); sh(.5); }
+  else if(r.type==="rim"){ sfx.clank(.7,true); sh(.3); }
+  else if(r.type==="pole"){ sfx.clank(.5,true); }
+  else if(r.type==="trunk") sfx.thock();
+  else if(r.type==="branches") sfx.rustle();
+  else sfx.thud(.8);
+}
+let ambAt=0;
+function ambience(now){
+  if(!SND.ctx||now-ambAt<120||!G.wx) return; ambAt=now; const t=SND.ctx.currentTime;
+  const m=G.wx.mph+(G.wx.gust-G.wx.mph)*(.5+.5*Math.sin(now/1700)), k=clamp(m/25,0,1.2);
+  SND.windG.gain.setTargetAtTime(k*.55,t,.4); SND.windG2.gain.setTargetAtTime(k*k*.08,t,.4);
+  SND.windF.frequency.setTargetAtTime(250+m*22,t,.4); SND.windF2.frequency.setTargetAtTime(500+m*30,t,.4);
+  SND.rainG.gain.setTargetAtTime(G.wx.rain===2?.22:G.wx.rain?.11:0,t,.6);
+}
+
 /* ===================== AI player: "Sasquatch", carries everyone's discs ===================== */
 const AI={on:false,name:"Sasquatch",arm:340,lie:{x:0,z:0},sh:0,strokes:[],done:[],holed:false,trails:[],obj:null};
 AI.bag=(()=>{ const seen=new Set(), out=[]; ["Shane","Tyler"].forEach(n=>BAGS[n].discs.forEach(d=>{ if(!seen.has(d[0])){ seen.add(d[0]); out.push(d); } })); return out; })();
@@ -922,7 +1036,7 @@ function aiTurn(cb){
   }
   const plan=aiPlan(); aiShowDisc(plan.d);
   const sim=simulate(plan.d,plan.p,plan.aim,plan.rel,plan.dir,{lie:AI.lie,arm:AI.arm,loft:plan.loft});
-  G.state="aiflight"; fl={ai:true,obj:AI.obj,sim,d:plan.d,t:0,dir:plan.dir,cb};
+  G.state="aiflight"; fl={ai:true,obj:AI.obj,sim,d:plan.d,t:0,dir:plan.dir,cb}; sfx.whoosh(plan.p*.8);
   say(AI.name,`${plan.d[0]} · ${plan.relDeg>0?"hyzer":plan.relDeg<0?"anhyzer":"flat"} ${plan.dir>0?"backhand":"forehand"} · ${Math.round(plan.p*100)}%`,1500);
 }
 function aiLanded(){
@@ -935,7 +1049,7 @@ function aiLanded(){
 }
 function aiPuttDone(){
   const P=fl.putt, cb=fl.cb; fl=null;
-  if(P.ok){ AI.holed=true; AI.done[G.hi]=true; AI.obj.position.set(H.B.x,H.B.y+.72,H.B.z); aiTag.visible=false; say(`${AI.name} drains it`,`${AI.sh} on the hole`,1300); updateHud(); }
+  if(P.ok){ AI.holed=true; AI.done[G.hi]=true; AI.obj.position.set(H.B.x,H.B.y+.53,H.B.z); aiTag.visible=false; say(`${AI.name} drains it`,`${AI.sh} on the hole`,1300); updateHud(); }
   else { AI.lie={x:P.end.x,z:P.end.z}; aiPlace(); say(AI.name,"misses the putt",1100); }
   setTimeout(cb,1200);
 }
@@ -945,6 +1059,8 @@ function aiFinishHole(cb){ // you're done: Sasquatch plays out the hole (picks u
   aiTurn(()=>aiFinishHole(cb));
 }
 function resumePlayer(){ G.aim=aimToPin(); updateHud(); drawMini(); setupAimState(); placeDiscAtLie(); }
+$("sndbtn").onclick=()=>{ audioInit(); setSound(!SND.on); };
+window.addEventListener("pointerdown",()=>{ if(SND.ctx) audioInit(); },{passive:true});
 $("aibtn").onclick=()=>{
   AI.on=!AI.on;
   if(AI.on){ if(AI.strokes.length!==G.holes.length){ AI.strokes=G.holes.map(()=>0); AI.done=G.holes.map(()=>false); } aiResetHole(); say(AI.name+" joins",`plays this hole with you, from the tee`,1600); }
@@ -1003,7 +1119,7 @@ let fl=null; // active flight
 function doThrow(power){
   $("throw").disabled=true; G.state="flight";
   const d=bag()[G.disc]; const sim=simulate(d,power,G.aim,G.rel,G.dir);
-  fl={sim,d,t:0,trail:[]}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole;
+  fl={sim,d,t:0,trail:[]}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole; sfx.whoosh(clamp(power,.4,1.1));
   const pct=Math.round(power*100); say(`${pct}%`,`${d[0]} · ${relText().toLowerCase()} ${G.dir>0?"backhand":"forehand"}`,900);
 }
 function doPutt(made,dft){
@@ -1013,7 +1129,7 @@ function doPutt(made,dft){
   const ok=Math.random()<p;
   const B=H.B, start={x:G.lie.x,z:G.lie.z,y:H.groundY(G.lie.x,G.lie.z)+1.1};
   let end;
-  if(ok) end={x:B.x,z:B.z,y:B.y+1.05};
+  if(ok) end={x:B.x,z:B.z,y:B.y+1.0};
   else { const a=Math.random()*Math.PI*2, m=.6+Math.random()*(1.2+dm*.12); end={x:B.x+Math.cos(a)*m,z:B.z+Math.sin(a)*m,y:H.groundY(B.x+Math.cos(a)*m,B.z+Math.sin(a)*m)+.03}; }
   fl={putt:{start,end,ok,T:.55+dm*.06},t:0};
 }
@@ -1025,7 +1141,10 @@ function finishFlight(){
   if(r.type==="trunk") note=["Tree kick!","Wood!","Right off the trunk.","Fir tree says no."][Math.floor(Math.random()*4)];
   if(r.type==="branches") note="Stuck in the branches… it drops.";
   if(r.type==="land"&&r.bent>.12) note="Clipped some branches";
-  if(r.type==="metal") note="Clank! Off the cage.";
+  if(r.type==="spit") note="Spit out of the chains!";
+  if(r.type==="band") note="Top band!";
+  if(r.type==="rim") note="Off the cage!";
+  if(r.type==="pole") note="Pole hit.";
   if(r.water){ G.strokesHole++; G.strokes[G.hi]=G.strokesHole; note="Splash! +1 penalty";
     const p=H.pond, a=Math.atan2(G.lie.z-p.z,G.lie.x-p.x);   // drop zone: pond edge on the side you threw from
     lie={x:p.x+Math.cos(a)*(p.r+2),z:p.z+Math.sin(a)*(p.r+2)}; }
@@ -1161,6 +1280,8 @@ function frame(now){
     meter.v=G.state==="puttmeter"?v:v*1.1; fillEl.style.width=(G.state==="puttmeter"?0:v*100)+"%"; tickEl.style.left=`calc(${v*100}% - 1.5px)`; tickEl.style.display="block"; }
   // flag flutter
   if(H.cloth){ const f=Math.sin(now/180)*.12*(G.wx.mph>2?1:.2); H.cloth.rotation.z=f; H.pen.rotation.z=f*.8; H.pen.rotation.x=Math.sin(now/240)*.15*clamp(G.wx.mph/10,0,1.5); }
+  ambience(now);
+  if(H.basket){ const u=H.basket.userData; if(u.shake>.01){ u.shake*=Math.exp(-dt*2.2); u.chains.rotation.x=Math.sin(now*.031)*u.shake*.09; u.chains.rotation.z=Math.cos(now*.027)*u.shake*.09; } }
   // weather uniforms: rain/leaves/wind lines follow the camera, trees sway with gusts
   { const h=G.holes[G.hi], mph=G.wx.mph+(G.wx.gust-G.wx.mph)*(.5+.5*Math.sin(now/1700)), w=windLocal(h,mph*.447);
     WX.uTime.value=now/1000; WX.uCam.value.copy(camera.position); WX.uWind.value.set(w.x,w.z);
@@ -1193,19 +1314,20 @@ function frame(now){
     H.aimLine.visible=false; H.liftLine.visible=false;
     const dPin=Math.hypot(pos.x-H.B.x,pos.z-H.B.z)/FT; $("h-dist").innerHTML=`<b>${Math.round(dPin)}</b> ft to pin`;
     if(fl.ai){ aiTag.position.set(pos.x,pos.y+1.2,pos.z); aiTag.visible=true; }
+    if(!fl.snd&&fl.sim.result.ti!=null&&fl.t>=fl.sim.result.ti){ fl.snd=true; impactSound(fl.sim.result); }
     if(fl.t>=T){ fl.t=T; if(fl.ai) aiLanded(); else finishFlight(); }
   } else if(G.state==="aiputt"&&fl&&fl.putt){
     const P=fl.putt; fl.t+=dt; const u=clamp(fl.t/P.T,0,1);
     AI.obj.position.set(lerp(P.start.x,P.end.x,u),lerp(P.start.y,P.end.y,u)+Math.sin(Math.PI*u)*.5,lerp(P.start.z,P.end.z,u)); AI.obj.userData.spin.rotation.y-=dt*8;
-    aiCam(dt); if(u>=1) aiPuttDone();
+    aiCam(dt); if(u>=1){ if(P.ok) impactSound({type:"chains"}); else sfx.clank(.5,true); aiPuttDone(); }
   } else if(G.state==="puttanim"&&fl&&fl.putt){
     const P=fl.putt; fl.t+=dt; const u=clamp(fl.t/P.T,0,1);
     const x=lerp(P.start.x,P.end.x,u), z=lerp(P.start.z,P.end.z,u), y=lerp(P.start.y,P.end.y,u)+Math.sin(Math.PI*u)*.5;
     discObj.position.set(x,y,z); discObj.userData.spin.rotation.y-=dt*8;
     aimCam(dt,false); H.aimLine.visible=false; updateFade(camera.position,{x,y,z},now);
     if(u>=1){ fl=null;
-      if(P.ok){ discObj.position.set(H.B.x,H.B.y+.72,H.B.z); holeOut(false); }
-      else { G.lie={x:P.end.x,z:P.end.z}; say("Spit out!",`${Math.round(distPinFt())} ft comeback`,1300); G.state="landed";
+      if(P.ok){ discObj.position.set(H.B.x,H.B.y+.53,H.B.z); impactSound({type:"chains"}); holeOut(false); }
+      else { if(Math.random()<.5) impactSound({type:"spit"}); else sfx.clank(.6,true); G.lie={x:P.end.x,z:P.end.z}; say("Missed!",`${Math.round(distPinFt())} ft comeback`,1300); G.state="landed";
         setTimeout(()=>aiTurn(resumePlayer),1100); } }
   } else if(G.state==="aim"||G.state==="meter"||G.state==="putt"||G.state==="puttmeter"){
     aimCam(dt,false); discObj.userData.spin.rotation.y-=dt*.6; orientDisc();
