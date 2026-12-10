@@ -55,6 +55,13 @@
   /* center message */
   #msg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
   #msg.on{opacity:1}
+  #steppad{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:300px;display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,38px);gap:3px;
+           padding:5px;border-radius:14px;background:rgba(14,21,17,.62);border:1.5px solid rgba(141,255,138,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s}
+  #steppad.on{opacity:1;pointer-events:auto}
+  #steppad button{border:1px solid var(--line);background:rgba(255,255,255,.08);border-radius:9px;font-size:1.05rem;color:var(--ink);padding:0}
+  #steppad button:active{background:rgba(141,255,138,.35)}
+  #step-m{display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:800;color:#b9ffb6;text-align:center;line-height:1.1}
+  @media (max-height:740px){ #steppad{grid-template-columns:repeat(3,33px);grid-template-rows:repeat(3,33px)} }
   #caution{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:300px;display:flex;align-items:center;gap:6px;padding:6px 10px 6px 7px;border-radius:12px;
            background:rgba(40,32,0,.72);border:1.5px solid #ffd23f;color:#ffe98a;font-weight:800;font-size:.78rem;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;max-width:58vw}
   #caution.on{opacity:1;transform:none;animation:cpulse 1.2s ease-in-out infinite}
@@ -74,6 +81,30 @@
   #replay b{font-size:.85rem;letter-spacing:.12em;color:#fff}
   #replay span{font-size:.72rem;color:#ffe0e0}
   #replay i{font-size:.62rem;color:#ffc2c2;font-style:normal}
+  #celebrate{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);pointer-events:none;opacity:0;z-index:4}
+  #celebrate.on{opacity:1;animation:celIn .55s cubic-bezier(.2,1.6,.4,1) both}
+  #celebrate .card{position:relative;padding:12px 30px 10px;border-radius:20px;text-align:center;background:rgba(10,16,12,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  #cel-nm{font-size:clamp(40px,13vw,70px);font-weight:900;letter-spacing:-.02em;line-height:1;color:#fff;text-shadow:0 4px 16px rgba(0,0,0,.55)}
+  #cel-sub{font-size:.95rem;font-weight:700;color:var(--ink);margin-top:4px}
+  #celebrate.on #cel-nm{animation:celWob 1.6s ease-in-out .5s infinite}
+  @keyframes celIn{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1}}
+  @keyframes celWob{0%,100%{transform:rotate(-2deg) scale(1)}50%{transform:rotate(2deg) scale(1.06)}}
+  #cel-conf{position:absolute;left:50%;top:50%;width:0;height:0}
+  #cel-conf i{position:absolute;width:8px;height:12px;border-radius:2px;opacity:0;animation:conf 1.7s cubic-bezier(.15,.7,.3,1) forwards}
+  @keyframes conf{0%{transform:translate(0,0) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 160px)) rotate(var(--r));opacity:0}}
+  /* borders get fancier with the score */
+  .tier-par .card{border:2px solid rgba(255,255,255,.35)}
+  .tier-bogey .card{border:2px solid rgba(255,120,100,.35)} .tier-bogey #cel-nm{font-size:clamp(30px,9vw,48px);color:#ffd0c8}
+  .tier-birdie .card{border:3px solid #8dff8a;box-shadow:0 0 0 3px rgba(141,255,138,.25),0 0 28px rgba(141,255,138,.45)} .tier-birdie #cel-nm{color:#d6ffd4;text-shadow:0 0 18px rgba(141,255,138,.8),0 4px 14px rgba(0,0,0,.5)}
+  .tier-eagle .card{border:4px double #ffd23f;box-shadow:0 0 0 4px rgba(255,210,63,.3),0 0 0 9px rgba(255,210,63,.12),0 0 40px rgba(255,190,40,.65)}
+  .tier-eagle #cel-nm{background:linear-gradient(180deg,#fff8c8,#ffd23f 55%,#ff9f1a);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 12px rgba(255,200,60,.8))}
+  .tier-albatross .card,.tier-ace .card{border:4px solid transparent;background:linear-gradient(rgba(10,16,12,.72),rgba(10,16,12,.72)) padding-box,conic-gradient(from var(--ang,0deg),#ffd23f,#ff7a1a,#ff6b8a,#c8a0ff,#7fe3ff,#8dff8a,#ffd23f) border-box;animation:spinB 2.2s linear infinite;box-shadow:0 0 46px rgba(255,210,63,.6),0 0 90px rgba(200,160,255,.35)}
+  .tier-albatross .card{background:linear-gradient(rgba(10,16,12,.72),rgba(10,16,12,.72)) padding-box,conic-gradient(from var(--ang,0deg),#c8a0ff,#7fe3ff,#fff,#c8a0ff) border-box}
+  .tier-ace #cel-nm,.tier-albatross #cel-nm{background:linear-gradient(90deg,#ffd23f,#ff7a1a,#ff6b8a,#c8a0ff,#7fe3ff,#8dff8a,#ffd23f);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:celWob 1.6s ease-in-out .5s infinite,shine 2s linear infinite;filter:drop-shadow(0 0 14px rgba(255,255,255,.55))}
+  .tier-ace #cel-nm{font-size:clamp(56px,18vw,96px)}
+  @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+  @keyframes spinB{to{--ang:360deg}}
+  @keyframes shine{to{background-position:200% 0}}
   #sink{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%) scale(.9);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
         background:rgba(10,16,12,.55);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:8px 18px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
   #sink.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -184,9 +215,15 @@
 <rect x="3" y="13" width="9" height="20" rx="4" fill="#f1c27d" stroke="#7a4a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M6 14 Q9 9 13 11" fill="none" stroke="#f1c27d" stroke-width="3" stroke-linecap="round"/></svg><span>Grenade</span></button></div>
   </div>
   <div id="msg"><div class="big" id="msg-big"></div><div class="small" id="msg-small"></div></div>
+  <div id="steppad" aria-label="Step out of the trees">
+    <button data-f="1" data-r="-1">↖</button><button data-f="1" data-r="0">↑</button><button data-f="1" data-r="1">↗</button>
+    <button data-f="0" data-r="-1">←</button><div id="step-m">Step</div><button data-f="0" data-r="1">→</button>
+    <button data-f="-1" data-r="-1">↙</button><button data-f="-1" data-r="0">↓</button><button data-f="-1" data-r="1">↘</button>
+  </div>
   <div id="caution"><svg viewBox="0 0 40 36"><path d="M20 2 L38 34 H2 Z" fill="#ffd23f" stroke="#2a2200" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 12 v11" stroke="#2a2200" stroke-width="3.4" stroke-linecap="round"/><circle cx="20" cy="28.5" r="2.1" fill="#2a2200"/></svg><span id="caution-t">Tree in your line</span></div>
   <div id="aicard"><div id="aic-icons"></div><div><div id="aic-name"></div><div id="aic-shot"></div><div id="aic-sub"></div></div></div>
   <div id="replay"><b>▶ REPLAY</b><span id="replay-t"></span><i>tap to skip</i></div>
+  <div id="celebrate"><div id="cel-conf"></div><div class="card"><div id="cel-nm"></div><div id="cel-sub"></div></div></div>
   <div id="sink"><div class="d" id="sink-d"></div><div class="p" id="sink-p"></div><div class="bar"><i id="sink-bar"></i></div></div>
 
   <div id="ctl" class="glass">
@@ -933,7 +970,7 @@ function applyWeatherLook(){
 }
 function startHole(){
   const h=G.holes[G.hi]; buildHole(h); G.trails=[];
-  G.lie={x:0,z:0}; G.aim=aimToPin(); G.loft=0; G.strokesHole=0; G.disc=defaultDisc("drive"); renderDiscs(); setDiscObj(); placeDiscAtLie();
+  G.lie={x:0,z:0}; G.stepOrigin=null; G.aim=aimToPin(); G.loft=0; G.strokesHole=0; G.disc=defaultDisc("drive"); renderDiscs(); setDiscObj(); placeDiscAtLie();
   aiResetHole(); updateHud(); drawMini();
   flyover();
 }
@@ -1272,7 +1309,7 @@ function aiLanded(){
   let lie={x:r.sx,z:r.sz}, note="";
   if(r.water){ AI.sh++; AI.strokes[G.hi]=AI.sh; const p=H.pond, a=Math.atan2(AI.lie.z-p.z,AI.lie.x-p.x); lie={x:p.x+Math.cos(a)*(p.r+2),z:p.z+Math.sin(a)*(p.r+2)}; note=" · splash, +1"; }
   if(r.type==="trunk") note=" · hit a tree";
-  AI.lie=lie; aiPlace(!r.water); say(AI.name,`${Math.round(aiDistFt())} ft to go${note}`,1200); drawMini(); setTimeout(cb,1200);
+  AI.lie=unstick(lie); aiPlace(!r.water&&Math.hypot(AI.lie.x-lie.x,AI.lie.z-lie.z)<.01); say(AI.name,`${Math.round(aiDistFt())} ft to go${note}`,1200); drawMini(); setTimeout(cb,1200);
 }
 function aiPuttDone(){
   const P=fl.putt, cb=fl.cb; fl=null;
@@ -1285,13 +1322,39 @@ function aiFinishHole(cb){ // you're done: Sasquatch plays out the hole (picks u
   if(AI.sh>=10){ AI.done[G.hi]=true; AI.holed=true; aiPlace(); cb(); return; }
   aiTurn(()=>aiFinishHole(cb));
 }
-function resumePlayer(){ G.easeUntil=performance.now()+900; G.aim=aimToPin(); updateHud(); drawMini(); setupAimState(); placeDiscAtLie(); }
+/* stuck against or inside a tree: push the lie out of the bark, and let the player step out in 8 directions */
+const STEP=.5, STEP_MAX=2;
+function unstick(l){ if(!H) return l; let {x,z}=l;
+  for(let it=0;it<3;it++) for(const t of H.near(x,z)){ const dx=x-t.x, dz=z-t.z, d=Math.hypot(dx,dz)||.01, need=t.tr+.3; if(d<need){ x=t.x+dx/d*need; z=t.z+dz/d*need; } }
+  return {x,z}; }
+function treeTight(){ if(!H||!G.lie) return false; const gy=H.groundY(G.lie.x,G.lie.z);
+  return H.near(G.lie.x,G.lie.z).some(t=>Math.hypot(G.lie.x-t.x,G.lie.z-t.z)<t.tr+1.6||canopyDepth(t,G.lie.x,gy+1.4,G.lie.z)>0); }
+function stepOut(fx,fr){ // fx: forward(+)/back(-), fr: right(+)/left(-), relative to where you're aiming
+  if(G.state!=="aim"&&G.state!=="putt") return;
+  if(!G.stepOrigin) G.stepOrigin={...G.lie};
+  const th=G.aim*Math.PI/180, l=Math.hypot(fx,fr)||1, ax=Math.sin(th), az=-Math.cos(th), rx=Math.cos(th), rz=Math.sin(th);
+  let nx=G.lie.x+(ax*fx+rx*fr)/l*STEP, nz=G.lie.z+(az*fx+rz*fr)/l*STEP;
+  const o=G.stepOrigin, d=Math.hypot(nx-o.x,nz-o.z); if(d>STEP_MAX){ nx=o.x+(nx-o.x)/d*STEP_MAX; nz=o.z+(nz-o.z)/d*STEP_MAX; }
+  if(H.near(nx,nz).some(t=>Math.hypot(nx-t.x,nz-t.z)<t.tr+.25)||(H.pond&&Math.hypot(nx-H.pond.x,nz-H.pond.z)<H.pond.r)){ sfx.thock&&sfx.thock(.3); return; }
+  const wasPutt=G.state==="putt"; G.lie={x:nx,z:nz}; placeDiscAtLie();
+  if(puttMode()!==wasPutt) setupAimState(); else { if(G.state==="aim"){ suggestStart(); markGuide(); } }
+  updateHud(); drawMini(); updateStepPad(true);
+}
+function updateStepPad(force){
+  const on=(G.state==="aim"||G.state==="putt")&&(treeTight()||!!G.stepOrigin), el=$("steppad");
+  el.classList.toggle("on",on);
+  const used=G.stepOrigin?Math.hypot(G.lie.x-G.stepOrigin.x,G.lie.z-G.stepOrigin.z):0;
+  $("step-m").textContent=used>.05?`${(used/FT).toFixed(1)} ft`:"Step";
+  $("caution").style.transform=on?`translateY(-${el.offsetHeight+8}px)`:"";
+}
+function resumePlayer(){ G.stepOrigin=null; G.lie=unstick(G.lie); G.easeUntil=performance.now()+900; G.aim=aimToPin(); updateHud(); drawMini(); setupAimState(); placeDiscAtLie(); }
 const SHOTS={air:["Air","Normal flight"],roller:["Roller","Low release on edge: short flight, then it rolls. Overstable discs curl back, understable ones roll further."],grenade:["Grenade","Overhead, upside down: tall and short, curves hard, then dives and lands upside down."]};
+document.querySelectorAll("#steppad button").forEach(b=>b.onclick=()=>stepOut(+b.dataset.f,+b.dataset.r));
 document.querySelectorAll("#seg-shot .sb").forEach(b=>b.onclick=()=>{ if(busy()) return; G.style=b.dataset.s;
   document.querySelectorAll("#seg-shot .sb").forEach(x=>x.classList.toggle("on",x===b)); say(SHOTS[G.style][0],SHOTS[G.style][1],1800);
   if(G.state==="aim"){ suggestStart(); markGuide(); } });
 // keep the style stack just above the control panel; hide it while the disc is in the air, and the shot column when putting
-const stylesEl=$("styles"), placeStyles=()=>{ const c=$("ctl"); stylesEl.style.bottom=$("caution").style.bottom=$("aicard").style.bottom=(innerHeight-c.getBoundingClientRect().top+10)+"px"; };
+const stylesEl=$("styles"), placeStyles=()=>{ const c=$("ctl"); stylesEl.style.bottom=$("caution").style.bottom=$("aicard").style.bottom=$("steppad").style.bottom=(innerHeight-c.getBoundingClientRect().top+10)+"px"; };
 new ResizeObserver(placeStyles).observe($("ctl")); addEventListener("resize",placeStyles);
 function syncStyles(){ const st=G.state, show=["aim","meter","putt","puttmeter"].includes(st); stylesEl.classList.toggle("off",!show);
   $("seg-shot").classList.toggle("hide",st==="putt"||st==="puttmeter"); }
@@ -1412,11 +1475,29 @@ function finishFlight(){
   G.state="landed"; setTimeout(()=>aiTurn(resumePlayer),1300);
 }
 const NAMES={"-3":"Albatross!","-2":"Eagle!","-1":"Birdie!","0":"Par","1":"Bogey","2":"Double bogey","3":"Triple bogey"};
+/* celebration: fires half a second before the disc actually drops, bigger and shinier for better scores */
+function celebrate(){
+  if(G.celebrated) return; G.celebrated=true;
+  const h=G.holes[G.hi], n=G.strokesHole, rel=n-h.par;
+  const tier=n===1?"ace":rel<=-3?"albatross":rel===-2?"eagle":rel===-1?"birdie":rel===0?"par":"bogey";
+  const name=n===1?"ACE!":rel<=-3?"ALBATROSS!":rel===-2?"EAGLE!":rel===-1?"BIRDIE!":rel===0?"Par":(NAMES[rel]||`+${rel}`);
+  const sub=tier==="par"||tier==="bogey"?`${n} throw${n>1?"s":""}`:`${rel===0?"E":rel} · ${n} throw${n>1?"s":""}`;
+  const el=$("celebrate"); el.className="tier-"+tier; $("cel-nm").textContent=name; $("cel-sub").textContent=sub;
+  const conf=$("cel-conf"); conf.innerHTML=""; const N={ace:90,albatross:70,eagle:48,birdie:26,par:0,bogey:0}[tier];
+  const pal={ace:["#ffd23f","#ff7a1a","#8dff8a","#7fe3ff","#c8a0ff","#ff6b8a"],albatross:["#c8a0ff","#7fe3ff","#fff"],eagle:["#ffd23f","#fff2a8","#ff9f1a"],birdie:["#8dff8a","#7fe3ff","#fff"]}[tier]||[];
+  for(let i=0;i<N;i++){ const c=document.createElement("i"), a=Math.random()*6.28, d=90+Math.random()*170;
+    c.style.cssText=`--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d*.8-40}px;--r:${Math.random()*720-360}deg;background:${pal[i%pal.length]};animation-delay:${Math.random()*.15}s;${Math.random()<.4?"border-radius:50%;":""}`;
+    conf.appendChild(c); }
+  el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
+  if(SND.ctx&&SND.on){ const notes={ace:[523,659,784,1047,1319],albatross:[523,659,784,1047],eagle:[523,659,784,1047],birdie:[587,740,880],par:[523,659],bogey:[392]}[tier];
+    notes.forEach((f,i)=>{ tone(f,.32,.12,"triangle",i*.09); if(tier==="ace"||tier==="eagle"||tier==="albatross") tone(f*2,.25,.04,"sine",i*.09+.02); }); }
+  clearTimeout(G.celT); G.celT=setTimeout(()=>el.classList.remove("on"),tier==="ace"?4200:tier==="eagle"||tier==="albatross"?3600:3000);
+}
 function holeOut(fromThrow){
   const h=G.holes[G.hi], rel=G.strokesHole-h.par;
   G.done[G.hi]=true;
   const name=G.strokesHole===1?"ACE!!!":(NAMES[rel]||`+${rel}`);
-  say(name,fromThrow&&G.strokesHole>1?`Holed out from distance! ${G.strokesHole} throws`:`${G.strokesHole} throw${G.strokesHole>1?"s":""}`,2600);
+  if(!G.celebrated) celebrate(); G.celebrated=false;
   updateHud(); drawMini(); zoneEl.style.display="none";
   const fin=()=>{ G.state="holed"; updateHud(); drawMini();
     $("throw").disabled=false; $("throw").textContent=G.hi<G.holes.length-1?"NEXT HOLE ▶":"FINAL SCORECARD";
@@ -1544,16 +1625,17 @@ function drawOutlines(cam){
   const seg=(x1,y1,z1,x2,y2,z2)=>{ if(n>=OUT_MAX) return; const o=n*6; a[o]=x1;a[o+1]=y1;a[o+2]=z1;a[o+3]=x2;a[o+4]=y2;a[o+5]=z2; n++; };
   const ring=(cx,cy,cz,r,ux,uy,uz,vx,vy,vz,N)=>{ let px=cx+ux*r,py=cy+uy*r,pz=cz+uz*r; for(let i=1;i<=N;i++){ const t=i/N*6.2832,c=Math.cos(t),s2=Math.sin(t);
       const x=cx+(ux*c+vx*s2)*r,y=cy+(uy*c+vy*s2)*r,z=cz+(uz*c+vz*s2)*r; seg(px,py,pz,x,y,z); px=x;py=y;pz=z; } };
-  if(H&&H.faded.length) for(const t of H.faded) for(const pt of t.parts){
+  if(H&&H.faded.length) for(const t of H.faded){ if(Math.hypot(cam.x-t.x,cam.z-t.z)<t.r+2.5) continue;   // a tree you're standing in: no lines in your face
+   for(const pt of t.parts){
     const e=pt.m.elements; _oc.set(e[12],e[13],e[14]); _ox.set(e[0],e[1],e[2]); _oy.set(e[4],e[5],e[6]); const rad=_ox.length(), len=_oy.length(); _oy.normalize();
-    if(pt.k==="branch"){ seg(_oc.x,_oc.y,_oc.z,_oc.x+_oy.x*len,_oc.y+_oy.y*len,_oc.z+_oy.z*len); continue; }
+    if(pt.k==="branch") continue;
     _od.subVectors(cam,_oc); if(pt.k==="leaf"){ _od.normalize(); _op.set(0,1,0).cross(_od).normalize(); _ov.crossVectors(_od,_op); ring(_oc.x,_oc.y,_oc.z,rad,_op.x,_op.y,_op.z,_ov.x,_ov.y,_ov.z,16); continue; }
     _od.addScaledVector(_oy,-_od.dot(_oy)).normalize(); _op.crossVectors(_oy,_od).normalize();          // side direction as seen from the camera
     const rTop=pt.k==="bark"?rad*.55:0, tx=_oc.x+_oy.x*len, ty=_oc.y+_oy.y*len, tz=_oc.z+_oy.z*len;
     seg(_oc.x+_op.x*rad,_oc.y+_op.y*rad,_oc.z+_op.z*rad,tx+_op.x*rTop,ty+_op.y*rTop,tz+_op.z*rTop);
     seg(_oc.x-_op.x*rad,_oc.y-_op.y*rad,_oc.z-_op.z*rad,tx-_op.x*rTop,ty-_op.y*rTop,tz-_op.z*rTop);
     ring(_oc.x,_oc.y,_oc.z,rad,_op.x,_op.y,_op.z,_od.x,_od.y,_od.z,pt.k==="bark"?8:14);
-  }
+  } }
   outGeo.setDrawRange(0,n*2); outGeo.attributes.position.needsUpdate=true; outline.visible=n>0;
 }
 
@@ -1591,7 +1673,7 @@ function frame(now){
   { const h=G.holes[G.hi], mph=G.wx.mph+(G.wx.gust-G.wx.mph)*(.5+.5*Math.sin(now/1700)), w=windLocal(h,mph*.447);
     WX.uTime.value=now/1000; WX.uCam.value.copy(camera.position); WX.uWind.value.set(w.x,w.z);
     const l=Math.hypot(w.x,w.z)||1; WX.uWindDir.value.set(w.x/l,w.z/l); WX.uSway.value=clamp(mph/15,0,1.8); }
-  syncStyles(); updateCaution(now);
+  syncStyles(); updateCaution(now); if(now-(G.stepAt||0)>200){ G.stepAt=now; updateStepPad(); }
   if(G.state!=="aim"&&G.state!=="meter"){ guideLine.visible=guideRing.visible=guideDots.visible=false; }
   if(G.state==="flyover"&&fly){
     fly.t+=dt; const u=clamp(fly.t/fly.T,0,1), e=u*u*(3-2*u), B=H.B;
@@ -1621,6 +1703,7 @@ function frame(now){
     else if(p.m){ ud.sv=(ud.sv??12)*Math.exp(-dt*3.5); ud.spin.rotation.y-=fdir*dt*ud.sv; }
     else { ud.sv=12; ud.spin.rotation.y-=fdir*dt*12; }
     sun.position.copy(pos).add(new THREE.Vector3(8,20,6)); sun.target.position.copy(pos);
+    if(!fl.ai&&R0.type==="chains"&&R0.ti!=null&&fl.t>=R0.ti-.5) celebrate();
     if(sinking&&fl.cyaw==null&&fl.t>=R0.ti) fl.cyaw=yaw;          // in the chains: stop following the wobble, hold the approach heading
     const cy=fl.cyaw??yaw, f=new THREE.Vector3(-Math.sin(cy),0,-Math.cos(cy));
     const want=pos.clone().addScaledVector(f,sinking?-2.4:-3.2).add(new THREE.Vector3(0,sinking?.8:1.1,0)); want.y=Math.max(want.y,H.groundY(want.x,want.z)+1);
@@ -1646,6 +1729,7 @@ function frame(now){
     if(done){ if(!P.ok) sfx.clank(.5,true); aiPuttDone(); }
   } else if(G.state==="puttanim"&&fl&&fl.putt){
     const P=fl.putt, done=puttStep(discObj,P,P.ok&&fl.t>P.T*.75?dt*.55:dt);
+    if(P.ok&&fl.t>=P.T-.5) celebrate();
     if(P.ok&&!P.shown&&fl.t>P.T){ P.shown=true; showSink(P.ft,P.power,null,P.disc); }
     { const B=H.B, dx=B.x-P.start.x, dz=B.z-P.start.z, l=Math.hypot(dx,dz)||1, ux=dx/l, uz=dz/l, d=discObj.position;   // ride behind the disc
       const want=new THREE.Vector3(d.x-ux*1.9+uz*.3,Math.max(d.y,B.y+.7)+.55,d.z-uz*1.9-ux*.3);
