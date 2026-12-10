@@ -48,6 +48,14 @@
   /* center message */
   #msg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
   #msg.on{opacity:1}
+  #sink{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%) scale(.9);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
+        background:rgba(10,16,12,.55);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:8px 18px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+  #sink.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #sink .d{font-size:clamp(30px,10vw,48px);font-weight:900;letter-spacing:-.02em;line-height:1.05;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+  #sink .d small{font-size:.45em;font-weight:700;color:var(--muted);margin-left:4px}
+  #sink .p{font-size:.85rem;color:var(--ink);margin-top:2px}
+  #sink .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}
+  #sink .bar i{display:block;height:100%;background:linear-gradient(90deg,#8dff8a,#ffd23f,#ff7a1a)}
   #msg .big{font-size:clamp(28px,8vw,46px);font-weight:900;text-shadow:0 3px 12px rgba(0,0,0,.6);letter-spacing:-.01em}
   #msg .small{font-size:1rem;color:var(--ink);text-shadow:0 2px 8px rgba(0,0,0,.7)}
   /* bottom controls */
@@ -142,6 +150,7 @@
 <rect x="3" y="13" width="9" height="20" rx="4" fill="#f1c27d" stroke="#7a4a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M6 14 Q9 9 13 11" fill="none" stroke="#f1c27d" stroke-width="3" stroke-linecap="round"/></svg><span>Grenade</span></button></div>
   </div>
   <div id="msg"><div class="big" id="msg-big"></div><div class="small" id="msg-small"></div></div>
+  <div id="sink"><div class="d" id="sink-d"></div><div class="p" id="sink-p"></div><div class="bar"><i id="sink-bar"></i></div></div>
 
   <div id="ctl" class="glass">
     <div id="discs"></div>
@@ -160,7 +169,7 @@
     <div class="wrap">
       <a class="back" href="./">← Disc guides</a>
       <h1>West Sound Disc Golf</h1>
-      <p>A just-for-fun round on courses around Kitsap and Jefferson County. Throw your own bag, read the wind, and dodge a lot of fir trees.</p>
+      <p>A just-for-fun round on courses around Kitsap, Jefferson and Clallam County. Throw your own bag, read the wind, and dodge a lot of fir trees.</p>
       <h2>Player</h2>
       <div class="grid" id="opt-player"></div>
       <div class="slider" style="margin-top:10px"><span class="note" style="width:9.5em">Max distance <b id="arm-v"></b></span><input id="arm" type="range" min="150" max="500" step="10" value="300" aria-label="Max throwing distance"></div>
@@ -209,6 +218,7 @@ const COURSES=[
  {id:"cka",name:"Chief Kitsap Academy",city:"Poulsbo",county:"Kitsap",holes:9,ft:1984,fol:"sparse",hills:2,lat:47.73,lon:-122.62,blurb:"Short nine, low hills, few trees"},
  {id:"horseshoe",name:"Horseshoe Lake · Lakeside",city:"Port Orchard",county:"Kitsap",holes:18,ft:9055,fol:"golf",hills:3,water:true,lat:47.4056,lon:-122.6728,blurb:"Long holes on a ball golf course, with water"},
  {id:"hjc",name:"HJ Carroll Park",city:"Chimacum",county:"Jefferson",holes:9,ft:2261,fol:"mixed",hills:1.5,lat:48.0188,lon:-122.7761,blurb:"Beginner-friendly nine"},
+ {id:"rainshadow",name:"Rainshadow Disc Golf Park",city:"Sequim",county:"Clallam",holes:18,ft:4988,fol:"mixed",hills:4,lat:48.0457,lon:-122.9843,blurb:"Built just for disc golf: half hills, mixed woods, misses run on slopes"},
  {id:"camas",name:"Camas Prairie",city:"Port Townsend",county:"Jefferson",holes:18,ft:4500,fol:"open",hills:1,lat:48.1164,lon:-122.7747,est:true,blurb:"Open prairie along a 9-hole golf course"},
 ];
 const BAGS={
@@ -842,7 +852,7 @@ function renderStart(){
     b.onclick=()=>{G.player=n; const saved=store.get("dg-arm-"+n); G.arm=saved||BAGS[n].arm; renderStart();}; op.appendChild(b); });
   $("arm").value=G.arm; $("arm-v").textContent=G.arm+" ft";
   const oc=$("opt-course"); oc.innerHTML="";
-  ["Kitsap","Jefferson"].forEach(cty=>{
+  ["Kitsap","Jefferson","Clallam"].forEach(cty=>{
     COURSES.filter(c=>c.county===cty).forEach(c=>{
       const best=store.get(`dg-best-${c.id}-${G.player}`);
       const b=document.createElement("button"); b.className="opt"+(G.course===c?" on":"");
@@ -961,6 +971,12 @@ $("rel-v").onclick=()=>{ if(busy()) return; const a=G.relDeg; setRel(a===0?25:a>
 
 /* messages */
 let msgT=0;
+let sinkT=0;
+function showSink(ft,power,who,disc){ // big readout while the disc drops into the basket
+  $("sink-d").innerHTML=`${Math.round(ft)}<small>ft</small>`;
+  $("sink-p").textContent=[who,disc,power!=null?`${Math.round(power*100)}% power`:null].filter(Boolean).join(" · ");
+  $("sink-bar").parentElement.style.display=power!=null?"block":"none"; $("sink-bar").style.width=clamp((power||0)/1.1,0,1)*100+"%";
+  $("sink").classList.add("on"); clearTimeout(sinkT); sinkT=setTimeout(()=>$("sink").classList.remove("on"),3200); }
 function say(big,small,ms){ $("msg-big").textContent=big; $("msg-small").textContent=small||""; $("msg").classList.add("on"); clearTimeout(msgT); msgT=setTimeout(()=>$("msg").classList.remove("on"),ms||1600); }
 
 /* ===================== aiming input ===================== */
@@ -1109,11 +1125,11 @@ function aiTurn(cb){
     aiShowDisc(AI.bag.reduce((a,b)=>b[1]<a[1]?b:a));
     const B=H.B, start={x:AI.lie.x,z:AI.lie.z,y:H.groundY(AI.lie.x,AI.lie.z)+1.1}; let end;
     if(made){ const a=Math.atan2(start.z-B.z,start.x-B.x); end={x:B.x+Math.cos(a)*.12,z:B.z+Math.sin(a)*.12,y:B.y+.95}; } else { const a=Math.random()*6.28, m=.6+Math.random()*(1+dm*.1); end={x:B.x+Math.cos(a)*m,z:B.z+Math.sin(a)*m}; end.y=H.groundY(end.x,end.z)+.03; }
-    G.state="aiputt"; fl={ai:true,obj:AI.obj,putt:{start,end,ok:made,T:.55+dm*.06},t:0,cb}; say(AI.name,`putting from ${Math.round(dft)} ft`,1100); return;
+    G.state="aiputt"; fl={ai:true,obj:AI.obj,putt:{start,end,ok:made,T:.55+dm*.06,ft:dft,disc:AI.bag.reduce((a,b)=>b[1]<a[1]?b:a)[0]},t:0,cb}; say(AI.name,`putting from ${Math.round(dft)} ft`,1100); return;
   }
   const plan=aiPlan(); aiShowDisc(plan.d);
   const sim=simulate(plan.d,plan.p,plan.aim,plan.rel,plan.dir,{lie:AI.lie,arm:AI.arm,loft:plan.loft,style:"air"});
-  G.state="aiflight"; Object.assign(AI.obj.userData,{bank:plan.relDeg*plan.dir*Math.PI/180,pitch:.12,lp:null,sv:12,yaw:null}); fl={ai:true,obj:AI.obj,sim,d:plan.d,t:0,dir:plan.dir,cb,style:"air"}; sfx.whoosh(plan.p*.8);
+  G.state="aiflight"; Object.assign(AI.obj.userData,{bank:plan.relDeg*plan.dir*Math.PI/180,pitch:.12,lp:null,sv:12,yaw:null}); fl={ai:true,obj:AI.obj,sim,d:plan.d,t:0,dir:plan.dir,cb,style:"air",power:plan.p,ft:aiDistFt(),from:{...AI.lie}}; sfx.whoosh(plan.p*.8);
   say(AI.name,`${plan.d[0]} · ${plan.relDeg>0?"hyzer":plan.relDeg<0?"anhyzer":"flat"} ${plan.dir>0?"backhand":"forehand"} · ${Math.round(plan.p*100)}%`,1500);
 }
 function aiLanded(){
@@ -1221,10 +1237,10 @@ function doThrow(power){
   $("throw").disabled=true; G.state="flight";
   const d=bag()[G.disc]; const sim=simulate(d,power,G.aim,G.rel,G.dir,{style:G.style});
   Object.assign(discObj.userData,{bank:G.relDeg*G.dir*Math.PI/180,pitch:.12+G.loft*.18,lp:null,sv:12,yaw:null});
-  fl={sim,d,t:0,trail:[],style:G.style}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole; sfx.whoosh(clamp(power,.4,1.1));
+  fl={sim,d,t:0,trail:[],style:G.style,power,ft:distPinFt(),from:{...G.lie}}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole; sfx.whoosh(clamp(power,.4,1.1));
   const pct=Math.round(power*100); say(`${pct}%`,G.style==="air"?`${d[0]} · ${relText().toLowerCase()} ${G.dir>0?"backhand":"forehand"}`:`${d[0]} · ${G.style} ${G.dir>0?"backhand":"forehand"}`,900);
 }
-function doPutt(made,dft){
+function doPutt(made,dft){ const pw=meter.v, dname=bag()[G.disc][0];
   $("throw").disabled=true; G.state="puttanim"; G.strokesHole++; G.strokes[G.hi]=G.strokesHole;
   const dm=dft*FT; let p=made?clamp(1.02-dm*.03-G.wx.mph*.004-G.wx.rain*.04,.35,.99):.12;
   if(dft<=5) p=.995;
@@ -1233,7 +1249,7 @@ function doPutt(made,dft){
   let end;
   if(ok){ const a=Math.atan2(start.z-B.z,start.x-B.x); end={x:B.x+Math.cos(a)*.12,z:B.z+Math.sin(a)*.12,y:B.y+.95}; }
   else { const a=Math.random()*Math.PI*2, m=.6+Math.random()*(1.2+dm*.12); end={x:B.x+Math.cos(a)*m,z:B.z+Math.sin(a)*m,y:H.groundY(B.x+Math.cos(a)*m,B.z+Math.sin(a)*m)+.03}; }
-  fl={putt:{start,end,ok,T:.55+dm*.06},t:0};
+  fl={putt:{start,end,ok,T:.55+dm*.06,ft:dft,power:dft<=5?null:pw,disc:dname},t:0};
 }
 function finishFlight(){
   const r=fl.sim.result, d=fl.d;
@@ -1405,7 +1421,8 @@ function frame(now){
   } else if((G.state==="flight"||G.state==="aiflight")&&fl&&fl.sim){
     const ob=fl.obj||discObj;
     guideLine.visible=guideRing.visible=guideDots.visible=false;
-    fl.t+=dt; const pts=fl.sim.pts, T=fl.sim.T;
+    const R0=fl.sim.result, sinking=R0.type==="chains"&&R0.ti!=null&&fl.t>=R0.ti-.45;
+    fl.t+=sinking?dt*.45:dt; const pts=fl.sim.pts, T=fl.sim.T;
     let i=pts.findIndex(p=>p.t>=fl.t); if(i<0) i=pts.length-1;
     const p=pts[i], q=pts[Math.max(0,i-1)], u=p.t>q.t?clamp((fl.t-q.t)/(p.t-q.t),0,1):1;
     const pos=new THREE.Vector3(lerp(q.x,p.x,u),lerp(q.y,p.y,u),lerp(q.z,p.z,u));
@@ -1423,7 +1440,9 @@ function frame(now){
     sun.position.copy(pos).add(new THREE.Vector3(8,20,6)); sun.target.position.copy(pos);
     const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     const want=pos.clone().addScaledVector(f,-3.2).add(new THREE.Vector3(0,1.1,0)); want.y=Math.max(want.y,H.groundY(want.x,want.z)+1);
-    camera.position.lerp(want,1-Math.exp(-dt*4)); camLook.lerp(pos.clone().addScaledVector(f,3),1-Math.exp(-dt*8)); camera.lookAt(camLook);
+    if(sinking){ basketCam(fl.cut?dt:1,fl.from); fl.cut=true;
+      if(!fl.shown&&fl.t>=R0.ti){ fl.shown=true; showSink(fl.ft,fl.power,fl.ai?AI.name:null,fl.d[0]); } }
+    else { camera.position.lerp(want,1-Math.exp(-dt*4)); camLook.lerp(pos.clone().addScaledVector(f,3),1-Math.exp(-dt*8)); camera.lookAt(camLook); }
     updateFade(camera.position,pos,now);
     H.aimLine.visible=false; H.liftLine.visible=false;
     const dPin=Math.hypot(pos.x-H.B.x,pos.z-H.B.z)/FT; $("h-dist").innerHTML=`<b>${Math.round(dPin)}</b> ft to pin`;
@@ -1431,12 +1450,16 @@ function frame(now){
     if(!fl.snd&&fl.sim.result.ti!=null&&fl.t>=fl.sim.result.ti){ fl.snd=true; impactSound(fl.sim.result); }
     if(fl.t>=T){ fl.t=T; if(fl.ai) aiLanded(); else finishFlight(); }
   } else if(G.state==="aiputt"&&fl&&fl.putt){
-    const P=fl.putt, done=puttStep(AI.obj,P,dt);
-    basketCam(dt,P.start); updateFade(camera.position,AI.obj.position,now);
+    const P=fl.putt, late=fl.t>P.T*.5, done=puttStep(AI.obj,P,P.ok&&fl.t>P.T*.7?dt*.5:dt);
+    if(late){ basketCam(P.cut?dt:1,P.start); P.cut=true; if(P.ok&&!P.shown&&fl.t>P.T*.7){ P.shown=true; showSink(P.ft,null,AI.name,P.disc); } } else aiCam(dt);
+    updateFade(camera.position,AI.obj.position,now);
     if(done){ if(!P.ok) sfx.clank(.5,true); aiPuttDone(); }
   } else if(G.state==="puttanim"&&fl&&fl.putt){
-    const P=fl.putt, done=puttStep(discObj,P,dt);
-    basketCam(dt,P.start); H.aimLine.visible=false; updateFade(camera.position,discObj.position,now);
+    const P=fl.putt, late=fl.t>P.T*.5, done=puttStep(discObj,P,P.ok&&fl.t>P.T*.7?dt*.5:dt);
+    if(late){ basketCam(P.cut?dt:1,P.start); P.cut=true; if(P.ok&&!P.shown&&fl.t>P.T*.7){ P.shown=true; showSink(P.ft,P.power,null,P.disc); } }
+    else { const th=G.aim*Math.PI/180, gy=H.groundY(G.lie.x,G.lie.z), A=new THREE.Vector3(Math.sin(th),0,-Math.cos(th));   // follow-through: stay behind the putter
+      camera.position.lerp(new THREE.Vector3(G.lie.x,gy+1.8,G.lie.z).addScaledVector(A,-2.2),1-Math.exp(-dt*4)); camLook.lerp(discObj.position,1-Math.exp(-dt*6)); camera.lookAt(camLook); }
+    H.aimLine.visible=false; updateFade(camera.position,discObj.position,now);
     if(done){ fl=null;
       if(P.ok){ holeOut(false); }
       else { if(Math.random()<.5) impactSound({type:"spit"}); else sfx.clank(.6,true); G.lie={x:P.end.x,z:P.end.z}; say("Missed!",`${Math.round(distPinFt())} ft comeback`,1300); G.state="landed";
@@ -1452,7 +1475,7 @@ function frame(now){
 }
 
 /* test hook (only with ?debug in the URL) */
-if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),resume:()=>resumePlayer()};
+if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),resume:()=>resumePlayer(),throwAt:p=>doThrow(p),fl:()=>fl};
 /* boot */
 G.arm=store.get("dg-arm-Shane")||300;
 renderStart(); camera.position.set(0,30,40); camera.lookAt(0,0,0);
