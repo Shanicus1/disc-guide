@@ -436,7 +436,7 @@ scene.add(clouds);
 const holeGroup=new THREE.Group(); scene.add(holeGroup);
 
 /* disc model (lathe): unit radius, scaled to a real 21 cm disc so it sits right against the 66 cm basket */
-const DISC_R=.106;
+const DISC_R=.106, REST=.1;   // a resting disc sits this far above the ground, clear of the painted fairway
 function discMesh(d){
   const s=d[1], h=.05+(d[2]-4)*.006, w=s<=3?.10:s<=6?.13:s<=9?.18:.22, dep=s<=3?.16:s<=6?.13:s<=9?.11:.10;
   const dome=x=>h*(1-x*x), top=[];
@@ -686,10 +686,10 @@ function buildHole(h){
     const e=path[path.length-1], q=path[path.length-2], le=Math.hypot(e[0]-q[0],e[1]-q[1]); samples.push([e[0],e[1],(e[0]-q[0])/le,(e[1]-q[1])/le]);
     samples.forEach((sm,i)=>{ if(i) acc+=Math.hypot(sm[0]-samples[i-1][0],sm[1]-samples[i-1][1]);
       const nx=-sm[3], nz=sm[2], w=halfW*1.02*(i<3?i/3*.6+.4:1);
-      for(let j=0;j<=COLS;j++){ const u=j/COLS, o=(u-.5)*2*w, x=sm[0]+nx*o, z=sm[1]+nz*o; pos.push(x,groundY(x,z)+.06,z); uv.push(u,acc/7); }
+      for(let j=0;j<=COLS;j++){ const u=j/COLS, o=(u-.5)*2*w, x=sm[0]+nx*o, z=sm[1]+nz*o; pos.push(x,groundY(x,z)+.04,z); uv.push(u,acc/7); }
       if(i){ const r0=(i-1)*(COLS+1), r1=i*(COLS+1); for(let j=0;j<COLS;j++) idx.push(r0+j,r0+j+1,r1+j,r0+j+1,r1+j+1,r1+j); } });
     const fg=new THREE.BufferGeometry(); fg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); fg.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2)); fg.setIndex(idx); fg.computeVertexNormals();
-    const fw=new THREE.Mesh(fg,toon({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6})); fw.renderOrder=1; fw.receiveShadow=true; holeGroup.add(fw); }
+    const fw=new THREE.Mesh(fg,toon({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})); fw.renderOrder=1; fw.receiveShadow=true; holeGroup.add(fw); }
   // circle 1: dashed 33 ft ring around the basket
   { const pos=[], idx=[], R0=10.06, N=60; for(let i=0;i<N;i++){ if(i%2) continue; const a0=i/N*6.2832, a1=(i+1)/N*6.2832;
       for(const [a,rr] of [[a0,R0-.07],[a0,R0+.07],[a1,R0-.07],[a1,R0+.07]]){ const x=B[0]+Math.cos(a)*rr, z=B[1]+Math.sin(a)*rr; pos.push(x,groundY(x,z)+.08,z); }
@@ -956,7 +956,7 @@ function basketEvent(h,ax,ay,az,bx,by,bz,r,det){
 }
 function basketOutcome(h,ev,dx,dz,t,pts,r){
   const B=h.B, vl=Math.hypot(dx,dz)||1, vx=dx/vl, vz=dz/vl, drop=(x,z,y0,steps,t0,dur,lift)=>{ const s=pts[pts.length-1]||{x:ev.x,y:ev.y,z:ev.z};
-    for(let i=1;i<=steps;i++){ const f=i/steps, gx=lerp(s.x,x,f), gz=lerp(s.z,z,f); pts.push({x:gx,z:gz,y:lerp(y0,h.groundY(gx,gz)+.03,f*f)+Math.sin(Math.PI*f)*(lift||0),t:t0+f*dur}); } };
+    for(let i=1;i<=steps;i++){ const f=i/steps, gx=lerp(s.x,x,f), gz=lerp(s.z,z,f); pts.push({x:gx,z:gz,y:lerp(y0,h.groundY(gx,gz)+REST,f*f)+Math.sin(Math.PI*f)*(lift||0),t:t0+f*dur}); } };
   pts.push({x:ev.x,y:ev.y,z:ev.z,t});
   if(ev.type==="chains"||ev.type==="tray"){   // chains swallow the speed, disc slides down into the tray
     const mx=lerp(ev.x,B.x,.6), mz=lerp(ev.z,B.z,.6);
@@ -1034,7 +1034,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
       let ex=ax+rx/rl*go, ez=az+rz/rl*go;
       pts.push({x:ax,y:hy,z:az,t});
       const steps=8; for(let s2=1;s2<=steps;s2++){ const f=s2/steps, gx=lerp(ax,ex,f), gz=lerp(az,ez,f);
-        pts.push({x:gx,z:gz,y:lerp(hy,h.groundY(gx,gz)+.03,f*f)+Math.sin(Math.PI*f)*.3,t:t+f*.6}); }
+        pts.push({x:gx,z:gz,y:lerp(hy,h.groundY(gx,gz)+REST,f*f)+Math.sin(Math.PI*f)*.3,t:t+f*.6}); }
       result={type:"trunk",x:ex,z:ez,tree:tr,ti:t}; break;
     }
     // canopy: needles and small branches nudge, slow and drop the disc (not the tree you're standing under, for the first few steps)
@@ -1049,7 +1049,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
       result={type:"branches",x:nx,z:nz,ti:t}; break;
     }
     // ground
-    if(ny<=h.groundY(nx,nz)+.03){ ny=h.groundY(nx,nz)+.03; result={type:"land",x:nx,z:nz,vx:dx,vz:dz,ti:t}; }
+    if(ny<=h.groundY(nx,nz)+REST){ ny=h.groundY(nx,nz)+REST; result={type:"land",x:nx,z:nz,vx:dx,vz:dz,ti:t}; }
     pts.push({x:nx,y:ny,z:nz,t}); px=nx; py=ny; pz=nz;
   }
   if(!result){ const a=pts[pts.length-1]; result={type:"land",x:a.x,z:a.z,vx:0,vz:0}; }
@@ -1073,18 +1073,18 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
         head-=dir*curl*.06*(.2+f*1.6)/n*6 + (gx*Math.cos(head)-gz*Math.sin(head))*.25;   // +head turns left
         const nx=sx+Math.sin(head)*ds, nz=sz+Math.cos(head)*ds;
         if(blocked(nx,nz)) break;
-        sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+DISC_R*Math.sin(Math.abs(lean))+.02,t:t0+Tr*f,m:"roll",bank:lean});
+        sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+DISC_R*Math.sin(Math.abs(lean))+.08,t:t0+Tr*f,m:"roll",bank:lean});
         if(h.pond&&Math.hypot(sx-h.pond.x,sz-h.pond.z)<h.pond.r) break;
       }
       const flip=!opt.det&&r()<.45, end=flip?Math.sign(lean)*Math.PI:0, tl=pts[pts.length-1].t;
       for(let i2=1;i2<=6;i2++){ const f=i2/6, b=lerp(lean,end,f*f); sx+=Math.sin(head)*.03; sz+=Math.cos(head)*.03;
-        pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+DISC_R*Math.abs(Math.sin(b))+.02,t:tl+f*.45,m:"fall",bank:b}); }
+        pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+DISC_R*Math.abs(Math.sin(b))+REST,t:tl+f*.45,m:"fall",bank:b}); }
       result.pose=end; result.rolled=true;
     } else {
       const S=(style==="grenade"?.15:(.8+Math.min(d[1],e.P)*.22)*(1-.35*G.wx.rain)*(.6+r()*.8)*k*(1+1.2*Math.min(1.5,Math.max(0,-lf)))), Ts=clamp(2*S/v0,.25,1.6);
       const bank=result.pose;
       for(let i2=1;i2<=14;i2++){ const f=i2/14, sNow=S*(1-(1-f)*(1-f)), nx=result.x+Math.sin(head)*sNow, nz=result.z+Math.cos(head)*sNow;
-        if(blocked(nx,nz)) break; sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+.03,t:t0+Ts*f,m:"skid",bank}); }
+        if(blocked(nx,nz)) break; sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+REST,t:t0+Ts*f,m:"skid",bank}); }
     }
     result.sx=sx; result.sz=sz;
   } else if(result.sx==null){ result.sx=result.x; result.sz=result.z; }
@@ -1480,7 +1480,7 @@ try{ setAILevel(store.get("dg-ai")||"expert"); }catch(e){ setAILevel("expert"); 
 const gauss=()=>{ let u=0; for(let i=0;i<4;i++) u+=Math.random(); return (u-2)/.577; };
 function aiShowDisc(d){ if(AI.obj) scene.remove(AI.obj); AI.obj=discMesh(d); scene.add(AI.obj); AI.obj.visible=AI.on; }
 function aiPlace(keep){ if(!AI.obj||!H) return; const gy=H.groundY(AI.lie.x,AI.lie.z);
-  if(!keep){ AI.obj.position.set(AI.lie.x,gy+.06,AI.lie.z); AI.obj.rotation.set(0,0,0); } AI.obj.visible=AI.on&&!AI.holed;
+  if(!keep){ AI.obj.position.set(AI.lie.x,gy+REST,AI.lie.z); AI.obj.rotation.set(0,0,0); } AI.obj.visible=AI.on&&!AI.holed;
   aiTag.position.set(AI.lie.x,gy+2.4,AI.lie.z); aiTag.visible=AI.on&&!AI.holed; }
 function aiResetHole(){ AI.lie={x:1.1,z:.4}; AI.sh=0; AI.mandoDone=false; AI.holed=false; AI.trails=[]; if(AI.on){ aiShowDisc(AI.bag[0]); aiPlace(); } }
 const aiDistFt=()=>Math.hypot(H.B.x-AI.lie.x,H.B.z-AI.lie.z)/FT;
@@ -1514,7 +1514,7 @@ function aiTurn(cb){
     const dm=dft*FT, made=dft<=5||Math.random()<clamp(.98-dm*.032-G.wx.mph*.004-G.wx.rain*.04+((AI.cfg&&AI.cfg.putt)||0),.15,.995);
     aiShowDisc(AI.bag.reduce((a,b)=>b[1]<a[1]?b:a));
     const B=H.B, start={x:AI.lie.x,z:AI.lie.z,y:H.groundY(AI.lie.x,AI.lie.z)+1.1}; let end;
-    if(made){ const a=Math.atan2(start.z-B.z,start.x-B.x); end={x:B.x+Math.cos(a)*.12,z:B.z+Math.sin(a)*.12,y:B.y+.95}; } else { const a=Math.random()*6.28, m=.6+Math.random()*(1+dm*.1); end={x:B.x+Math.cos(a)*m,z:B.z+Math.sin(a)*m}; end.y=H.groundY(end.x,end.z)+.03; }
+    if(made){ const a=Math.atan2(start.z-B.z,start.x-B.x); end={x:B.x+Math.cos(a)*.12,z:B.z+Math.sin(a)*.12,y:B.y+.95}; } else { const a=Math.random()*6.28, m=.6+Math.random()*(1+dm*.1); end={x:B.x+Math.cos(a)*m,z:B.z+Math.sin(a)*m}; end.y=H.groundY(end.x,end.z)+REST; }
     const putt={start,end,ok:made,T:.55+dm*.06,ft:dft,disc:AI.bag.reduce((a,b)=>b[1]<a[1]?b:a)[0]};
     aiPrep({putt,dft},()=>{ G.state="aiputt"; fl={ai:true,obj:AI.obj,putt,t:0,cb}; }); return;
   }
@@ -1804,7 +1804,7 @@ function finishFlight(){
     const p=H.pond, a=Math.atan2(G.lie.z-p.z,G.lie.x-p.x);   // drop zone: pond edge on the side you threw from
     lie={x:p.x+Math.cos(a)*(p.r+2),z:p.z+Math.sin(a)*(p.r+2)}; }
   const prev=G.lie, flown=Math.hypot(lie.x-prev.x,lie.z-prev.z)/FT;
-  G.lie=lie; if(r.water||(pen&&pen.lie)){ discObj.position.set(lie.x,H.groundY(lie.x,lie.z)+.03,lie.z); discObj.rotation.set(0,discObj.rotation.y,0,"YXZ"); }
+  G.lie=lie; if(r.water||(pen&&pen.lie)){ discObj.position.set(lie.x,H.groundY(lie.x,lie.z)+REST,lie.z); discObj.rotation.set(0,discObj.rotation.y,0,"YXZ"); }
   showThrowStats(fl,r);
   if(G.strokesHole===1&&G.round&&G.holes[G.hi].par>=4){ G.round.fairTry++; if(Math.abs(H.latOff(lie.x,lie.z))<H.halfW&&!pen) G.round.fair++; }
   say(note||`${Math.round(flown)} ft`, note?`${Math.round(flown)} ft · ${Math.round(distPinFt())} ft to go`:`${Math.round(distPinFt())} ft to go`,1500);
