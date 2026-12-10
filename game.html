@@ -43,11 +43,31 @@
   .sb.on span{opacity:1}
   .sb:active{transform:scale(.94)}
   @media (max-height:740px){ .sb{width:46px;height:44px;border-radius:12px} .sb svg{width:26px;height:26px} .sb span{font-size:.52rem} #styles .sg{gap:5px} }
+  #aimenu{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 184px);z-index:5;padding:6px;display:flex;flex-direction:column;gap:4px;width:min(78vw,290px)}
+  #aimenu[hidden]{display:none}
+  #aimenu .t{font-size:.7rem;color:var(--muted);padding:2px 6px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  #aimenu button{text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:10px;padding:6px 10px;min-height:44px}
+  #aimenu button b{display:block;font-size:.88rem}
+  #aimenu button span{font-size:.72rem;color:var(--muted)}
+  #aimenu button.on{border-color:#c8a0ff;background:rgba(120,70,190,.4)}
   #aibtn.on{background:rgba(120,70,190,.55)}
   #cardbtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 108px);padding:6px 10px;font-size:.8rem}
   /* center message */
   #msg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
   #msg.on{opacity:1}
+  #caution{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:300px;display:flex;align-items:center;gap:6px;padding:6px 10px 6px 7px;border-radius:12px;
+           background:rgba(40,32,0,.72);border:1.5px solid #ffd23f;color:#ffe98a;font-weight:800;font-size:.78rem;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;max-width:58vw}
+  #caution.on{opacity:1;transform:none;animation:cpulse 1.2s ease-in-out infinite}
+  #caution svg{width:24px;height:22px;flex:none}
+  @keyframes cpulse{50%{box-shadow:0 0 0 4px rgba(255,210,63,.25)}}
+  #aicard{position:absolute;left:50%;bottom:300px;transform:translate(-50%,-8px);display:flex;gap:8px;align-items:center;
+          background:rgba(30,18,48,.78);border:1.5px solid rgba(200,160,255,.6);border-radius:14px;padding:7px 12px 7px 8px;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;width:max-content;max-width:min(70vw,330px)}
+  #aicard.on{opacity:1;transform:translate(-50%,0)}
+  #aic-icons{display:flex;gap:3px;flex:none}
+  #aic-icons svg{width:34px;height:34px;background:rgba(255,255,255,.08);border-radius:9px;padding:2px}
+  #aic-name{font-size:.72rem;color:#d7b8ff;font-weight:800}
+  #aic-shot{font-size:.9rem;font-weight:800;line-height:1.2}
+  #aic-sub{font-size:.7rem;color:var(--muted);line-height:1.25}
   #sink{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%) scale(.9);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
         background:rgba(10,16,12,.55);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:8px 18px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
   #sink.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -132,6 +152,14 @@
   <canvas id="mini" width="192" height="300" aria-label="Hole map"></canvas>
   <button id="cardbtn" class="glass">Scorecard <span id="h-score">E</span></button>
   <button id="aibtn" class="glass">Play vs AI</button>
+  <div id="aimenu" class="glass" hidden>
+    <div class="t">Opponent</div>
+    <button data-lv="beginner"><b>Beginner</b><span>Tree Magnet Terry · flat throws, shaky putts</span></button>
+    <button data-lv="joker"><b>Joker</b><span>Flippy Hyzerson · hyzer flips, anhyzers, rollers, grenades</span></button>
+    <button data-lv="expert"><b>Expert</b><span>Sasquatch · solid, rarely wild</span></button>
+    <button data-lv="pro"><b>PRO</b><span>A random current pro, throwing their usual shots</span></button>
+    <button data-lv="off"><b>Off</b><span>Play solo</span></button>
+  </div>
   <button id="sndbtn" class="glass">Sound on</button>
   <div id="styles" aria-label="Throw style">
     <div class="sg" id="seg-dir"><button class="sb on" data-v="1" aria-label="Backhand: thumb on top, fingers curled under the rim"><svg viewBox="0 0 40 40"><path d="M25 6 Q35 9 36 18" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/><path d="M36 18 l-3-2 M36 18 l1.5-3" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/>
@@ -150,6 +178,8 @@
 <rect x="3" y="13" width="9" height="20" rx="4" fill="#f1c27d" stroke="#7a4a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M6 14 Q9 9 13 11" fill="none" stroke="#f1c27d" stroke-width="3" stroke-linecap="round"/></svg><span>Grenade</span></button></div>
   </div>
   <div id="msg"><div class="big" id="msg-big"></div><div class="small" id="msg-small"></div></div>
+  <div id="caution"><svg viewBox="0 0 40 36"><path d="M20 2 L38 34 H2 Z" fill="#ffd23f" stroke="#2a2200" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 12 v11" stroke="#2a2200" stroke-width="3.4" stroke-linecap="round"/><circle cx="20" cy="28.5" r="2.1" fill="#2a2200"/></svg><span id="caution-t">Tree in your line</span></div>
+  <div id="aicard"><div id="aic-icons"></div><div><div id="aic-name"></div><div id="aic-shot"></div><div id="aic-sub"></div></div></div>
   <div id="sink"><div class="d" id="sink-d"></div><div class="p" id="sink-p"></div><div class="bar"><i id="sink-bar"></i></div></div>
 
   <div id="ctl" class="glass">
@@ -256,7 +286,8 @@ Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:80})
 scene.fog=new THREE.Fog(0xb8c9d4,60,260);
 const holeGroup=new THREE.Group(); scene.add(holeGroup);
 
-/* disc model (lathe) */
+/* disc model (lathe): unit radius, scaled to a real 21 cm disc so it sits right against the 66 cm basket */
+const DISC_R=.106;
 function discMesh(d){
   const s=d[1], h=.05+(d[2]-4)*.006, w=s<=3?.10:s<=6?.13:s<=9?.18:.22, dep=s<=3?.16:s<=6?.13:s<=9?.11:.10;
   const dome=x=>h*(1-x*x), top=[];
@@ -273,7 +304,7 @@ function discMesh(d){
   const g=new THREE.Group(), spin=new THREE.Group();
   const m1=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({map:tex,roughness:.45,side:THREE.DoubleSide}));
   const m2=new THREE.Mesh(new THREE.LatheGeometry(rim,48),new THREE.MeshStandardMaterial({color:d[5],roughness:.5,side:THREE.DoubleSide}));
-  m1.castShadow=m2.castShadow=true; spin.add(m1,m2); g.add(spin); g.scale.setScalar(.2); g.userData.spin=spin;
+  m1.castShadow=m2.castShadow=true; spin.add(m1,m2); g.add(spin); g.scale.setScalar(DISC_R); g.userData.spin=spin;
   return g;
 }
 let discObj=null;
@@ -523,9 +554,6 @@ function buildHole(h){
     m.instanceColor.needsUpdate=true; holeGroup.add(m); meshes[k]=m;
     const fmat=PARTS[k].m.clone(); if(k!=="bark") swayPatch(fmat); fmat.transparent=true; fmat.opacity=k==="bark"?.2:.14; fmat.depthWrite=false;
     const fm=new THREE.InstancedMesh(PARTS[k].g,fmat,Math.min(L.length,FMAX*9)); fm.count=0; fm.renderOrder=2; holeGroup.add(fm); fmeshes[k]=fm;
-    // wireframe outline drawn over the see-through trees, so you can still tell where they stand
-    const wmat=new THREE.MeshBasicMaterial({color:0xe8fbff,wireframe:true,transparent:true,opacity:k==="bark"?.4:k==="branch"?.12:.18,depthWrite:false,fog:true}); if(k!=="bark") swayPatch(wmat);
-    const wm=new THREE.InstancedMesh(PARTS[k].g,wmat,fm.instanceMatrix.count); wm.instanceMatrix=fm.instanceMatrix; wm.count=0; wm.renderOrder=3; wm.frustumCulled=false; holeGroup.add(wm); fm.userData.wire=wm;
   });
   buildGroundCover({c,f,r,trees,groundY,dPath,halfW,pond,minX,maxX,minZ,maxZ,B,woods});
   // spatial grid for collisions
@@ -824,12 +852,12 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
         head-=dir*curl*.06*(.2+f*1.6)/n*6 + (gx*Math.cos(head)-gz*Math.sin(head))*.25;   // +head turns left
         const nx=sx+Math.sin(head)*ds, nz=sz+Math.cos(head)*ds;
         if(blocked(nx,nz)) break;
-        sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+.2*Math.sin(Math.abs(lean))+.03,t:t0+Tr*f,m:"roll",bank:lean});
+        sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+DISC_R*Math.sin(Math.abs(lean))+.02,t:t0+Tr*f,m:"roll",bank:lean});
         if(h.pond&&Math.hypot(sx-h.pond.x,sz-h.pond.z)<h.pond.r) break;
       }
       const flip=!opt.det&&r()<.45, end=flip?Math.sign(lean)*Math.PI:0, tl=pts[pts.length-1].t;
       for(let i2=1;i2<=6;i2++){ const f=i2/6, b=lerp(lean,end,f*f); sx+=Math.sin(head)*.03; sz+=Math.cos(head)*.03;
-        pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+.2*Math.abs(Math.sin(b))+.03,t:tl+f*.45,m:"fall",bank:b}); }
+        pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+DISC_R*Math.abs(Math.sin(b))+.02,t:tl+f*.45,m:"fall",bank:b}); }
       result.pose=end; result.rolled=true;
     } else {
       const S=(style==="grenade"?.15:(.8+Math.min(d[1],e.P)*.22)*(1-.35*G.wx.rain)*(.6+r()*.8)*k*(1+1.2*Math.min(1.5,Math.max(0,-lf)))), Ts=clamp(2*S/v0,.25,1.6);
@@ -1089,9 +1117,35 @@ function ambience(now){
 }
 
 /* ===================== AI player: "Sasquatch", carries everyone's discs ===================== */
-const AI={on:false,name:"Sasquatch",arm:340,lie:{x:0,z:0},sh:0,strokes:[],done:[],holed:false,trails:[],obj:null};
+/* AI opponents. Each level changes the arm, how big the mistakes are, putting, and which shots it will try.
+   PRO picks one of the current top pros (world-ranking top 5s, July 2026) and leans on that player's usual tournament shots. */
+const AI_LEVELS={
+  beginner:{label:"Beginner",name:"Tree Magnet Terry",arm:240,aimErr:5,pErr:.14,putt:-.24,dirs:[1],rels:[0],lofts:[0],styles:["air"],short:2,prep:2.1,sig:"Throws everything flat and hopes"},
+  joker:{label:"Joker",name:"Flippy Hyzerson",arm:320,aimErr:1.6,pErr:.05,putt:-.04,dirs:[1,-1],rels:[-35,-18,0,18,35],lofts:[-.5,.5],styles:["air","roller","grenade"],short:3,flair:2.5,prep:2.4,sig:"Hyzer flips, big anhyzers, rollers and grenades"},
+  expert:{label:"Expert",name:"Sasquatch",arm:340,aimErr:1.1,pErr:.035,putt:0,dirs:[1,-1],rels:[-25,0,25],lofts:[-.4,0,.4],styles:["air"],short:5,prep:2,sig:"Solid on every shot"},
+  pro:{label:"PRO",prep:2.3}
+};
+const PROS=[
+  {name:"Gannon Buhr",arm:420,aimErr:.5,pErr:.02,putt:.07,dirs:[1,-1],dirPen:{"-1":3},rels:[0,15,30],lofts:[-.3,0],styles:["air"],relPref:1,sig:"Backhand hyzers, automatic putting"},
+  {name:"Ricky Wysocki",arm:440,aimErr:.6,pErr:.022,putt:.05,dirs:[1,-1],dirPen:{"-1":2},rels:[-30,-15,0,20],lofts:[-.3,0,.3],styles:["air"],relPref:-1,sig:"Big backhand power, flex and anhyzer lines"},
+  {name:"Calvin Heimburg",arm:430,aimErr:.6,pErr:.022,putt:.04,dirs:[-1,1],dirPen:{"1":2.5},rels:[-20,0,20],lofts:[-.3,0],styles:["air"],sig:"Forehand power off the tee"},
+  {name:"Isaac Robinson",arm:480,aimErr:.7,pErr:.025,putt:.03,dirs:[1,-1],dirPen:{"-1":2},rels:[-15,0,20],lofts:[0,.3],styles:["air"],sig:"Huge backhand distance"},
+  {name:"Niklas Anttila",arm:420,aimErr:.55,pErr:.02,putt:.05,dirs:[1,-1],dirPen:{"-1":1.5},rels:[-15,0,15],lofts:[-.3,0],styles:["air"],sig:"Smooth, controlled backhand"},
+  {name:"Silva Saarinen",arm:360,aimErr:.5,pErr:.02,putt:.05,dirs:[1,-1],dirPen:{"-1":2},rels:[0,15,25],lofts:[-.3,0],styles:["air"],relPref:1,sig:"Accurate backhand placement"},
+  {name:"Ohn Scoggins",arm:370,aimErr:.55,pErr:.022,putt:.05,dirs:[1,-1],rels:[-15,0,20],lofts:[-.3,0],styles:["air"],sig:"Mixes backhands and forehands"}
+];
+const AI={on:false,level:"expert",cfg:null,name:"Sasquatch",arm:340,lie:{x:0,z:0},sh:0,strokes:[],done:[],holed:false,trails:[],obj:null};
 AI.bag=(()=>{ const seen=new Set(), out=[]; ["Shane","Tyler"].forEach(n=>BAGS[n].discs.forEach(d=>{ if(!seen.has(d[0])){ seen.add(d[0]); out.push(d); } })); return out; })();
-const aiTag=sprite("Sasquatch (AI)",.55,"#d7b8ff"); aiTag.visible=false; scene.add(aiTag);
+let aiTag=sprite("Sasquatch (AI)",.55,"#d7b8ff"); aiTag.visible=false; scene.add(aiTag);
+function setAILevel(lv){
+  const L=AI_LEVELS[lv]; let cfg;
+  if(lv==="pro"){ const pick=PROS[Math.floor(Math.random()*PROS.length)]; cfg={...L,...pick,short:4}; } else cfg={...L};
+  AI.level=lv; AI.cfg=cfg; AI.name=cfg.name; AI.arm=cfg.arm;
+  const v=aiTag.visible; scene.remove(aiTag); aiTag=sprite(`${cfg.name} (${L.label})`,.55,"#d7b8ff"); aiTag.visible=v; scene.add(aiTag);
+  store.set("dg-ai",lv);
+}
+try{ setAILevel(store.get("dg-ai")||"expert"); }catch(e){ setAILevel("expert"); }
+const gauss=()=>{ let u=0; for(let i=0;i<4;i++) u+=Math.random(); return (u-2)/.577; };
 function aiShowDisc(d){ if(AI.obj) scene.remove(AI.obj); AI.obj=discMesh(d); scene.add(AI.obj); AI.obj.visible=AI.on; }
 function aiPlace(keep){ if(!AI.obj||!H) return; const gy=H.groundY(AI.lie.x,AI.lie.z);
   if(!keep){ AI.obj.position.set(AI.lie.x,gy+.06,AI.lie.z); AI.obj.rotation.set(0,0,0); } AI.obj.visible=AI.on&&!AI.holed;
@@ -1101,19 +1155,23 @@ const aiDistFt=()=>Math.hypot(H.B.x-AI.lie.x,H.B.z-AI.lie.z)/FT;
 function aiToPar(){ let s=0; for(let i=0;i<G.holes.length;i++) if(AI.done[i]) s+=AI.strokes[i]-G.holes[i].par; return s; }
 // try a shortlist of discs with each throw style, release and launch; keep the shot that ends closest without trouble
 function aiPlan(){
-  const lie=AI.lie, B=H.B, want=Math.hypot(B.x-lie.x,B.z-lie.z), aim0=Math.atan2(B.x-lie.x,-(B.z-lie.z))*180/Math.PI;
+  const c=AI.cfg||AI_LEVELS.expert, lie=AI.lie, B=H.B, want=Math.hypot(B.x-lie.x,B.z-lie.z), aim0=Math.atan2(B.x-lie.x,-(B.z-lie.z))*180/Math.PI;
   const base={det:true,noTrees:true,lie,arm:AI.arm,style:"air"}, L=s=>Math.hypot(s.result.sx-lie.x,s.result.sz-lie.z);
-  const short=AI.bag.map((d,i)=>{ const l=L(simulate(d,1,aim0,0,1,{...base,loft:0})); return {i,err:l<want?(want-l)*1.4:(l-want)*.5}; }).sort((a,b)=>a.err-b.err).slice(0,5);
+  const short=AI.bag.map((d,i)=>{ const l=L(simulate(d,1,aim0,0,1,{...base,loft:0})); return {i,err:l<want?(want-l)*1.4:(l-want)*.5}; }).sort((a,b)=>a.err-b.err).slice(0,c.short);
+  const opts=[]; for(const dir of c.dirs){ for(const relDeg of c.rels) for(const loft of c.lofts) opts.push({dir,relDeg,loft,style:"air"});
+    for(const st of c.styles) if(st!=="air") opts.push({dir,relDeg:0,loft:0,style:st}); }
   let best=null;
-  for(const c of short){ const d=AI.bag[c.i];
-    for(const dir of [1,-1]) for(const relDeg of [-25,0,25]) for(const loft of [-.4,0,.4]){
-      const rel=relDeg/25, o={...base,loft}; let aim=aim0, p=1;
-      for(let it=0;it<2;it++){ let lo=.3,hi=1; for(let k=0;k<8;k++){ const m=(lo+hi)/2; if(L(simulate(d,m,aim,rel,dir,o))<want) lo=m; else hi=m; } p=hi;
+  for(const cc of short){ const d=AI.bag[cc.i];
+    for(const o0 of opts){ const {dir,relDeg,loft,style}=o0, rel=relDeg/25, o={...base,loft,style}; let aim=aim0, p=1;
+      for(let it=0;it<2;it++){ let lo=.12,hi=1; for(let k=0;k<8;k++){ const m=(lo+hi)/2; if(L(simulate(d,m,aim,rel,dir,o))<want) lo=m; else hi=m; } p=hi;
         const s=simulate(d,p,aim,rel,dir,o); aim+=aim0-Math.atan2(s.result.sx-lie.x,-(s.result.sz-lie.z))*180/Math.PI; }
-      const r=simulate(d,p,aim,rel,dir,{det:true,lie,arm:AI.arm,loft,style:"air"}).result;
-      let score=Math.hypot(r.sx-B.x,r.sz-B.z)+(dir<0?1.5:0)+(r.type==="trunk"||r.type==="branches"?10:0)+(r.water?40:0);
+      const r=simulate(d,p,aim,rel,dir,{det:true,lie,arm:AI.arm,loft,style}).result;
+      let score=Math.hypot(r.sx-B.x,r.sz-B.z)+(r.type==="trunk"||r.type==="branches"?10:0)+(r.water?40:0);
+      score+=c.dirPen?(c.dirPen[dir]||0):(dir<0?1.5:0);                                          // favourite hand
+      if(c.flair&&(relDeg!==0||style!=="air")) score-=c.flair*(Math.abs(relDeg)>25||style!=="air"?1.2:.8);  // the Joker loves a shape
+      if(c.relPref&&Math.sign(relDeg)===c.relPref) score-=.8;                                     // signature release
       if(r.type==="chains") score=-5;
-      if(!best||score<best.score) best={d,dir,rel,relDeg,loft,aim,p,score};
+      if(!best||score<best.score) best={d,dir,rel,relDeg,loft,aim,p,score,style};
     } }
   return best;
 }
@@ -1121,17 +1179,45 @@ function aiTurn(cb){
   if(!AI.on||AI.holed||!H){ cb(); return; }
   const dft=aiDistFt(); AI.sh++; AI.strokes[G.hi]=AI.sh;
   if(dft<=33){
-    const dm=dft*FT, made=dft<=5||Math.random()<clamp(.98-dm*.032-G.wx.mph*.004-G.wx.rain*.04,.3,.99);
+    const dm=dft*FT, made=dft<=5||Math.random()<clamp(.98-dm*.032-G.wx.mph*.004-G.wx.rain*.04+((AI.cfg&&AI.cfg.putt)||0),.15,.995);
     aiShowDisc(AI.bag.reduce((a,b)=>b[1]<a[1]?b:a));
     const B=H.B, start={x:AI.lie.x,z:AI.lie.z,y:H.groundY(AI.lie.x,AI.lie.z)+1.1}; let end;
     if(made){ const a=Math.atan2(start.z-B.z,start.x-B.x); end={x:B.x+Math.cos(a)*.12,z:B.z+Math.sin(a)*.12,y:B.y+.95}; } else { const a=Math.random()*6.28, m=.6+Math.random()*(1+dm*.1); end={x:B.x+Math.cos(a)*m,z:B.z+Math.sin(a)*m}; end.y=H.groundY(end.x,end.z)+.03; }
-    G.state="aiputt"; fl={ai:true,obj:AI.obj,putt:{start,end,ok:made,T:.55+dm*.06,ft:dft,disc:AI.bag.reduce((a,b)=>b[1]<a[1]?b:a)[0]},t:0,cb}; say(AI.name,`putting from ${Math.round(dft)} ft`,1100); return;
+    const putt={start,end,ok:made,T:.55+dm*.06,ft:dft,disc:AI.bag.reduce((a,b)=>b[1]<a[1]?b:a)[0]};
+    aiPrep({putt,dft},()=>{ G.state="aiputt"; fl={ai:true,obj:AI.obj,putt,t:0,cb}; }); return;
   }
   const plan=aiPlan(); aiShowDisc(plan.d);
-  const sim=simulate(plan.d,plan.p,plan.aim,plan.rel,plan.dir,{lie:AI.lie,arm:AI.arm,loft:plan.loft,style:"air"});
-  G.state="aiflight"; Object.assign(AI.obj.userData,{bank:plan.relDeg*plan.dir*Math.PI/180,pitch:.12,lp:null,sv:12,yaw:null}); fl={ai:true,obj:AI.obj,sim,d:plan.d,t:0,dir:plan.dir,cb,style:"air",power:plan.p,ft:aiDistFt(),from:{...AI.lie}}; sfx.whoosh(plan.p*.8);
-  say(AI.name,`${plan.d[0]} · ${plan.relDeg>0?"hyzer":plan.relDeg<0?"anhyzer":"flat"} ${plan.dir>0?"backhand":"forehand"} · ${Math.round(plan.p*100)}%`,1500);
+  aiPrep({plan,dft},()=>{
+    const c=AI.cfg||AI_LEVELS.expert, aim=plan.aim+gauss()*c.aimErr, pw=clamp(plan.p*(1+gauss()*c.pErr),.1,1.12);   // the level's own mistakes
+    const sim=simulate(plan.d,pw,aim,plan.rel,plan.dir,{lie:AI.lie,arm:AI.arm,loft:plan.loft,style:plan.style});
+    Object.assign(AI.obj.userData,{lp:null,sv:12,yaw:null});
+    G.state="aiflight"; fl={ai:true,obj:AI.obj,sim,d:plan.d,t:0,dir:plan.dir,cb,style:plan.style,power:pw,ft:dft,from:{...AI.lie}}; sfx.whoosh(pw*.8); });
 }
+/* before each AI throw: hold the disc up, show the planned line and a card with the grip and shot, then throw */
+let prep=null;
+const aiDots=new THREE.InstancedMesh(new THREE.SphereGeometry(.075,8,6),new THREE.MeshBasicMaterial({color:0xc8a0ff,depthTest:false,transparent:true,opacity:.9}),400);
+aiDots.renderOrder=6; aiDots.count=0; aiDots.frustumCulled=false; scene.add(aiDots);
+function aiPrep(info,go){
+  const c=AI.cfg||AI_LEVELS.expert, gy=H.groundY(AI.lie.x,AI.lie.z), pl=info.plan;
+  const aim=pl?pl.aim:Math.atan2(H.B.x-AI.lie.x,-(H.B.z-AI.lie.z))*180/Math.PI;
+  // hold pose: release angle, flipped for a grenade, on edge for a roller
+  const bank=pl?(pl.style==="grenade"?Math.PI:pl.style==="roller"?pl.dir*1.2:pl.relDeg*pl.dir*Math.PI/180):0;
+  AI.obj.visible=true; AI.obj.position.set(AI.lie.x,gy+(pl&&pl.style==="grenade"?1.9:pl?1.4:1.1),AI.lie.z); AI.obj.rotation.set(.12+(pl?pl.loft*.18:0),-aim*Math.PI/180,bank,"YXZ");
+  Object.assign(AI.obj.userData,{bank,pitch:.12+(pl?pl.loft*.18:0)});
+  aiDots.count=0;
+  if(pl){ const s=simulate(pl.d,pl.p,pl.aim,pl.rel,pl.dir,{det:true,lie:AI.lie,arm:AI.arm,loft:pl.loft,style:pl.style}); const M=new THREE.Matrix4(); let acc=0,k=0;
+    for(let i=1;i<s.pts.length&&k<400;i++){ const p=s.pts[i], q=s.pts[i-1]; acc+=Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z); if(acc>=1.1){ acc=0; M.makeScale(1.3,1.3,1.3).setPosition(p.x,p.y,p.z); aiDots.setMatrixAt(k++,M); } }
+    aiDots.count=k; aiDots.instanceMatrix.needsUpdate=true; }
+  const icon=sel=>{ const b=document.querySelector(sel); return b?b.querySelector("svg").outerHTML:""; };
+  const rel=pl?(pl.style!=="air"?"":pl.relDeg>0?` · hyzer ${pl.relDeg}°`:pl.relDeg<0?` · anhyzer ${-pl.relDeg}°`:" · flat"):"";
+  $("aic-icons").innerHTML=pl?icon(`#seg-dir .sb[data-v="${pl.dir}"]`)+icon(`#seg-shot .sb[data-s="${pl.style}"]`):icon(`#seg-dir .sb[data-v="1"]`);
+  $("aic-name").textContent=`${AI.name} · ${AI_LEVELS[AI.level].label}`;
+  $("aic-shot").textContent=pl?`${pl.d[0]} · ${pl.dir>0?"backhand":"forehand"}${pl.style!=="air"?" "+pl.style:""}${rel}`:`${info.putt.disc} · putt`;
+  $("aic-sub").textContent=pl?`${Math.round(info.dft)} ft to go · ${Math.round(pl.p*100)}% power`+(c.sig?` · ${c.sig}`:""):`${Math.round(info.dft)} ft putt`;
+  $("aicard").classList.add("on"); aiTag.visible=false;
+  G.state="aiprep"; prep={t:0,dur:pl?(c.prep||2):1.1,aim,go};
+}
+function endPrep(){ $("aicard").classList.remove("on"); aiDots.count=0; const go=prep.go; prep=null; go(); }
 function aiLanded(){
   const r=fl.sim.result, cb=fl.cb; AI.trails.push(fl.sim.pts.map(p=>[p.x,p.z])); fl=null;
   if(r.type==="chains"){ AI.holed=true; AI.done[G.hi]=true; aiPlace(); say(`${AI.name} holes out!`,`${AI.sh} throw${AI.sh>1?"s":""}`,1600); updateHud(); setTimeout(cb,1400); return; }
@@ -1157,18 +1243,21 @@ document.querySelectorAll("#seg-shot .sb").forEach(b=>b.onclick=()=>{ if(busy())
   document.querySelectorAll("#seg-shot .sb").forEach(x=>x.classList.toggle("on",x===b)); say(SHOTS[G.style][0],SHOTS[G.style][1],1800);
   if(G.state==="aim"){ suggestStart(); markGuide(); } });
 // keep the style stack just above the control panel; hide it while the disc is in the air, and the shot column when putting
-const stylesEl=$("styles"), placeStyles=()=>{ const c=$("ctl"); stylesEl.style.bottom=(innerHeight-c.getBoundingClientRect().top+10)+"px"; };
+const stylesEl=$("styles"), placeStyles=()=>{ const c=$("ctl"); stylesEl.style.bottom=$("caution").style.bottom=$("aicard").style.bottom=(innerHeight-c.getBoundingClientRect().top+10)+"px"; };
 new ResizeObserver(placeStyles).observe($("ctl")); addEventListener("resize",placeStyles);
 function syncStyles(){ const st=G.state, show=["aim","meter","putt","puttmeter"].includes(st); stylesEl.classList.toggle("off",!show);
   $("seg-shot").classList.toggle("hide",st==="putt"||st==="puttmeter"); }
 $("sndbtn").onclick=()=>{ audioInit(); setSound(!SND.on); };
 window.addEventListener("pointerdown",()=>{ if(SND.ctx) audioInit(); },{passive:true});
-$("aibtn").onclick=()=>{
-  AI.on=!AI.on;
-  if(AI.on){ if(AI.strokes.length!==G.holes.length){ AI.strokes=G.holes.map(()=>0); AI.done=G.holes.map(()=>false); } aiResetHole(); say(AI.name+" joins",`plays this hole with you, from the tee`,1600); }
-  else { if(AI.obj) AI.obj.visible=false; aiTag.visible=false; }
-  updateHud(); drawMini();
-};
+$("aibtn").onclick=()=>{ const m=$("aimenu"); m.hidden=!m.hidden;
+  m.querySelectorAll("button").forEach(b=>b.classList.toggle("on",AI.on?b.dataset.lv===AI.level:b.dataset.lv==="off")); };
+document.querySelectorAll("#aimenu button").forEach(b=>b.onclick=()=>{
+  $("aimenu").hidden=true; const lv=b.dataset.lv;
+  if(busy()&&G.state!=="holed"){ say("Finish this throw first","",1000); return; }
+  if(lv==="off"){ AI.on=false; if(AI.obj) AI.obj.visible=false; aiTag.visible=false; updateHud(); drawMini(); return; }
+  const fresh=!AI.on||lv!==AI.level||lv==="pro"; setAILevel(lv); AI.on=true;
+  if(fresh){ AI.strokes=G.holes.map(()=>0); AI.done=G.holes.map(()=>false); aiResetHole(); }
+  say(`${AI.name} joins`,`${AI_LEVELS[lv].label} · ${AI.cfg.sig}`,2000); updateHud(); drawMini(); });
 function basketCam(dt,from){ // after a putt leaves the hand: look at the basket from just off the putter's line
   const B=H.B, dx=from.x-B.x, dz=from.z-B.z, l=Math.hypot(dx,dz)||1, ux=dx/l, uz=dz/l, back=Math.min(3.2,Math.max(2.2,l*.45));
   const pos=new THREE.Vector3(B.x+ux*back-uz*1.2,B.y+1.55,B.z+uz*back+ux*1.2); pos.y=Math.max(pos.y,H.groundY(pos.x,pos.z)+1);
@@ -1228,6 +1317,7 @@ function updateGuide(power,now){
     guideDots.count=k; guideDots.instanceMatrix.needsUpdate=true; }
   const r=sim.result, gy=H.groundY(r.sx,r.sz); guideRing.position.set(r.sx,gy+.06,r.sz);
   const bad=r.type==="trunk"||r.type==="branches"||r.water, good=r.type==="chains";
+  G.guideHit=r.type==="trunk"||r.type==="branches"; G.guideHitD=Math.hypot(r.x-G.lie.x,r.z-G.lie.z);
   const c=bad?0xff6b5a:good?0x8dff8a:0x7fe3ff; guideRing.material.color.setHex(c); guideLine.material.color.setHex(c); guideDots.material.color.setHex(c);
 }
 
@@ -1347,11 +1437,13 @@ function flyover(){
 function endFlyover(){ fly=null; G.aim=aimToPin(); updateHud(); setupAimState(); }
 function aimCam(dt,snap){
   const th=G.aim*Math.PI/180, A=new THREE.Vector3(Math.sin(th),0,-Math.cos(th)), gy=H.groundY(G.lie.x,G.lie.z);
-  const back=G.state==="putt"||G.state==="puttmeter"?2.4:3.6;
-  const pos=new THREE.Vector3(G.lie.x,gy+1.9,G.lie.z).addScaledVector(A,-back);
+  const putting=G.state==="putt"||G.state==="puttmeter", dPin=Math.hypot(H.B.x-G.lie.x,H.B.z-G.lie.z);
+  const close=putting?clamp((6-dPin)/4.5,0,1):0;                     // tap-ins and short putts: tighter on the basket
+  const back=putting?lerp(2.4,1.5,close):3.6;
+  const pos=new THREE.Vector3(G.lie.x,gy+lerp(1.9,1.65,close),G.lie.z).addScaledVector(A,-back);
   pos.y=Math.max(pos.y,H.groundY(pos.x,pos.z)+1.2);
-  const putting=G.state==="putt"||G.state==="puttmeter";
-  const look=new THREE.Vector3(G.lie.x,gy+1.4+(putting?0:G.loft*5),G.lie.z).addScaledVector(A,18);
+  const look=putting?new THREE.Vector3(H.B.x,H.B.y+lerp(.95,.85,close),H.B.z)                       // putting: look at the chains
+    :new THREE.Vector3(G.lie.x,gy+1.4+G.loft*5,G.lie.z).addScaledVector(A,18);
   const k=snap?1:1-Math.exp(-dt*6); camera.position.lerp(pos,k); camLook.lerp(look,k); camera.lookAt(camLook);
   // aim line on the ground
   const a=H.aimLine.geometry.attributes.position;
@@ -1386,9 +1478,48 @@ function updateFade(from,to,now,tunnel){ // tunnel: also clear the line of sight
   const cnt={}; Object.keys(H.fmeshes).forEach(k=>cnt[k]=0);
   pick.forEach(t=>t.parts.forEach(pt=>{ const fm=H.fmeshes[pt.k]; if(cnt[pt.k]>=fm.instanceMatrix.count) return;
     H.meshes[pt.k].setMatrixAt(pt.idx,ZERO); fm.setMatrixAt(cnt[pt.k],pt.m); fm.setColorAt(cnt[pt.k],pt.c); cnt[pt.k]++; }));
-  Object.keys(H.fmeshes).forEach(k=>{ const fm=H.fmeshes[k], m=H.meshes[k]; fm.count=cnt[k]; if(fm.userData.wire) fm.userData.wire.count=cnt[k];
+  Object.keys(H.fmeshes).forEach(k=>{ const fm=H.fmeshes[k], m=H.meshes[k]; fm.count=cnt[k];
     fm.instanceMatrix.needsUpdate=true; if(fm.instanceColor) fm.instanceColor.needsUpdate=true; m.instanceMatrix.needsUpdate=true; });
   H.faded=pick;
+}
+
+/* outline of see-through trees: only the outer silhouette (cone sides, trunk edges, clump rims), redrawn toward the camera */
+const OUT_MAX=24000, outGeo=new THREE.BufferGeometry(); outGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(OUT_MAX*6),3).setUsage(THREE.DynamicDrawUsage));
+const outline=new THREE.LineSegments(outGeo,new THREE.LineBasicMaterial({color:0xf2fdff,transparent:true,opacity:.8,depthWrite:false,fog:true}));
+outline.frustumCulled=false; outline.renderOrder=4; scene.add(outline);
+const _oc=new THREE.Vector3(),_oy=new THREE.Vector3(),_ox=new THREE.Vector3(),_od=new THREE.Vector3(),_op=new THREE.Vector3(),_ov=new THREE.Vector3();
+function drawOutlines(cam){
+  const a=outGeo.attributes.position.array; let n=0;
+  const seg=(x1,y1,z1,x2,y2,z2)=>{ if(n>=OUT_MAX) return; const o=n*6; a[o]=x1;a[o+1]=y1;a[o+2]=z1;a[o+3]=x2;a[o+4]=y2;a[o+5]=z2; n++; };
+  const ring=(cx,cy,cz,r,ux,uy,uz,vx,vy,vz,N)=>{ let px=cx+ux*r,py=cy+uy*r,pz=cz+uz*r; for(let i=1;i<=N;i++){ const t=i/N*6.2832,c=Math.cos(t),s2=Math.sin(t);
+      const x=cx+(ux*c+vx*s2)*r,y=cy+(uy*c+vy*s2)*r,z=cz+(uz*c+vz*s2)*r; seg(px,py,pz,x,y,z); px=x;py=y;pz=z; } };
+  if(H&&H.faded.length) for(const t of H.faded) for(const pt of t.parts){
+    const e=pt.m.elements; _oc.set(e[12],e[13],e[14]); _ox.set(e[0],e[1],e[2]); _oy.set(e[4],e[5],e[6]); const rad=_ox.length(), len=_oy.length(); _oy.normalize();
+    if(pt.k==="branch"){ seg(_oc.x,_oc.y,_oc.z,_oc.x+_oy.x*len,_oc.y+_oy.y*len,_oc.z+_oy.z*len); continue; }
+    _od.subVectors(cam,_oc); if(pt.k==="leaf"){ _od.normalize(); _op.set(0,1,0).cross(_od).normalize(); _ov.crossVectors(_od,_op); ring(_oc.x,_oc.y,_oc.z,rad,_op.x,_op.y,_op.z,_ov.x,_ov.y,_ov.z,16); continue; }
+    _od.addScaledVector(_oy,-_od.dot(_oy)).normalize(); _op.crossVectors(_oy,_od).normalize();          // side direction as seen from the camera
+    const rTop=pt.k==="bark"?rad*.55:0, tx=_oc.x+_oy.x*len, ty=_oc.y+_oy.y*len, tz=_oc.z+_oy.z*len;
+    seg(_oc.x+_op.x*rad,_oc.y+_op.y*rad,_oc.z+_op.z*rad,tx+_op.x*rTop,ty+_op.y*rTop,tz+_op.z*rTop);
+    seg(_oc.x-_op.x*rad,_oc.y-_op.y*rad,_oc.z-_op.z*rad,tx-_op.x*rTop,ty-_op.y*rTop,tz-_op.z*rTop);
+    ring(_oc.x,_oc.y,_oc.z,rad,_op.x,_op.y,_op.z,_od.x,_od.y,_od.z,pt.k==="bark"?8:14);
+  }
+  outGeo.setDrawRange(0,n*2); outGeo.attributes.position.needsUpdate=true; outline.visible=n>0;
+}
+
+/* caution sign when the aim line runs into a tree */
+let cautionAt=0;
+function updateCaution(now){
+  const el=$("caution"), on=G.state==="aim"||G.state==="meter";
+  if(!on||!H){ el.classList.remove("on"); return; } if(now-cautionAt<150) return; cautionAt=now;
+  const th=G.aim*Math.PI/180, ax=Math.sin(th), az=-Math.cos(th), maxD=Math.min(75,Math.hypot(H.B.x-G.lie.x,H.B.z-G.lie.z));
+  let best=null;
+  for(let d=0;d<=maxD;d+=4) for(const t of H.near(G.lie.x+ax*d,G.lie.z+az*d)){
+    const q=(t.x-G.lie.x)*ax+(t.z-G.lie.z)*az; if(q<1.5||q>maxD) continue;
+    const off=Math.abs((t.x-G.lie.x)*az-(t.z-G.lie.z)*ax);
+    if(off<t.tr+.35&&(!best||q<best)) best=q; }
+  const hit=best!=null?best:(G.guideHit?G.guideHitD:null);
+  el.classList.toggle("on",hit!=null);
+  if(hit!=null) $("caution-t").textContent=best!=null?`Tree in your line · ${Math.round(hit/FT)} ft`:`Your line clips a tree · ${Math.round(hit/FT)} ft`;
 }
 
 /* ===================== main loop ===================== */
@@ -1408,7 +1539,7 @@ function frame(now){
   { const h=G.holes[G.hi], mph=G.wx.mph+(G.wx.gust-G.wx.mph)*(.5+.5*Math.sin(now/1700)), w=windLocal(h,mph*.447);
     WX.uTime.value=now/1000; WX.uCam.value.copy(camera.position); WX.uWind.value.set(w.x,w.z);
     const l=Math.hypot(w.x,w.z)||1; WX.uWindDir.value.set(w.x/l,w.z/l); WX.uSway.value=clamp(mph/15,0,1.8); }
-  syncStyles();
+  syncStyles(); updateCaution(now);
   if(G.state!=="aim"&&G.state!=="meter"){ guideLine.visible=guideRing.visible=guideDots.visible=false; }
   if(G.state==="flyover"&&fly){
     fly.t+=dt; const u=clamp(fly.t/fly.T,0,1), e=u*u*(3-2*u), B=H.B;
@@ -1434,7 +1565,7 @@ function frame(now){
     if(p.m) ud.yaw=yaw;
     ob.position.copy(pos); ob.rotation.set(ud.pitch,yaw,ud.bank,"YXZ");
     const moved=ud.lp?Math.hypot(pos.x-ud.lp.x,pos.z-ud.lp.z):0; ud.lp=pos.clone();
-    if(p.m==="roll") ud.spin.rotation.y-=moved/.2*Math.sign(p.bank||1);
+    if(p.m==="roll") ud.spin.rotation.y-=moved/DISC_R*Math.sign(p.bank||1);
     else if(p.m){ ud.sv=(ud.sv??12)*Math.exp(-dt*3.5); ud.spin.rotation.y-=fdir*dt*ud.sv; }
     else { ud.sv=12; ud.spin.rotation.y-=fdir*dt*12; }
     sun.position.copy(pos).add(new THREE.Vector3(8,20,6)); sun.target.position.copy(pos);
@@ -1449,13 +1580,19 @@ function frame(now){
     if(fl.ai){ aiTag.position.set(pos.x,pos.y+1.2,pos.z); aiTag.visible=true; }
     if(!fl.snd&&fl.sim.result.ti!=null&&fl.t>=fl.sim.result.ti){ fl.snd=true; impactSound(fl.sim.result); }
     if(fl.t>=T){ fl.t=T; if(fl.ai) aiLanded(); else finishFlight(); }
+  } else if(G.state==="aiprep"&&prep){
+    prep.t+=dt; const gy=H.groundY(AI.lie.x,AI.lie.z), a=prep.aim*Math.PI/180, A=new THREE.Vector3(Math.sin(a),0,-Math.cos(a)), Rt=new THREE.Vector3(Math.cos(a),0,Math.sin(a));
+    const k=1-Math.exp(-dt*3.5); camera.position.lerp(new THREE.Vector3(AI.lie.x,gy+2.1,AI.lie.z).addScaledVector(A,-3.4).addScaledVector(Rt,1.1),k);
+    camLook.lerp(new THREE.Vector3(AI.lie.x,gy+1.3,AI.lie.z).addScaledVector(A,9),k); camera.lookAt(camLook);
+    AI.obj.userData.spin.rotation.y-=dt*.8; updateFade(camera.position,AI.obj.position,now);
+    if(prep.t>=prep.dur) endPrep();
   } else if(G.state==="aiputt"&&fl&&fl.putt){
     const P=fl.putt, late=fl.t>P.T*.5, done=puttStep(AI.obj,P,P.ok&&fl.t>P.T*.7?dt*.5:dt);
     if(late){ basketCam(P.cut?dt:1,P.start); P.cut=true; if(P.ok&&!P.shown&&fl.t>P.T*.7){ P.shown=true; showSink(P.ft,null,AI.name,P.disc); } } else aiCam(dt);
     updateFade(camera.position,AI.obj.position,now);
     if(done){ if(!P.ok) sfx.clank(.5,true); aiPuttDone(); }
   } else if(G.state==="puttanim"&&fl&&fl.putt){
-    const P=fl.putt, late=fl.t>P.T*.5, done=puttStep(discObj,P,P.ok&&fl.t>P.T*.7?dt*.5:dt);
+    const P=fl.putt, late=P.ft<=10||fl.t>P.T*.5, done=puttStep(discObj,P,P.ok&&fl.t>P.T*.7?dt*.5:dt);
     if(late){ basketCam(P.cut?dt:1,P.start); P.cut=true; if(P.ok&&!P.shown&&fl.t>P.T*.7){ P.shown=true; showSink(P.ft,P.power,null,P.disc); } }
     else { const th=G.aim*Math.PI/180, gy=H.groundY(G.lie.x,G.lie.z), A=new THREE.Vector3(Math.sin(th),0,-Math.cos(th));   // follow-through: stay behind the putter
       camera.position.lerp(new THREE.Vector3(G.lie.x,gy+1.8,G.lie.z).addScaledVector(A,-2.2),1-Math.exp(-dt*4)); camLook.lerp(discObj.position,1-Math.exp(-dt*6)); camera.lookAt(camLook); }
@@ -1471,6 +1608,7 @@ function frame(now){
     { const th=G.aim*Math.PI/180, gy=H.groundY(G.lie.x,G.lie.z); updateFade(camera.position,{x:G.lie.x+Math.sin(th)*6,y:gy+1.4,z:G.lie.z-Math.cos(th)*6},now,true); }
     const gy=H.groundY(G.lie.x,G.lie.z); sun.position.set(G.lie.x+8,gy+20,G.lie.z+6); sun.target.position.set(G.lie.x,gy,G.lie.z);
   }
+  drawOutlines(camera.position);
   renderer.render(scene,camera);
 }
 
