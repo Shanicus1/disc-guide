@@ -30,6 +30,8 @@
   #mini{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 64px);width:96px;height:150px;border-radius:12px;border:1px solid var(--line);background:rgba(14,21,17,.6)}
   #aibtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 146px);padding:6px 10px;font-size:.8rem;border-color:rgba(200,160,255,.5)}
   #sndbtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 184px);padding:6px 10px;font-size:.8rem}
+  #shotbtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 222px);padding:6px 10px;font-size:.8rem}
+  #shotbtn.on{background:rgba(242,194,48,.35)}
   #aibtn.on{background:rgba(120,70,190,.55)}
   #cardbtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 108px);padding:6px 10px;font-size:.8rem}
   /* center message */
@@ -112,6 +114,7 @@
   <button id="cardbtn" class="glass">Scorecard <span id="h-score">E</span></button>
   <button id="aibtn" class="glass">Play vs AI</button>
   <button id="sndbtn" class="glass">Sound on</button>
+  <button id="shotbtn" class="glass">Shot: Air</button>
   <div id="msg"><div class="big" id="msg-big"></div><div class="small" id="msg-small"></div></div>
 
   <div id="ctl" class="glass">
@@ -198,7 +201,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){ret
 
 /* ===================== game state ===================== */
 const G={player:"Shane",arm:300,course:COURSES[0],weatherMode:"live",dir:1,rel:0,relDeg:0,aim:0,loft:0,disc:0,guide:true,sugPower:1,
-  holes:[],hi:0,strokes:[],done:[],lie:null,state:"start",wx:null,trails:[]};
+  holes:[],hi:0,strokes:[],done:[],lie:null,state:"start",wx:null,trails:[],style:"air",easeUntil:0};
 
 /* ===================== three.js setup ===================== */
 const view=$("view");
@@ -239,10 +242,11 @@ function discMesh(d){
   return g;
 }
 let discObj=null;
-function setDiscObj(){ if(discObj) scene.remove(discObj); discObj=discMesh(bag()[G.disc]); scene.add(discObj); }
+function setDiscObj(){ const old=discObj; if(old) scene.remove(old); discObj=discMesh(bag()[G.disc]); scene.add(discObj);
+  if(old&&performance.now()<G.easeUntil){ discObj.position.copy(old.position); discObj.quaternion.copy(old.quaternion); } }
 
 /* basket */
-/* basket, built to real proportions (m): top band ~1.33–1.40, two rings of chains hanging to a collar at ~0.86,
+/* basket, built to real proportions (m): top band ~1.33–1.40, two rings of chains hanging to a collar at ~0.64 (just below the tray lip),
    wire tray 0.48–0.70 with a rim, pole into the ground, small cap on top */
 function makeBasket(){
   const g=new THREE.Group();
@@ -259,13 +263,13 @@ function makeBasket(){
   const chains=new THREE.Group(); chains.position.y=0; g.add(chains);
   const linkG=new THREE.TorusGeometry(.011,.0028,4,8), L=[];
   const runs=[[.29,.065,.06],[.165,.05,.025]];
-  runs.forEach(([r0,r1,bow],ri)=>{ for(let c=0;c<12;c++){ const a=(c+ri*.5)/12*Math.PI*2, n=22;
-    for(let k=0;k<n;k++){ const u=k/(n-1), y=1.33-(1.33-.86)*u, rad=lerp(r0,r1,u*u)+Math.sin(Math.PI*u)*bow;
+  runs.forEach(([r0,r1,bow],ri)=>{ for(let c=0;c<12;c++){ const a=(c+ri*.5)/12*Math.PI*2, n=30;
+    for(let k=0;k<n;k++){ const u=k/(n-1), y=1.33-(1.33-.64)*u, rad=lerp(r0,r1,u*u)+Math.sin(Math.PI*u)*bow;
       L.push({x:Math.cos(a)*rad,y,z:Math.sin(a)*rad,rot:k%2?a:a+Math.PI/2}); } } });
   const links=new THREE.InstancedMesh(linkG,chainM,L.length), M=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler();
   L.forEach((l,i)=>{ q.setFromEuler(e.set(0,l.rot,0)); M.compose(new THREE.Vector3(l.x,l.y,l.z),q,new THREE.Vector3(1,1.4,1)); links.setMatrixAt(i,M); });
   chains.add(links);
-  const collar=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.03,16),steel); collar.position.y=.86; g.add(collar);
+  const collar=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.03,16),steel); collar.position.y=.64; g.add(collar);
   // wire tray: bottom grate, vertical bars, two rings, yellow rim
   const trayBot=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.012,32),new THREE.MeshStandardMaterial({color:0x9da2a8,metalness:.6,roughness:.45,transparent:true,opacity:.85})); trayBot.position.y=.48; g.add(trayBot);
   const barG=new THREE.CylinderGeometry(.005,.005,.22,4), bars=new THREE.InstancedMesh(barG,steel,28);
@@ -588,13 +592,20 @@ function treeParts(t,r){
     t.trunkTop=h*.9; t.cones=[];
     const n=t.kind==="fir"?4+Math.floor(r()*3):3+Math.floor(r()*2);
     for(let i=0;i<n;i++){
-      const f=i/n, y0=t.kind==="fir"?h*(.15+f*.72):h*(.08+f*.7), hh=t.kind==="fir"?h*(.34-f*.12):h*(.42-f*.14);
+      const f=i/n; let y0=t.kind==="fir"?h*(.15+f*.72):h*(.08+f*.7), hh=t.kind==="fir"?h*(.34-f*.12):h*(.42-f*.14);
+      if(i===0){ y0=h*(t.kind==="fir"?.035:.03); hh=h*(t.kind==="fir"?.38:.44); }   // bottom skirt sweeps down toward the ground
       const rad=t.r*(t.kind==="fir"?1-f*.78:1.1-f*.7)*(.9+r()*.2);
       q.setFromEuler(_E.set((r()-.5)*.08,r()*6.28,(r()-.5)*.08));
       if(t.kind==="fir") col.setHSL(.3+t.hue*.05,.42+t.hue*.15,.14+f*.05+t.hue*.06);
       else col.setHSL(.22+t.hue*.04,.45,.2+f*.04+t.hue*.05);
       P.push(part("tier",x,y+y0,z,rad,hh,rad,q,col.clone())); t.cones.push({y0,h:hh,r:rad});
     }
+    // lowest limbs droop from the trunk down toward the ground
+    const nl=6+Math.floor(r()*4);
+    for(let j=0;j<nl;j++){ const a=j/nl*6.28+r()*.5, tilt=2.0+r()*.35, by=h*(.17+r()*.08), drop=-Math.cos(tilt);
+      const len=Math.min(t.r*(.9+r()*.3),(by-.25)/drop), dir=new THREE.Vector3(Math.sin(tilt)*Math.cos(a),Math.cos(tilt),Math.sin(tilt)*Math.sin(a));
+      q.setFromUnitVectors(_Y,dir); col.setHSL(.29+t.hue*.04,.38,.12+t.hue*.05);
+      P.push(part("branch",x,y+by,z,.1,len,.1,q,col.clone())); }
   } else if(t.kind==="maple"){
     const fork=h*(.38+r()*.1); P.push(part("bark",x,y-.3,z,t.tr,fork+.5,t.tr,null,col.clone()));
     t.trunkTop=fork; t.blobs=[];
@@ -612,8 +623,8 @@ function treeParts(t,r){
   } else { // snag: dead tree, bare branches
     P.push(part("bark",x,y-.3,z,t.tr,h,t.tr,null,col.clone())); t.trunkTop=h*.95;
     const nb=4+Math.floor(r()*4);
-    for(let i=0;i<nb;i++){ const a=r()*6.28, tilt=.9+r()*.6, len=1+r()*2.5, dir=new THREE.Vector3(Math.sin(tilt)*Math.cos(a),Math.cos(tilt),Math.sin(tilt)*Math.sin(a));
-      q.setFromUnitVectors(_Y,dir); P.push(part("branch",x,y+h*(.35+r()*.55),z,.07,len,.07,q,col.clone())); }
+    for(let i=0;i<nb;i++){ const fy=.35+r()*.55, a=r()*6.28, tilt=fy<.55?1.75+r()*.45:.9+r()*.6, len=1+r()*2.5, dir=new THREE.Vector3(Math.sin(tilt)*Math.cos(a),Math.cos(tilt),Math.sin(tilt)*Math.sin(a));
+      q.setFromUnitVectors(_Y,dir); P.push(part("branch",x,y+h*fy,z,.07,len,.07,q,col.clone())); }
   }
   return P;
 }
@@ -651,7 +662,7 @@ function basketEvent(h,ax,ay,az,bx,by,bz,r,det){
   const DR=.105;
   for(let s2=1;s2<=6;s2++){ const f=s2/6, x=lerp(ax,bx,f), y=lerp(ay,by,f), z=lerp(az,bz,f), rr=Math.hypot(x-h.B.x,z-h.B.z), yr=y-h.B.y;
     if(yr>1.3&&yr<1.42&&rr>.22&&rr<.31+DR) return {type:"band",x,y,z,rr};                       // top band
-    if(yr>=.84&&yr<=1.32&&rr<.3){                                                            // chains: deep = caught, edge = maybe spit
+    if(yr>=.62&&yr<=1.32&&rr<.3){                                                            // chains: deep = caught, edge = maybe spit
       const caught=rr<.22?(det?true:r()<.96):(det?rr<.26:r()<.58); return {type:caught?"chains":"spit",x,y,z,rr}; }
     if(yr>.47&&yr<.72&&rr<.29&&by<ay) return {type:"tray",x,y,z,rr};                          // dropped into the tray
     if(yr>.44&&yr<.74&&rr>=.27&&rr<.31+DR) return {type:"rim",x,y,z,rr};                     // off the cage
@@ -687,16 +698,22 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
   const e=effective(d,(opt.arm||G.arm)*Math.min(power,1.08),head,0,rel,G.wx.rain);   // head/tail changes stability at launch
   // launch angle: higher = taller, a bit shorter, stalls into more fade; lower = flatter and skips further
   const lf=opt.loft??G.loft; e.dist*=1-.07*Math.abs(lf); e.f+=.5*Math.max(0,lf);
-  const Dm=e.dist*FT, Hh=Math.max(.5,(1.6+d[2]*.55+Math.min(d[1],e.P)*.2)*e.H*clamp(power,.12,1.1)*(1+(lf>0?.75:.45)*lf)), T=2.2+Dm/26;
+  const style=opt.style||G.style||"air";
+  let Dm=e.dist*FT, Hh=Math.max(.5,(1.6+d[2]*.55+Math.min(d[1],e.P)*.2)*e.H*clamp(power,.12,1.1)*(1+(lf>0?.75:.45)*lf));
+  if(style==="roller"){ Dm*=.32; Hh=.35+Math.min(Hh,2)*.25; }            // roller: low, short air phase, then it rolls
+  if(style==="grenade"){ Dm*=.6; Hh=Hh*1.6+2.5; }                          // grenade: tall overhead, flips and dives
+  const T=2.2+Dm/26;
   const g0=h.groundY(lie.x,lie.z), N=260, DR=.11;   // DR: disc radius (m)
   // the unobstructed flight, relative to the lie
-  const model=u=>{ const p=1-Math.pow(1-u,1.5), fwd=p*Dm, lat=lateralFt(e,p,dir)*FT;
-    return {x:A2.x*fwd+R2.x*lat, y:1.4*(1-p)+Hh*Math.sin(Math.PI*p)*(1+.3*p)/1.12, z:A2.z*fwd+R2.z*lat}; };
+  const model=u=>{ const p=1-Math.pow(1-u,1.5), fwd=p*Dm;
+    const lat=style==="grenade"?dir*Dm*.2*Math.pow(p,1.8):lateralFt(e,p,dir)*FT*(style==="roller"?.35:1);
+    const y=style==="grenade"?1.9*(1-p)+Hh*Math.sin(Math.PI*Math.pow(p,.75)):1.4*(1-p)+Hh*Math.sin(Math.PI*p)*(1+.3*p)/1.12;
+    return {x:A2.x*fwd+R2.x*lat, y, z:A2.z*fwd+R2.z*lat}; };
   // wind acts on every step: crosswind drifts the disc sideways, more as it slows; gusts come and go during the flight
   const gPh=r()*6.28, gAmp=opt.det?0:1;
   const windAt=t=>{ const m=G.wx.mph+(G.wx.gust-G.wx.mph)*(opt.det?.3:(.5+.5*Math.sin(t*1.3+gPh))*gAmp); const v=windLocal(h.h,m*.447); return v; };
   // step along the model's motion, so branches can bend and slow what's left of the flight
-  let px=lie.x, py=g0+1.4, pz=lie.z, phi=0, k=1, mPrev=model(0), dm=null, result=null, brushed=0;
+  let px=lie.x, py=g0+(style==="grenade"?1.9:1.4), pz=lie.z, phi=0, k=1, mPrev=model(0), dm=null, result=null, brushed=0;
   const pts=[{x:px,y:py,z:pz,t:0}], dt=T/N;
   for(let i=1;i<=N*1.8&&!result;i++){
     const u=i/N;
@@ -750,12 +767,38 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
   }
   if(!result){ const a=pts[pts.length-1]; result={type:"land",x:a.x,z:a.z,vx:0,vz:0}; }
   result.brushed=brushed; result.bent=Math.abs(phi);
-  // skid after landing (stops at trunks)
+  // after landing: slide to a stop, or roll away on edge (rollers always; anhyzer landings sometimes)
+  result.pose=style==="grenade"?Math.PI:0;
   if(result.type==="land"){
-    const vl=Math.hypot(result.vx,result.vz)||1, skid=(.8+Math.min(d[1],e.P)*.22)*(1-.35*G.wx.rain)*(.6+r()*.8)*k*(1+1.2*Math.max(0,-lf));
-    let sx=result.x, sz=result.z;
-    for(let s2=0;s2<12;s2++){ const nx=sx+result.vx/vl*skid/12, nz=sz+result.vz/vl*skid/12;
-      if(h.near(nx,nz).some(t=>Math.hypot(nx-t.x,nz-t.z)<t.tr+DR)) break; sx=nx; sz=nz; }
+    const vl=Math.hypot(result.vx,result.vz)||1, v0=clamp(vl/dt,3,30), last=pts[pts.length-1], t0=last.t;
+    const blocked=(x,z)=>h.near(x,z).some(t=>Math.hypot(x-t.x,z-t.z)<t.tr+DR)||Math.hypot(x-h.B.x,z-h.B.z)<.03+DR;
+    let head=Math.atan2(result.vx,result.vz), sx=result.x, sz=result.z;
+    const curlRaw=-(d[2]+d[3]*.6)+(rel<0?-rel*1.5:0), rollChance=opt.det?0:clamp((-e.t-.25*e.f-(rel<0?rel*.9:0)-.7)*.2,0,.28);
+    const rolls=style==="roller"||(style==="air"&&r()<rollChance);
+    if(rolls){
+      const curl=clamp(curlRaw,-4,4), lean=(curl*dir>=0?1:-1)*1.32;
+      let L=style==="roller"?e.dist*FT*.8*clamp(1-.06*(d[2]+d[3]),.5,1.35):2+r()*7;
+      L*=(1-.3*G.wx.rain)*(.85+r()*.3); const v=v0*.75, Tr=clamp(2*L/v,1,7.5), n=Math.max(12,Math.round(L/.4));
+      let prevS=0;
+      for(let i2=1;i2<=n;i2++){ const f=i2/n, sNow=L*(1-(1-f)*(1-f)), ds=sNow-prevS; prevS=sNow;
+        // curls as it slows; leans and drifts downhill on slopes
+        const gx=h.groundY(sx+.5,sz)-h.groundY(sx-.5,sz), gz=h.groundY(sx,sz+.5)-h.groundY(sx,sz-.5);
+        head-=dir*curl*.06*(.2+f*1.6)/n*6 + (gx*Math.cos(head)-gz*Math.sin(head))*.25;   // +head turns left
+        const nx=sx+Math.sin(head)*ds, nz=sz+Math.cos(head)*ds;
+        if(blocked(nx,nz)) break;
+        sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+.2*Math.sin(Math.abs(lean))+.03,t:t0+Tr*f,m:"roll",bank:lean});
+        if(h.pond&&Math.hypot(sx-h.pond.x,sz-h.pond.z)<h.pond.r) break;
+      }
+      const flip=!opt.det&&r()<.45, end=flip?Math.sign(lean)*Math.PI:0, tl=pts[pts.length-1].t;
+      for(let i2=1;i2<=6;i2++){ const f=i2/6, b=lerp(lean,end,f*f); sx+=Math.sin(head)*.03; sz+=Math.cos(head)*.03;
+        pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+.2*Math.abs(Math.sin(b))+.03,t:tl+f*.45,m:"fall",bank:b}); }
+      result.pose=end; result.rolled=true;
+    } else {
+      const S=(style==="grenade"?.15:(.8+Math.min(d[1],e.P)*.22)*(1-.35*G.wx.rain)*(.6+r()*.8)*k*(1+1.2*Math.max(0,-lf))), Ts=clamp(2*S/v0,.25,1.6);
+      const bank=result.pose;
+      for(let i2=1;i2<=14;i2++){ const f=i2/14, sNow=S*(1-(1-f)*(1-f)), nx=result.x+Math.sin(head)*sNow, nz=result.z+Math.cos(head)*sNow;
+        if(blocked(nx,nz)) break; sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+.03,t:t0+Ts*f,m:"skid",bank}); }
+    }
     result.sx=sx; result.sz=sz;
   } else if(result.sx==null){ result.sx=result.x; result.sz=result.z; }
   if(h.pond&&result.type!=="chains"&&Math.hypot(result.sx-h.pond.x,result.sz-h.pond.z)<h.pond.r){ result.water=true; }
@@ -859,8 +902,13 @@ function renderDiscs(){
   const on=box.children[G.disc]; if(on) on.scrollIntoView({block:"nearest",inline:"center"});
 }
 function busy(){ return !["aim","putt"].includes(G.state); }
-function placeDiscAtLie(){ if(!discObj||!H) return; const y=H.groundY(G.lie.x,G.lie.z); discObj.position.set(G.lie.x,y+1.4,G.lie.z); orientDisc(); }
-function orientDisc(){ if(discObj) discObj.rotation.set(.12+G.loft*.18,-G.aim*Math.PI/180,G.relDeg*G.dir*Math.PI/180,"YXZ"); }
+const _hold={p:new THREE.Vector3(),q:new THREE.Quaternion(),e:new THREE.Euler()};
+function placeDiscAtLie(){ if(!discObj||!H) return; const y=H.groundY(G.lie.x,G.lie.z); _hold.p.set(G.lie.x,y+1.4,G.lie.z);
+  if(performance.now()>=G.easeUntil) discObj.position.copy(_hold.p); orientDisc(); }
+function orientDisc(dt){ if(!discObj) return;
+  _hold.q.setFromEuler(_hold.e.set(.12+G.loft*.18,-G.aim*Math.PI/180,G.relDeg*G.dir*Math.PI/180,"YXZ"));
+  if(performance.now()<G.easeUntil){ if(dt){ const k=1-Math.exp(-dt*5); discObj.quaternion.slerp(_hold.q,k); discObj.position.lerp(_hold.p,k); } return; }
+  discObj.quaternion.copy(_hold.q); }
 function segBind(id,cb){ document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{ document.querySelectorAll(`#${id} button`).forEach(x=>x.classList.toggle("on",x===b)); cb(+b.dataset.v); }); }
 segBind("seg-dir",v=>{G.dir=v; setRel(G.relDeg,true); if(G.state==="aim"){ suggestStart(); markGuide(); } });
 /* release angle: + = hyzer, - = anhyzer (degrees). Model strength: 25° ≈ one full "hyzer" step */
@@ -1000,8 +1048,8 @@ const AI={on:false,name:"Sasquatch",arm:340,lie:{x:0,z:0},sh:0,strokes:[],done:[
 AI.bag=(()=>{ const seen=new Set(), out=[]; ["Shane","Tyler"].forEach(n=>BAGS[n].discs.forEach(d=>{ if(!seen.has(d[0])){ seen.add(d[0]); out.push(d); } })); return out; })();
 const aiTag=sprite("Sasquatch (AI)",.55,"#d7b8ff"); aiTag.visible=false; scene.add(aiTag);
 function aiShowDisc(d){ if(AI.obj) scene.remove(AI.obj); AI.obj=discMesh(d); scene.add(AI.obj); AI.obj.visible=AI.on; }
-function aiPlace(){ if(!AI.obj||!H) return; const gy=H.groundY(AI.lie.x,AI.lie.z);
-  AI.obj.position.set(AI.lie.x,gy+.06,AI.lie.z); AI.obj.rotation.set(0,0,0); AI.obj.visible=AI.on&&!AI.holed;
+function aiPlace(keep){ if(!AI.obj||!H) return; const gy=H.groundY(AI.lie.x,AI.lie.z);
+  if(!keep){ AI.obj.position.set(AI.lie.x,gy+.06,AI.lie.z); AI.obj.rotation.set(0,0,0); } AI.obj.visible=AI.on&&!AI.holed;
   aiTag.position.set(AI.lie.x,gy+2.4,AI.lie.z); aiTag.visible=AI.on&&!AI.holed; }
 function aiResetHole(){ AI.lie={x:1.1,z:.4}; AI.sh=0; AI.holed=false; AI.trails=[]; if(AI.on){ aiShowDisc(AI.bag[0]); aiPlace(); } }
 const aiDistFt=()=>Math.hypot(H.B.x-AI.lie.x,H.B.z-AI.lie.z)/FT;
@@ -1009,7 +1057,7 @@ function aiToPar(){ let s=0; for(let i=0;i<G.holes.length;i++) if(AI.done[i]) s+
 // try a shortlist of discs with each throw style, release and launch; keep the shot that ends closest without trouble
 function aiPlan(){
   const lie=AI.lie, B=H.B, want=Math.hypot(B.x-lie.x,B.z-lie.z), aim0=Math.atan2(B.x-lie.x,-(B.z-lie.z))*180/Math.PI;
-  const base={det:true,noTrees:true,lie,arm:AI.arm}, L=s=>Math.hypot(s.result.sx-lie.x,s.result.sz-lie.z);
+  const base={det:true,noTrees:true,lie,arm:AI.arm,style:"air"}, L=s=>Math.hypot(s.result.sx-lie.x,s.result.sz-lie.z);
   const short=AI.bag.map((d,i)=>{ const l=L(simulate(d,1,aim0,0,1,{...base,loft:0})); return {i,err:l<want?(want-l)*1.4:(l-want)*.5}; }).sort((a,b)=>a.err-b.err).slice(0,5);
   let best=null;
   for(const c of short){ const d=AI.bag[c.i];
@@ -1017,7 +1065,7 @@ function aiPlan(){
       const rel=relDeg/25, o={...base,loft}; let aim=aim0, p=1;
       for(let it=0;it<2;it++){ let lo=.3,hi=1; for(let k=0;k<8;k++){ const m=(lo+hi)/2; if(L(simulate(d,m,aim,rel,dir,o))<want) lo=m; else hi=m; } p=hi;
         const s=simulate(d,p,aim,rel,dir,o); aim+=aim0-Math.atan2(s.result.sx-lie.x,-(s.result.sz-lie.z))*180/Math.PI; }
-      const r=simulate(d,p,aim,rel,dir,{det:true,lie,arm:AI.arm,loft}).result;
+      const r=simulate(d,p,aim,rel,dir,{det:true,lie,arm:AI.arm,loft,style:"air"}).result;
       let score=Math.hypot(r.sx-B.x,r.sz-B.z)+(dir<0?1.5:0)+(r.type==="trunk"||r.type==="branches"?10:0)+(r.water?40:0);
       if(r.type==="chains") score=-5;
       if(!best||score<best.score) best={d,dir,rel,relDeg,loft,aim,p,score};
@@ -1031,12 +1079,12 @@ function aiTurn(cb){
     const dm=dft*FT, made=dft<=5||Math.random()<clamp(.98-dm*.032-G.wx.mph*.004-G.wx.rain*.04,.3,.99);
     aiShowDisc(AI.bag.reduce((a,b)=>b[1]<a[1]?b:a));
     const B=H.B, start={x:AI.lie.x,z:AI.lie.z,y:H.groundY(AI.lie.x,AI.lie.z)+1.1}; let end;
-    if(made) end={x:B.x,z:B.z,y:B.y+1.05}; else { const a=Math.random()*6.28, m=.6+Math.random()*(1+dm*.1); end={x:B.x+Math.cos(a)*m,z:B.z+Math.sin(a)*m}; end.y=H.groundY(end.x,end.z)+.03; }
+    if(made){ const a=Math.atan2(start.z-B.z,start.x-B.x); end={x:B.x+Math.cos(a)*.12,z:B.z+Math.sin(a)*.12,y:B.y+.95}; } else { const a=Math.random()*6.28, m=.6+Math.random()*(1+dm*.1); end={x:B.x+Math.cos(a)*m,z:B.z+Math.sin(a)*m}; end.y=H.groundY(end.x,end.z)+.03; }
     G.state="aiputt"; fl={ai:true,obj:AI.obj,putt:{start,end,ok:made,T:.55+dm*.06},t:0,cb}; say(AI.name,`putting from ${Math.round(dft)} ft`,1100); return;
   }
   const plan=aiPlan(); aiShowDisc(plan.d);
-  const sim=simulate(plan.d,plan.p,plan.aim,plan.rel,plan.dir,{lie:AI.lie,arm:AI.arm,loft:plan.loft});
-  G.state="aiflight"; fl={ai:true,obj:AI.obj,sim,d:plan.d,t:0,dir:plan.dir,cb}; sfx.whoosh(plan.p*.8);
+  const sim=simulate(plan.d,plan.p,plan.aim,plan.rel,plan.dir,{lie:AI.lie,arm:AI.arm,loft:plan.loft,style:"air"});
+  G.state="aiflight"; Object.assign(AI.obj.userData,{bank:plan.relDeg*plan.dir*Math.PI/180,pitch:.12,lp:null,sv:12,yaw:null}); fl={ai:true,obj:AI.obj,sim,d:plan.d,t:0,dir:plan.dir,cb,style:"air"}; sfx.whoosh(plan.p*.8);
   say(AI.name,`${plan.d[0]} · ${plan.relDeg>0?"hyzer":plan.relDeg<0?"anhyzer":"flat"} ${plan.dir>0?"backhand":"forehand"} · ${Math.round(plan.p*100)}%`,1500);
 }
 function aiLanded(){
@@ -1045,11 +1093,11 @@ function aiLanded(){
   let lie={x:r.sx,z:r.sz}, note="";
   if(r.water){ AI.sh++; AI.strokes[G.hi]=AI.sh; const p=H.pond, a=Math.atan2(AI.lie.z-p.z,AI.lie.x-p.x); lie={x:p.x+Math.cos(a)*(p.r+2),z:p.z+Math.sin(a)*(p.r+2)}; note=" · splash, +1"; }
   if(r.type==="trunk") note=" · hit a tree";
-  AI.lie=lie; aiPlace(); say(AI.name,`${Math.round(aiDistFt())} ft to go${note}`,1200); drawMini(); setTimeout(cb,1200);
+  AI.lie=lie; aiPlace(!r.water); say(AI.name,`${Math.round(aiDistFt())} ft to go${note}`,1200); drawMini(); setTimeout(cb,1200);
 }
 function aiPuttDone(){
   const P=fl.putt, cb=fl.cb; fl=null;
-  if(P.ok){ AI.holed=true; AI.done[G.hi]=true; AI.obj.position.set(H.B.x,H.B.y+.53,H.B.z); aiTag.visible=false; say(`${AI.name} drains it`,`${AI.sh} on the hole`,1300); updateHud(); }
+  if(P.ok){ AI.holed=true; AI.done[G.hi]=true; aiTag.visible=false; say(`${AI.name} drains it`,`${AI.sh} on the hole`,1300); updateHud(); }
   else { AI.lie={x:P.end.x,z:P.end.z}; aiPlace(); say(AI.name,"misses the putt",1100); }
   setTimeout(cb,1200);
 }
@@ -1058,7 +1106,11 @@ function aiFinishHole(cb){ // you're done: Sasquatch plays out the hole (picks u
   if(AI.sh>=10){ AI.done[G.hi]=true; AI.holed=true; aiPlace(); cb(); return; }
   aiTurn(()=>aiFinishHole(cb));
 }
-function resumePlayer(){ G.aim=aimToPin(); updateHud(); drawMini(); setupAimState(); placeDiscAtLie(); }
+function resumePlayer(){ G.easeUntil=performance.now()+900; G.aim=aimToPin(); updateHud(); drawMini(); setupAimState(); placeDiscAtLie(); }
+const SHOTS={air:["Air","Normal flight"],roller:["Roller","Low release on edge: short flight, then it rolls. Overstable discs curl back, understable ones roll further."],grenade:["Grenade","Overhead, upside down: tall and short, curves hard, then dives and lands upside down."]};
+$("shotbtn").onclick=()=>{ if(busy()) return; const k=Object.keys(SHOTS); G.style=k[(k.indexOf(G.style)+1)%k.length];
+  $("shotbtn").textContent="Shot: "+SHOTS[G.style][0]; $("shotbtn").classList.toggle("on",G.style!=="air"); say(SHOTS[G.style][0],SHOTS[G.style][1],1800);
+  if(G.state==="aim"){ suggestStart(); markGuide(); } };
 $("sndbtn").onclick=()=>{ audioInit(); setSound(!SND.on); };
 window.addEventListener("pointerdown",()=>{ if(SND.ctx) audioInit(); },{passive:true});
 $("aibtn").onclick=()=>{
@@ -1067,6 +1119,21 @@ $("aibtn").onclick=()=>{
   else { if(AI.obj) AI.obj.visible=false; aiTag.visible=false; }
   updateHud(); drawMini();
 };
+function basketCam(dt,from){ // after a putt leaves the hand: look at the basket from just off the putter's line
+  const B=H.B, dx=from.x-B.x, dz=from.z-B.z, l=Math.hypot(dx,dz)||1, ux=dx/l, uz=dz/l, back=Math.min(3.2,Math.max(2.2,l*.45));
+  const pos=new THREE.Vector3(B.x+ux*back-uz*1.2,B.y+1.55,B.z+uz*back+ux*1.2); pos.y=Math.max(pos.y,H.groundY(pos.x,pos.z)+1);
+  const k=1-Math.exp(-dt*3.2); camera.position.lerp(pos,k); camLook.lerp(new THREE.Vector3(B.x,B.y+.85,B.z),1-Math.exp(-dt*5)); camera.lookAt(camLook);
+}
+const PUTT_DROP=.45;
+function puttStep(obj,P,dt){ // returns true when the putt is finished
+  fl.t+=dt; const u=clamp(fl.t/P.T,0,1), B=H.B;
+  if(u<1||!P.ok){ obj.position.set(lerp(P.start.x,P.end.x,u),lerp(P.start.y,P.end.y,u)+Math.sin(Math.PI*u)*.5,lerp(P.start.z,P.end.z,u)); obj.userData.spin.rotation.y-=dt*8; obj.rotation.set(.1,obj.rotation.y,0,"YXZ"); return u>=1; }
+  if(!P.hit){ P.hit=true; impactSound({type:"chains"}); }
+  const v=clamp((fl.t-P.T)/PUTT_DROP,0,1);                 // caught by the chains: slides down into the tray
+  obj.position.set(lerp(P.end.x,B.x+.04,v),lerp(P.end.y,B.y+.53,v*v),lerp(P.end.z,B.z+.03,v)); obj.userData.spin.rotation.y-=dt*8*(1-v);
+  obj.rotation.set(.25*(1-v),obj.rotation.y,.15*Math.sin(v*9)*(1-v),"YXZ");
+  return v>=1;
+}
 function aiCam(dt){ // watch the AI's putt from behind its lie
   const gy=H.groundY(AI.lie.x,AI.lie.z), a=Math.atan2(H.B.x-AI.lie.x,-(H.B.z-AI.lie.z)), A=new THREE.Vector3(Math.sin(a),0,-Math.cos(a));
   const pos=new THREE.Vector3(AI.lie.x,gy+1.9,AI.lie.z).addScaledVector(A,-3); const k=1-Math.exp(-dt*5);
@@ -1118,9 +1185,10 @@ function updateGuide(power,now){
 let fl=null; // active flight
 function doThrow(power){
   $("throw").disabled=true; G.state="flight";
-  const d=bag()[G.disc]; const sim=simulate(d,power,G.aim,G.rel,G.dir);
-  fl={sim,d,t:0,trail:[]}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole; sfx.whoosh(clamp(power,.4,1.1));
-  const pct=Math.round(power*100); say(`${pct}%`,`${d[0]} · ${relText().toLowerCase()} ${G.dir>0?"backhand":"forehand"}`,900);
+  const d=bag()[G.disc]; const sim=simulate(d,power,G.aim,G.rel,G.dir,{style:G.style});
+  Object.assign(discObj.userData,{bank:G.relDeg*G.dir*Math.PI/180,pitch:.12+G.loft*.18,lp:null,sv:12,yaw:null});
+  fl={sim,d,t:0,trail:[],style:G.style}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole; sfx.whoosh(clamp(power,.4,1.1));
+  const pct=Math.round(power*100); say(`${pct}%`,G.style==="air"?`${d[0]} · ${relText().toLowerCase()} ${G.dir>0?"backhand":"forehand"}`:`${d[0]} · ${G.style} ${G.dir>0?"backhand":"forehand"}`,900);
 }
 function doPutt(made,dft){
   $("throw").disabled=true; G.state="puttanim"; G.strokesHole++; G.strokes[G.hi]=G.strokesHole;
@@ -1129,7 +1197,7 @@ function doPutt(made,dft){
   const ok=Math.random()<p;
   const B=H.B, start={x:G.lie.x,z:G.lie.z,y:H.groundY(G.lie.x,G.lie.z)+1.1};
   let end;
-  if(ok) end={x:B.x,z:B.z,y:B.y+1.0};
+  if(ok){ const a=Math.atan2(start.z-B.z,start.x-B.x); end={x:B.x+Math.cos(a)*.12,z:B.z+Math.sin(a)*.12,y:B.y+.95}; }
   else { const a=Math.random()*Math.PI*2, m=.6+Math.random()*(1.2+dm*.12); end={x:B.x+Math.cos(a)*m,z:B.z+Math.sin(a)*m,y:H.groundY(B.x+Math.cos(a)*m,B.z+Math.sin(a)*m)+.03}; }
   fl={putt:{start,end,ok,T:.55+dm*.06},t:0};
 }
@@ -1141,6 +1209,8 @@ function finishFlight(){
   if(r.type==="trunk") note=["Tree kick!","Wood!","Right off the trunk.","Fir tree says no."][Math.floor(Math.random()*4)];
   if(r.type==="branches") note="Stuck in the branches… it drops.";
   if(r.type==="land"&&r.bent>.12) note="Clipped some branches";
+  if(r.rolled) note=fl.style==="roller"?(r.pose?"Roller… and it flips over":"Roller!"):"Rolled away on edge!";
+  else if(fl.style==="grenade"&&r.type==="land") note="Grenade lands upside down";
   if(r.type==="spit") note="Spit out of the chains!";
   if(r.type==="band") note="Top band!";
   if(r.type==="rim") note="Off the cage!";
@@ -1149,7 +1219,7 @@ function finishFlight(){
     const p=H.pond, a=Math.atan2(G.lie.z-p.z,G.lie.x-p.x);   // drop zone: pond edge on the side you threw from
     lie={x:p.x+Math.cos(a)*(p.r+2),z:p.z+Math.sin(a)*(p.r+2)}; }
   const prev=G.lie, flown=Math.hypot(lie.x-prev.x,lie.z-prev.z)/FT;
-  G.lie=lie; discObj.position.set(lie.x,H.groundY(lie.x,lie.z)+.05,lie.z);
+  G.lie=lie; if(r.water){ discObj.position.set(lie.x,H.groundY(lie.x,lie.z)+.03,lie.z); discObj.rotation.set(0,discObj.rotation.y,0,"YXZ"); }
   say(note||`${Math.round(flown)} ft`, note?`${Math.round(flown)} ft · ${Math.round(distPinFt())} ft to go`:`${Math.round(distPinFt())} ft to go`,1500);
   G.state="landed"; setTimeout(()=>aiTurn(resumePlayer),1300);
 }
@@ -1302,10 +1372,17 @@ function frame(now){
     let i=pts.findIndex(p=>p.t>=fl.t); if(i<0) i=pts.length-1;
     const p=pts[i], q=pts[Math.max(0,i-1)], u=p.t>q.t?clamp((fl.t-q.t)/(p.t-q.t),0,1):1;
     const pos=new THREE.Vector3(lerp(q.x,p.x,u),lerp(q.y,p.y,u),lerp(q.z,p.z,u));
-    const nx2=pts[Math.min(pts.length-1,i+1)], vx=(i>0?p.x-q.x:nx2.x-p.x), vz=(i>0?p.z-q.z:nx2.z-p.z), yaw=Math.atan2(-vx,-vz);
+    const nx2=pts[Math.min(pts.length-1,i+1)], vx=(i>0?p.x-q.x:nx2.x-p.x), vz=(i>0?p.z-q.z:nx2.z-p.z), yaw0=Math.atan2(-vx,-vz), yaw=(p.m&&Math.hypot(vx,vz)<1e-3&&ob.userData.yaw!=null)?ob.userData.yaw:yaw0;
     const n=pts[Math.min(pts.length-1,i+4)], slope=((n.x-p.x)*Math.cos(yaw)-(n.z-p.z)*Math.sin(yaw))/Math.max(.01,Math.hypot(n.x-p.x,n.z-p.z));
-    ob.position.copy(pos); ob.rotation.set(.1,yaw,clamp(-slope*1.8,-.8,.8),"YXZ");
-    ob.userData.spin.rotation.y-=(fl.dir||G.dir)*dt*12;
+    const ud=ob.userData, st=fl.style||"air", fdir=fl.dir||G.dir, k2=1-Math.exp(-dt*9);
+    const tBank=p.m?p.bank:st==="grenade"?Math.PI+clamp(slope*1.2,-.5,.5):st==="roller"?fdir*1.1:clamp(-slope*1.8,-.8,.8), tPitch=p.m?0:.1;
+    ud.bank=ud.bank==null?tBank:ud.bank+(tBank-ud.bank)*(p.m==="fall"?1:k2); ud.pitch=ud.pitch==null?tPitch:ud.pitch+(tPitch-ud.pitch)*k2;
+    if(p.m) ud.yaw=yaw;
+    ob.position.copy(pos); ob.rotation.set(ud.pitch,yaw,ud.bank,"YXZ");
+    const moved=ud.lp?Math.hypot(pos.x-ud.lp.x,pos.z-ud.lp.z):0; ud.lp=pos.clone();
+    if(p.m==="roll") ud.spin.rotation.y-=moved/.2*Math.sign(p.bank||1);
+    else if(p.m){ ud.sv=(ud.sv??12)*Math.exp(-dt*3.5); ud.spin.rotation.y-=fdir*dt*ud.sv; }
+    else { ud.sv=12; ud.spin.rotation.y-=fdir*dt*12; }
     sun.position.copy(pos).add(new THREE.Vector3(8,20,6)); sun.target.position.copy(pos);
     const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     const want=pos.clone().addScaledVector(f,-3.2).add(new THREE.Vector3(0,1.1,0)); want.y=Math.max(want.y,H.groundY(want.x,want.z)+1);
@@ -1317,20 +1394,18 @@ function frame(now){
     if(!fl.snd&&fl.sim.result.ti!=null&&fl.t>=fl.sim.result.ti){ fl.snd=true; impactSound(fl.sim.result); }
     if(fl.t>=T){ fl.t=T; if(fl.ai) aiLanded(); else finishFlight(); }
   } else if(G.state==="aiputt"&&fl&&fl.putt){
-    const P=fl.putt; fl.t+=dt; const u=clamp(fl.t/P.T,0,1);
-    AI.obj.position.set(lerp(P.start.x,P.end.x,u),lerp(P.start.y,P.end.y,u)+Math.sin(Math.PI*u)*.5,lerp(P.start.z,P.end.z,u)); AI.obj.userData.spin.rotation.y-=dt*8;
-    aiCam(dt); if(u>=1){ if(P.ok) impactSound({type:"chains"}); else sfx.clank(.5,true); aiPuttDone(); }
+    const P=fl.putt, done=puttStep(AI.obj,P,dt);
+    basketCam(dt,P.start); updateFade(camera.position,AI.obj.position,now);
+    if(done){ if(!P.ok) sfx.clank(.5,true); aiPuttDone(); }
   } else if(G.state==="puttanim"&&fl&&fl.putt){
-    const P=fl.putt; fl.t+=dt; const u=clamp(fl.t/P.T,0,1);
-    const x=lerp(P.start.x,P.end.x,u), z=lerp(P.start.z,P.end.z,u), y=lerp(P.start.y,P.end.y,u)+Math.sin(Math.PI*u)*.5;
-    discObj.position.set(x,y,z); discObj.userData.spin.rotation.y-=dt*8;
-    aimCam(dt,false); H.aimLine.visible=false; updateFade(camera.position,{x,y,z},now);
-    if(u>=1){ fl=null;
-      if(P.ok){ discObj.position.set(H.B.x,H.B.y+.53,H.B.z); impactSound({type:"chains"}); holeOut(false); }
+    const P=fl.putt, done=puttStep(discObj,P,dt);
+    basketCam(dt,P.start); H.aimLine.visible=false; updateFade(camera.position,discObj.position,now);
+    if(done){ fl=null;
+      if(P.ok){ holeOut(false); }
       else { if(Math.random()<.5) impactSound({type:"spit"}); else sfx.clank(.6,true); G.lie={x:P.end.x,z:P.end.z}; say("Missed!",`${Math.round(distPinFt())} ft comeback`,1300); G.state="landed";
         setTimeout(()=>aiTurn(resumePlayer),1100); } }
   } else if(G.state==="aim"||G.state==="meter"||G.state==="putt"||G.state==="puttmeter"){
-    aimCam(dt,false); discObj.userData.spin.rotation.y-=dt*.6; orientDisc();
+    aimCam(dt,false); discObj.userData.spin.rotation.y-=dt*.6; orientDisc(dt);
     if(AI.on&&!AI.holed) aiTag.visible=camera.position.distanceTo(aiTag.position)>7;
     updateGuide(G.state==="meter"?meter.v:G.sugPower,now);
     { const th=G.aim*Math.PI/180, gy=H.groundY(G.lie.x,G.lie.z); updateFade(camera.position,{x:G.lie.x+Math.sin(th)*6,y:gy+1.4,z:G.lie.z-Math.cos(th)*6},now); }
@@ -1340,7 +1415,7 @@ function frame(now){
 }
 
 /* test hook (only with ?debug in the URL) */
-if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true)};
+if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),resume:()=>resumePlayer()};
 /* boot */
 G.arm=store.get("dg-arm-Shane")||300;
 renderStart(); camera.position.set(0,30,40); camera.lookAt(0,0,0);
