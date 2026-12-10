@@ -7,19 +7,21 @@
 <style>
   /* VOICE: playful arcade over a quiet PNW forest. IDEA: a scorecard pencil + a mossy course sign.
      PICTURE: the 3D hole itself. COLOUR: fir green, moss, wet-slate sky, one safety-orange accent. TYPE: system UI, bold numbers. */
-  :root{--fir:#1f3d2b;--moss:#5e8c3a;--slate:#26313a;--ink:#f3f6f2;--muted:#b9c7bd;--orange:#ff7a1a;--glass:rgba(18,28,22,.72);--line:rgba(255,255,255,.14)}
+  :root{--fir:#1f3d2b;--moss:#5e8c3a;--slate:#26313a;--ink:#f6f8f4;--muted:#bccbc0;--orange:#ff7a1a;--glass:rgba(18,28,22,.72);--line:rgba(255,255,255,.14)}
   *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;height:100%;background:#0e1511;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+  html,body{margin:0;height:100%;background:#0e1511;color:var(--ink);font:15px/1.4 ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
   #app{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
   #view{position:absolute;inset:0}
   #view canvas{display:block;width:100%;height:100%}
   button{font:inherit;color:inherit;cursor:pointer}
-  .glass{background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px}
+  .glass{background:linear-gradient(180deg,rgba(34,50,39,.8),rgba(14,22,17,.8));backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);
+         border:1px solid rgba(255,255,255,.13);border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.09)}
+  button.glass:active,.iconbtn:active,.dc:active{transform:translateY(1px) scale(.98)}
   /* top HUD */
   #hud{position:absolute;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;align-items:flex-start;pointer-events:none}
   #hole-box{padding:8px 12px;pointer-events:auto}
   #hole-box .c{font-size:.75rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
-  #hole-box .h{font-weight:800;font-size:1.05rem}
+  #hole-box .h{font-weight:900;font-size:1.12rem;letter-spacing:-.01em}
   #hole-box .d{font-size:.85rem}
   #hole-box .d b{color:var(--orange);font-size:1.05rem}
   .spacer{flex:1}
@@ -57,6 +59,14 @@
   /* center message */
   #msg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
   #msg.on{opacity:1}
+  #pullsvg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6;overflow:visible}
+  #grip{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;pointer-events:none;opacity:0;transition:opacity .25s;z-index:2}
+  #grip.on{opacity:.9;animation:gripPulse 1.8s ease-in-out infinite}
+  #grip.hold{opacity:0;animation:none}
+  #grip svg{width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5));animation:gripSpin 9s linear infinite}
+  #grip span{position:absolute;left:50%;top:100%;transform:translateX(-50%);font-size:.66rem;font-weight:900;letter-spacing:.14em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+  @keyframes gripPulse{50%{transform:scale(1.08)}}
+  @keyframes gripSpin{to{transform:rotate(360deg)}}
   #steppad{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:300px;display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(3,48px);gap:4px;
            padding:5px;border-radius:14px;background:rgba(14,21,17,.62);border:1.5px solid rgba(141,255,138,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s}
   #steppad.on{opacity:1;pointer-events:auto}
@@ -121,17 +131,17 @@
   #ctl{position:absolute;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));padding:8px;display:flex;flex-direction:column;gap:8px}
   #discs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
   #discs::-webkit-scrollbar{display:none}
-  .dc{flex:none;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:10px;padding:5px 9px;text-align:left;min-height:44px}
+  .dc{flex:none;border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));box-shadow:0 2px 0 rgba(0,0,0,.22);border-radius:10px;padding:5px 9px;text-align:left;min-height:44px}
   .dc b{display:block;font-size:.82rem}
   .dc span{font-size:.7rem;color:var(--muted);font-variant-numeric:tabular-nums}
-  .dc.on{border-color:var(--orange);background:rgba(255,122,26,.18)}
+  .dc.on{border-color:var(--orange);background:linear-gradient(180deg,rgba(255,150,70,.35),rgba(255,122,26,.14));box-shadow:0 0 0 2px rgba(255,122,26,.25),0 2px 0 rgba(0,0,0,.22)}
   .dc i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
   .row{display:flex;gap:6px;align-items:center}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
   .seg button{border:0;background:transparent;padding:0 10px;min-height:40px;font-size:.82rem}
   .seg button+button{border-left:1px solid var(--line)}
   .seg button.on{background:var(--ink);color:#132018;font-weight:700}
-  .iconbtn{border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:10px;min-width:44px;min-height:40px;font-size:1.05rem}
+  .iconbtn{border:1px solid rgba(255,255,255,.12);background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 rgba(0,0,0,.25);border-radius:10px;min-width:44px;min-height:40px;font-size:1.05rem}
   .relbox{display:flex;align-items:center;gap:3px}
   .iconbtn.sm{min-width:34px;font-size:1rem}
   .relv{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:10px;padding:2px 6px;min-height:40px;min-width:70px}
@@ -145,9 +155,12 @@
   .ctlrow>#rel-v{flex:1.6 1 0;min-width:0;padding:2px 2px}
   .ctlrow .sep{flex:none;width:1px;align-self:stretch;margin:4px 2px;background:var(--line)}
   .dc{min-height:50px;padding:6px 11px}
-  #throw{position:relative;flex:1;min-height:54px;border:0;border-radius:12px;background:var(--orange);color:#1b0f04;font-weight:900;font-size:1.1rem;letter-spacing:.02em;overflow:hidden}
+  #throw{position:relative;flex:1;min-height:56px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffb066,#ff7a1a 52%,#eb6200);color:#2a1300;font-weight:900;font-size:1.2rem;letter-spacing:.08em;overflow:hidden;
+         box-shadow:0 4px 0 #a64400,0 10px 22px rgba(255,122,26,.35),inset 0 2px 0 rgba(255,255,255,.45);text-shadow:0 1px 0 rgba(255,255,255,.4);transition:transform .06s,box-shadow .06s}
+  #throw:active{transform:translateY(3px);box-shadow:0 1px 0 #a64400,0 4px 12px rgba(255,122,26,.3),inset 0 2px 0 rgba(255,255,255,.35)}
+  #throw:disabled{filter:saturate(.4) brightness(.8)}
   #throw:disabled{opacity:.45}
-  #meter{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.12);overflow:hidden}
+  #meter{position:relative;height:16px;border-radius:8px;background:rgba(0,0,0,.35);box-shadow:inset 0 2px 4px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.08);overflow:hidden}
   #meter .zone{position:absolute;top:0;bottom:0;background:rgba(120,220,120,.55);display:none}
   #meter .over{position:absolute;top:0;bottom:0;left:90.9%;right:0;background:rgba(255,80,60,.35)}
   #meter .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffd27a,var(--orange))}
@@ -221,6 +234,8 @@
 <rect x="3" y="13" width="9" height="20" rx="4" fill="#f1c27d" stroke="#7a4a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M6 14 Q9 9 13 11" fill="none" stroke="#f1c27d" stroke-width="3" stroke-linecap="round"/></svg><span>Grenade</span></button></div>
   </div>
   <div id="msg"><div class="big" id="msg-big"></div><div class="small" id="msg-small"></div></div>
+  <svg id="pullsvg"></svg>
+  <div id="grip"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 7"/><path d="M30 52 l10 10 l10-10 M30 62 l10 10 l10-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,-14)"/></svg><span>PULL</span></div>
   <div id="steppad" aria-label="Step out of the trees">
     <button data-f="1" data-r="-1">↖</button><button data-f="1" data-r="0">↑</button><button data-f="1" data-r="1">↗</button>
     <button data-f="0" data-r="-1">←</button><div id="step-m">Step</div><button data-f="0" data-r="1">→</button>
@@ -328,12 +343,29 @@ renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 view.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(55,1,.1,900);
-function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?68:55;camera.updateProjectionMatrix();}
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?68:55;
+  // centre the 3D picture in the part of the screen the control panel doesn't cover
+  const c=document.getElementById("ctl"), top=c?c.getBoundingClientRect().top:h, shift=Math.max(0,Math.min(h*.22,(h-top)/2-10));
+  if(shift>2) camera.setViewOffset(w,h,0,shift,w,h); else camera.clearViewOffset(); camera.updateProjectionMatrix();}
 window.addEventListener("resize",resize); resize();
-const hemi=new THREE.HemisphereLight(0xdfeeff,0x2e4426,.75); scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff1dc,1.0); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024);
+/* stylised look: three-step toon shading, warm sun, gradient sky with cartoon clouds */
+const toonGrad=(()=>{ const d=new Uint8Array([45,45,45,255,90,90,90,255,150,150,150,255,205,205,205,255]); const t=new THREE.DataTexture(d,4,1,THREE.RGBAFormat);
+  t.minFilter=t.magFilter=THREE.NearestFilter; t.generateMipmaps=false; t.needsUpdate=true; return t; })();
+const toon=o=>new THREE.MeshToonMaterial(Object.assign({color:0xffffff,gradientMap:toonGrad},o));
+const hemi=new THREE.HemisphereLight(0xe6f4ff,0x3d5a2c,.5); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0d6,1.05); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:80}); scene.add(sun); scene.add(sun.target);
 scene.fog=new THREE.Fog(0xb8c9d4,60,260);
+const skyU={top:{value:new THREE.Color(0x4f9be0)},hor:{value:new THREE.Color(0xcfe8f6)}};
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(480,24,12),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
+  vertexShader:"varying vec3 vP; void main(){ vP=normalize(position); vec4 p=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*p; }",
+  fragmentShader:"uniform vec3 top; uniform vec3 hor; varying vec3 vP; void main(){ float h=clamp(vP.y*1.6,0.0,1.0); gl_FragColor=vec4(mix(hor,top,pow(h,.7)),1.0); }"}));
+skyDome.renderOrder=-1; scene.add(skyDome);
+const clouds=new THREE.Group(); { const cm=toon({color:0xffffff,fog:false}), cg=new THREE.SphereGeometry(1,12,8);
+  for(let i=0;i<14;i++){ const a=i/14*6.28+Math.random()*.3, d=330+Math.random()*80, c=new THREE.Group();
+    for(let j=0;j<5;j++){ const b=new THREE.Mesh(cg,cm); const s2=12+Math.random()*12; b.scale.set(s2*1.4,s2*.8,s2); b.position.set((j-2)*14+Math.random()*6,Math.random()*6,Math.random()*8); c.add(b); }
+    c.position.set(Math.cos(a)*d,70+Math.random()*60,Math.sin(a)*d); c.lookAt(0,c.position.y,0); clouds.add(c); } }
+scene.add(clouds);
 const holeGroup=new THREE.Group(); scene.add(holeGroup);
 
 /* disc model (lathe): unit radius, scaled to a real 21 cm disc so it sits right against the 66 cm basket */
@@ -554,7 +586,7 @@ function buildHole(h){
   const W=maxX-minX, D=maxZ-minZ, sx=Math.min(110,Math.ceil(W/2.2)), sz=Math.min(160,Math.ceil(D/2.2));
   const gg=new THREE.PlaneGeometry(W,D,sx,sz); gg.rotateX(-Math.PI/2); gg.translate((minX+maxX)/2,0,(minZ+maxZ)/2);
   const gp=gg.attributes.position, col=new Float32Array(gp.count*3);
-  const cFair=new THREE.Color(0x6fa64e), cRough=new THREE.Color(0x3f6b33), cForest=new THREE.Color(0x3b3a24), cMud=new THREE.Color(0x5b5a3c), cDirt=new THREE.Color(0x6e5636), tmp=new THREE.Color();
+  const cFair=new THREE.Color(0x5f9a3e), cRough=new THREE.Color(0x355e27), cForest=new THREE.Color(0x3b3a24), cMud=new THREE.Color(0x5b5a3c), cDirt=new THREE.Color(0x6e5636), tmp=new THREE.Color();
   const woods=c.fol==="woodsy"||c.fol==="corridor";
   for(let i=0;i<gp.count;i++){
     const x=gp.getX(i), z=gp.getZ(i); gp.setY(i,groundY(x,z));
@@ -570,7 +602,24 @@ function buildHole(h){
     tmp.lerp(cDirt,dirt); col.set([tmp.r,tmp.g,tmp.b],i*3);
   }
   gg.setAttribute("color",new THREE.BufferAttribute(col,3)); gg.computeVertexNormals();
-  const ground=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1})); ground.receiveShadow=true; holeGroup.add(ground);
+  const ground=new THREE.Mesh(gg,toon({vertexColors:true})); ground.receiveShadow=true; holeGroup.add(ground);
+  // mown fairway ribbon: striped, with a bright cut edge so the line to the basket reads at a glance
+  { const tex=fairTex(), pos=[], uv=[], idx=[], COLS=8; let acc=0, rows=0;
+    const samples=[]; for(let i=0;i<path.length-1;i++){ const a=path[i], b=path[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(1,Math.ceil(l/1.6));
+      for(let k=0;k<n;k++){ const u=k/n; samples.push([lerp(a[0],b[0],u),lerp(a[1],b[1],u),(b[0]-a[0])/l,(b[1]-a[1])/l]); } }
+    const e=path[path.length-1], q=path[path.length-2], le=Math.hypot(e[0]-q[0],e[1]-q[1]); samples.push([e[0],e[1],(e[0]-q[0])/le,(e[1]-q[1])/le]);
+    samples.forEach((sm,i)=>{ if(i) acc+=Math.hypot(sm[0]-samples[i-1][0],sm[1]-samples[i-1][1]);
+      const nx=-sm[3], nz=sm[2], w=halfW*1.02*(i<3?i/3*.6+.4:1);
+      for(let j=0;j<=COLS;j++){ const u=j/COLS, o=(u-.5)*2*w, x=sm[0]+nx*o, z=sm[1]+nz*o; pos.push(x,groundY(x,z)+.06,z); uv.push(u,acc/7); }
+      if(i){ const r0=(i-1)*(COLS+1), r1=i*(COLS+1); for(let j=0;j<COLS;j++) idx.push(r0+j,r0+j+1,r1+j,r0+j+1,r1+j+1,r1+j); } });
+    const fg=new THREE.BufferGeometry(); fg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); fg.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2)); fg.setIndex(idx); fg.computeVertexNormals();
+    const fw=new THREE.Mesh(fg,toon({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-6})); fw.renderOrder=1; fw.receiveShadow=true; holeGroup.add(fw); }
+  // circle 1: dashed 33 ft ring around the basket
+  { const pos=[], idx=[], R0=10.06, N=60; for(let i=0;i<N;i++){ if(i%2) continue; const a0=i/N*6.2832, a1=(i+1)/N*6.2832;
+      for(const [a,rr] of [[a0,R0-.07],[a0,R0+.07],[a1,R0-.07],[a1,R0+.07]]){ const x=B[0]+Math.cos(a)*rr, z=B[1]+Math.sin(a)*rr; pos.push(x,groundY(x,z)+.08,z); }
+      const v=pos.length/3-4; idx.push(v,v+1,v+2,v+2,v+1,v+3); }
+    const cg=new THREE.BufferGeometry(); cg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); cg.setIndex(idx);
+    const ring=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-8})); ring.renderOrder=2; holeGroup.add(ring); }
   if(G.wx&&G.wx.rain){ ground.material.color.setScalar(G.wx.rain===2?.72:.82); ground.material.roughness=.55; ground.material.metalness=.05; }   // wet grass
   if(pond){ const w=new THREE.Mesh(new THREE.CircleGeometry(pond.r+.6,40),new THREE.MeshStandardMaterial({color:0x2f5f7a,roughness:.15,metalness:.1,transparent:true,opacity:.92}));
     w.rotation.x=-Math.PI/2; w.position.set(pond.x,pondY+.05,pond.z); holeGroup.add(w); }
@@ -588,19 +637,25 @@ function buildHole(h){
   for(let i=0;i<f.inside;i++){ const t=.25+r()*.6, k=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[k], b=path[k+1], u=r();
     const x=lerp(a[0],b[0],u)+(r()-.5)*halfW*1.1, z=lerp(a[1],b[1],u); if(okSpot(x,z,-1)) trees.push(newTree(x,z,f,r,true)); }
   // tree meshes: each species is built from instanced parts (bark, needle tiers, branches, leaf clumps)
-  const mat=(o)=>new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,roughness:1},o));
-  const barkG=new THREE.CylinderGeometry(.55,1,1,7); barkG.translate(0,.5,0);
-  const tierG=new THREE.ConeGeometry(1,1,9,1,true); tierG.translate(0,.5,0);
-  const branchG=new THREE.CylinderGeometry(.35,1,1,5); branchG.translate(0,.5,0);
-  const leafG=new THREE.IcosahedronGeometry(1,1);
-  const PARTS={bark:{g:barkG,m:mat({})},tier:{g:tierG,m:swayPatch(mat({side:THREE.DoubleSide}))},branch:{g:branchG,m:swayPatch(mat({}))},leaf:{g:leafG,m:swayPatch(mat({flatShading:true}))}};
+  const mat=(o)=>toon(o||{});
+  const barkG=new THREE.CylinderGeometry(.55,1,1,8); barkG.translate(0,.5,0);
+  // puffy needle tier: a rounded cone with a soft, tucked-in skirt instead of a hard-edged cone
+  const tierG=new THREE.LatheGeometry([[0,.02],[.55,-.02],[.92,.02],[1,.09],[.9,.24],[.66,.47],[.38,.74],[.12,.95],[0,1]].map(([x,y])=>new THREE.Vector2(x,y)),11);
+  const branchG=new THREE.CylinderGeometry(.35,1,1,6); branchG.translate(0,.5,0);
+  const leafG=new THREE.SphereGeometry(1,10,7);
+  const PARTS={bark:{g:barkG,m:mat({})},tier:{g:tierG,m:swayPatch(mat({}))},branch:{g:branchG,m:swayPatch(mat({}))},leaf:{g:leafG,m:swayPatch(mat({}))}};
+  const pop=(c,k)=>{ if(k==="bark"){ return c.clone().offsetHSL(.01,.08,.02); } const h2={}; c.getHSL(h2); return new THREE.Color().setHSL(h2.h-.01,Math.min(.85,h2.s*1.45+.08),Math.min(.55,h2.l*1.18+.03)); };
   const lists={bark:[],tier:[],branch:[],leaf:[]};
   trees.forEach((t,i)=>{ t.y=groundY(t.x,t.z); t.i=i; t.parts=treeParts(t,r); t.parts.forEach(pt=>{pt.idx=lists[pt.k].length; lists[pt.k].push(pt);}); });
   const meshes={}, fmeshes={}, FMAX=90;
+  { const cv=document.createElement("canvas"); cv.width=cv.height=64; const g=cv.getContext("2d"), gr=g.createRadialGradient(32,32,2,32,32,32);
+    gr.addColorStop(0,"rgba(10,25,8,.55)"); gr.addColorStop(.6,"rgba(10,25,8,.3)"); gr.addColorStop(1,"rgba(10,25,8,0)"); g.fillStyle=gr; g.fillRect(0,0,64,64);
+    const sm=new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),trees.length);
+    const M=new THREE.Matrix4(); trees.forEach((t,i)=>{ const rr=t.r*1.15+.6; M.makeScale(rr,1,rr).setPosition(t.x+.6,t.y+.05,t.z+.4); sm.setMatrixAt(i,M); }); sm.renderOrder=1; holeGroup.add(sm); }
   Object.keys(PARTS).forEach(k=>{
     const L=lists[k]; if(!L.length) return;
     const m=new THREE.InstancedMesh(PARTS[k].g,PARTS[k].m,L.length);
-    L.forEach(pt=>{ m.setMatrixAt(pt.idx,pt.m); m.setColorAt(pt.idx,pt.c); });
+    L.forEach(pt=>{ m.setMatrixAt(pt.idx,pt.m); m.setColorAt(pt.idx,pop(pt.c,k)); });
     m.instanceColor.needsUpdate=true; holeGroup.add(m); meshes[k]=m;
     const fmat=PARTS[k].m.clone(); if(k!=="bark") swayPatch(fmat); fmat.transparent=true; fmat.opacity=k==="bark"?.2:.14; fmat.depthWrite=false;
     const fm=new THREE.InstancedMesh(PARTS[k].g,fmat,Math.min(L.length,FMAX*9)); fm.count=0; fm.renderOrder=2; holeGroup.add(fm); fmeshes[k]=fm;
@@ -666,7 +721,7 @@ function buildGroundCover(o){
       const s2=.7+r()*.8; q.setFromAxisAngle(Y,r()*6.28); M.compose(P.set(x,groundY(x,z)-.02,z),q,S.set(s2,s2,s2)); ferns.setMatrixAt(k,M);
       col.setHSL(.28+r()*.05,.5,.2+r()*.08); ferns.setColorAt(k,col); k++; }
     ferns.count=k; holeGroup.add(ferns);
-    const nS=woods?500:200, shrub=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55,flatShading:true}),nS); k=0;
+    const nS=woods?500:200, shrub=new THREE.InstancedMesh(new THREE.SphereGeometry(1,9,7),toon({}),nS); k=0;
     for(let i=0;i<nS*4&&k<nS;i++){ const x=rx(), z=rz(), d=dPath(x,z); if(d<halfW+.5||inPond(x,z)) continue;
       const s2=.35+r()*.55; q.setFromEuler(new THREE.Euler(r(),r()*6,r())); M.compose(P.set(x,groundY(x,z)+s2*.3,z),q,S.set(s2*1.3,s2*.8,s2*1.2)); shrub.setMatrixAt(k,M);
       col.setHSL(.3+r()*.06,.45,.17+r()*.07); shrub.setColorAt(k,col); k++; }
@@ -696,6 +751,13 @@ function newTree(x,z,f,r,inside){
   return {x,z,h,r:rad,tr,hue:r(),kind};
 }
 const _M=new THREE.Matrix4(), _Q=new THREE.Quaternion(), _S=new THREE.Vector3(), _P=new THREE.Vector3(), _Y=new THREE.Vector3(0,1,0), _E=new THREE.Euler();
+let _fairTex=null;
+function fairTex(){ if(_fairTex) return _fairTex; const cv=document.createElement("canvas"); cv.width=64; cv.height=128; const g=cv.getContext("2d");
+  g.fillStyle="#5fa63e"; g.fillRect(0,0,64,64); g.fillStyle="#4f9535"; g.fillRect(0,64,64,64);              // mowing stripes
+  const img=g.getImageData(0,0,64,128); for(let y=0;y<128;y++) for(let x=0;x<64;x++){ const u=x/63, e=Math.min(u,1-u), i=(y*64+x)*4;
+    if(e<.055){ img.data[i]=150;img.data[i+1]=205;img.data[i+2]=105; }                                       // cut edge
+    img.data[i+3]=e<.02?Math.round(e/.02*255):255; }
+  g.putImageData(img,0,0); const t=new THREE.CanvasTexture(cv); t.encoding=THREE.sRGBEncoding; t.wrapS=THREE.ClampToEdgeWrapping; t.wrapT=THREE.RepeatWrapping; t.magFilter=THREE.LinearFilter; return _fairTex=t; }
 function part(k,x,y,z,sx,sy,sz,q,c){ _M.compose(_P.set(x,y,z),q||_Q.identity(),_S.set(sx,sy,sz)); return {k,m:_M.clone(),c}; }
 /* builds a tree's visible parts and the shapes used for collisions:
    t.trunkTop (bark you can hit precisely), t.cones (needle tiers) or t.blobs (leaf clumps): soft canopy */
@@ -829,6 +891,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
   const gPh=r()*6.28, gAmp=opt.det?0:1;
   const windAt=t=>{ const m=G.wx.mph+(G.wx.gust-G.wx.mph)*(opt.det?.3:(.5+.5*Math.sin(t*1.3+gPh))*gAmp); const v=windLocal(h.h,m*.447); return v; };
   // step along the model's motion, so branches can bend and slow what's left of the flight
+  const under=new Set(opt.noTrees?[]:h.near(lie.x,lie.z).filter(tr=>Math.hypot(lie.x-tr.x,lie.z-tr.z)<tr.r+.5||canopyDepth(tr,lie.x,g0+1.4,lie.z)>0));   // trees you're throwing out from under
   let px=lie.x, py=g0+(style==="grenade"?1.9:1.4), pz=lie.z, phi=0, k=1, mPrev=model(0), dm=null, result=null, brushed=0;
   const pts=[{x:px,y:py,z:pz,t:0}], dt=T/N;
   for(let i=1;i<=N*1.8&&!result;i++){
@@ -867,10 +930,11 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
         pts.push({x:gx,z:gz,y:lerp(hy,h.groundY(gx,gz)+.03,f*f)+Math.sin(Math.PI*f)*.3,t:t+f*.6}); }
       result={type:"trunk",x:ex,z:ez,tree:tr,ti:t}; break;
     }
-    // canopy: needles and small branches nudge, slow and drop the disc
-    if(!opt.noTrees) for(const tr of nearT){
+    // canopy: needles and small branches nudge, slow and drop the disc (not the tree you're standing under, for the first few steps)
+    if(!opt.noTrees) for(const tr of nearT){ if(under.has(tr)&&Math.hypot(nx-tr.x,nz-tr.z)<tr.r+.6) continue;
       const depth=canopyDepth(tr,nx,ny,nz); if(!depth) continue;
-      phi+=(r()-.5)*.08*(.35+depth); k*=1-.011*(.5+depth); ny-=.025*depth; brushed++;
+      const esc=clamp(Math.hypot(nx-lie.x,nz-lie.z)/9,.35,1);      // the first few metres out of the woods: you can thread a punch shot through
+      phi+=(r()-.5)*.08*(.35+depth)*esc; k*=1-.011*(.5+depth)*esc; ny-=.025*depth*esc; brushed++;
     }
     if(k<.45){ // lost its speed in the branches: falls out of the tree
       pts.push({x:nx,y:ny,z:nz,t});
@@ -966,7 +1030,9 @@ function startRound(){
 }
 function applyWeatherLook(){
   const rl=G.wx.rain, sky=rl===2?0x7d8a94:rl===1?0x95a5af:G.wx.code>=3?0xaab9c3:0xbfdcef;
-  scene.background=new THREE.Color(sky); scene.fog.color.set(sky); scene.fog.near=rl?35:60; scene.fog.far=rl===2?150:rl?200:280;
+  scene.background=new THREE.Color(sky); scene.fog.color.set(sky);
+  skyU.hor.value.set(sky); skyU.top.value.set(rl===2?0x5d6a74:rl===1?0x6f8794:G.wx.code>=3?0x7f9fb6:0x4f9be0); clouds.visible=rl<2;
+  clouds.children.forEach(c=>c.children.forEach(b=>b.material.color.set(rl?0xc9d1d6:0xffffff))); scene.fog.near=rl?35:60; scene.fog.far=rl===2?150:rl?200:280;
   sun.intensity=rl?.55:G.wx.code>=3?.75:1.05; hemi.intensity=rl?.65:.8;
   rain.visible=rl>0; rain.geometry.instanceCount=rl===2?RAIN_MAX:rl===1?3000:0;
   rainMat.uniforms.uSpeed.value=rl===2?13:10; rainMat.uniforms.uLen.value=rl===2?.95:.7; rainMat.uniforms.uOpacity.value=rl===2?.55:.42;
@@ -1022,6 +1088,8 @@ const _hold={p:new THREE.Vector3(),q:new THREE.Quaternion(),e:new THREE.Euler()}
 function placeDiscAtLie(){ if(!discObj||!H) return; const y=H.groundY(G.lie.x,G.lie.z); _hold.p.set(G.lie.x,y+1.4,G.lie.z);
   if(performance.now()>=G.easeUntil) discObj.position.copy(_hold.p); orientDisc(); }
 function orientDisc(dt){ if(!discObj) return;
+  if(G.pull){ const th=G.aim*Math.PI/180, k=G.pull.p*(G.pull.putt?.25:.55); _hold.p.set(G.lie.x-Math.sin(th)*k,H.groundY(G.lie.x,G.lie.z)+1.4-k*.25,G.lie.z+Math.cos(th)*k); }   // reach back
+  else if(H&&G.lie){ _hold.p.set(G.lie.x,H.groundY(G.lie.x,G.lie.z)+1.4,G.lie.z); }
   _hold.q.setFromEuler(_hold.e.set(.12+G.loft*.18,-G.aim*Math.PI/180,G.relDeg*G.dir*Math.PI/180,"YXZ"));
   if(performance.now()<G.easeUntil){ if(dt){ const k=1-Math.exp(-dt*5); discObj.quaternion.slerp(_hold.q,k); discObj.position.lerp(_hold.p,k); } return; }
   discObj.quaternion.copy(_hold.q); discObj.position.copy(_hold.p); }
@@ -1059,13 +1127,50 @@ function say(big,small,ms){ $("msg-big").textContent=big; $("msg-small").textCon
 
 /* ===================== aiming input ===================== */
 let drag=null;
-view.addEventListener("pointerdown",e=>{ if(G.state==="flyover"){ endFlyover(); return; } if(G.state==="replay"){ endReplay(); return; } if(G.state!=="aim"&&G.state!=="putt") return; drag={x:e.clientX,y:e.clientY,a:G.aim,l:G.loft,mode:null}; view.setPointerCapture(e.pointerId); });
-view.addEventListener("pointermove",e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+/* ---- pull back on the disc to throw: down = power, sideways = hyzer/anhyzer, let go = release. Putts use a shorter, gentler pull ---- */
+const _gp=new THREE.Vector3();
+function discScreen(){ if(!discObj) return null; _gp.copy(discObj.position).project(camera); const r=view.getBoundingClientRect(), top=$("ctl").getBoundingClientRect().top;
+  return {x:clamp(r.left+(_gp.x+1)/2*r.width,60,innerWidth-60),y:Math.min(r.top+(1-_gp.y)/2*r.height,top-58)}; }   // keep the grip above the control panel
+function pullStart(e){ const ds=discScreen(); if(!ds) return false; const gr=$("grip").getBoundingClientRect(), gx=gr.left+gr.width/2, gy=gr.top+gr.height/2, rad=Math.max(64,innerWidth*.17);
+  if(Math.hypot(e.clientX-ds.x,e.clientY-ds.y)>rad&&Math.hypot(e.clientX-gx,e.clientY-gy)>rad) return false;   // grab the disc or its ring
+  const putt=G.state==="putt";
+  G.pull={x0:e.clientX,y0:e.clientY,rel0:G.relDeg,p:0,putt,crossed:false}; $("grip").classList.add("hold"); drawPull(e.clientX,e.clientY); return true; }
+function pullMove(e){ const P=G.pull, dx=e.clientX-P.x0, dy=Math.max(0,e.clientY-P.y0);
+  const full=innerHeight*(P.putt?.17:.3);                   // putts: a short, mild pull covers the whole range
+  P.p=clamp(dy/full*(P.putt?1:1.1),0,P.putt?1:1.18);
+  if(!P.putt){ setRel(clamp(P.rel0-dx/(innerWidth*.24)*45*G.dir,-45,45)); }
+  const sweet=P.putt?(meter.zone?(P.p>=meter.zone[0]&&P.p<=meter.zone[1]):false):Math.abs(P.p-G.sugPower)<.04;
+  if(sweet&&!P.crossed&&navigator.vibrate) navigator.vibrate(8); P.crossed=sweet;
+  meter.v=P.p; fillEl.style.width=(P.putt?P.p:P.p/1.1)*100+"%"; tickEl.style.left=`calc(${P.p*100}% - 2px)`;
+  markGuide(); drawPull(e.clientX,e.clientY); }
+function pullEnd(){ const P=G.pull; G.pull=null; $("grip").classList.remove("hold"); $("pullsvg").innerHTML="";
+  if(!P||P.p<.06){ fillEl.style.width="0"; return; }           // barely pulled: cancel
+  if(P.putt){ const dft=distPinFt(); meter.v=P.p; if(dft<=5){ doPutt(true,dft); return; } const z=meter.zone; doPutt(P.p>=z[0]&&P.p<=z[1],dft); }
+  else { meter.v=P.p; doThrow(P.p); } }
+function drawPull(fx,fy){ const P=G.pull; if(!P) return; const svg=$("pullsvg"), pct=Math.round(P.p*100);
+  const col=P.putt?(meter.zone&&P.p>=meter.zone[0]&&P.p<=meter.zone[1]?"#8dff8a":"#ffffff"):P.p>1?"#ff5a4a":Math.abs(P.p-G.sugPower)<.04?"#8dff8a":"#ffd23f";
+  const R0=46, frac=P.putt?P.p:P.p/1.18, C=2*Math.PI*R0;
+  let zone=""; if(P.putt&&meter.zone){ const a0=meter.zone[0]*C, a1=(meter.zone[1]-meter.zone[0])*C; zone=`<circle cx="${P.x0}" cy="${P.y0}" r="${R0}" fill="none" stroke="rgba(141,255,138,.55)" stroke-width="10" stroke-dasharray="${a1} ${C}" stroke-dashoffset="${-a0}" transform="rotate(-90 ${P.x0} ${P.y0})"/>`; }
+  else if(!P.putt&&G.guide){ const a=G.sugPower/1.18*C; zone=`<circle cx="${P.x0}" cy="${P.y0}" r="${R0}" fill="none" stroke="#7fe3ff" stroke-width="12" stroke-dasharray="3 ${C}" stroke-dashoffset="${-a+1.5}" transform="rotate(-90 ${P.x0} ${P.y0})"/>`; }
+  const rel=P.putt?"":` · ${relText()}`;
+  svg.innerHTML=`<circle cx="${P.x0}" cy="${P.y0}" r="${R0}" fill="rgba(0,0,0,.25)" stroke="rgba(255,255,255,.2)" stroke-width="6"/>${zone}
+   <circle cx="${P.x0}" cy="${P.y0}" r="${R0}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${frac*C} ${C}" transform="rotate(-90 ${P.x0} ${P.y0})"/>
+   <line x1="${P.x0}" y1="${P.y0}" x2="${fx}" y2="${fy}" stroke="${col}" stroke-width="${3+P.p*5}" stroke-linecap="round" opacity=".85"/>
+   <circle cx="${fx}" cy="${fy}" r="16" fill="${col}" fill-opacity=".25" stroke="${col}" stroke-width="3"/>
+   <text x="${fx}" y="${fy-30}" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" stroke="rgba(0,0,0,.55)" stroke-width="4" paint-order="stroke">${P.putt?"Putt ":""}${pct}%${rel}</text>`; }
+// the grip ring that sits on the held disc
+function placeGrip(){ const g=$("grip"), on=(G.state==="aim"||G.state==="putt")&&!drag; g.classList.toggle("on",on||!!G.pull); if(!on&&!G.pull) return;
+  const ds=G.pull?{x:G.pull.x0,y:G.pull.y0}:discScreen(); if(!ds) return; const r=view.getBoundingClientRect(); g.style.left=(ds.x-r.left)+"px"; g.style.top=(ds.y-r.top)+"px"; }
+view.addEventListener("pointerdown",e=>{ if(G.state==="flyover"){ endFlyover(); return; } if(G.state==="replay"){ endReplay(); return; } if(G.state!=="aim"&&G.state!=="putt") return;
+  if(pullStart(e)){ view.setPointerCapture(e.pointerId); return; }
+  drag={x:e.clientX,y:e.clientY,a:G.aim,l:G.loft,mode:null}; view.setPointerCapture(e.pointerId); });
+view.addEventListener("pointermove",e=>{ if(G.pull){ pullMove(e); return; } if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
   if(!drag.mode&&Math.hypot(dx,dy)>6) drag.mode=Math.abs(dx)>=Math.abs(dy)?"aim":"loft";
   if(drag.mode==="aim") G.aim=drag.a+dx*.25;
   if(drag.mode==="loft"&&G.state==="aim") G.loft=clamp(drag.l-dy*.006,-LOFT_MAX,LOFT_MAX);
   updateHud(); drawMini(); markGuide(); });
-view.addEventListener("pointerup",()=>{ drag=null; });
+view.addEventListener("pointerup",()=>{ if(G.pull){ pullEnd(); return; } drag=null; });
+view.addEventListener("pointercancel",()=>{ if(G.pull){ G.pull.p=0; pullEnd(); } drag=null; });
 let holdT=null;
 function nudge(d){ if(busy()) return; G.aim+=d; updateHud(); drawMini(); markGuide(); }
 const LOFT_MAX=2.5;   // ±25° around the 8° default: -17° to 33°
@@ -1097,12 +1202,12 @@ function setupAimState(){
     const w=clamp(.48-dm*.032-G.wx.mph*.004-G.wx.rain*.03,.1,.48), c=.2+Math.random()*(.8-w-.2);
     meter.zone=[c,c+w]; zoneEl.style.display="block"; zoneEl.style.left=c*100+"%"; zoneEl.style.width=w*100+"%"; overEl.style.display="none"; tickEl.style.display="block";
     fillEl.style.width="0"; $("throw").textContent=distPinFt()<=5?"TAP IN":"PUTT";
-    $("hint").textContent=distPinFt()<=5?"Gimme range. Tap to drop it in.":"Inside the circle: tap PUTT, then stop the marker in the green zone.";
+    $("hint").textContent=distPinFt()<=5?"Gimme range. Pull the disc back a little, or tap.":"Pull back gently on the disc and let go in the green zone, or tap PUTT.";
     G.disc=defaultDisc("putt"); renderDiscs(); setDiscObj(); placeDiscAtLie();
   } else {
     if(G.strokesHole>0){ G.disc=defaultDisc("drive"); renderDiscs(); setDiscObj(); placeDiscAtLie(); }
     G.state="aim"; zoneEl.style.display="none"; overEl.style.display="block"; tickEl.style.display="none"; fillEl.style.width="0";
-    $("throw").textContent="THROW"; $("hint").textContent="The blue line shows where this disc should fly. Drag to fine-tune aim (sideways) and launch angle (up/down). Tap THROW, then tap again near the blue mark on the meter.";
+    $("throw").textContent="THROW"; $("hint").textContent="Pull back on the disc: down for power, sideways for hyzer/anhyzer, let go to throw. Drag the view to aim. Or tap THROW.";
     suggestStart(); markGuide();
   }
   $("throw").disabled=false;
@@ -1361,7 +1466,7 @@ document.querySelectorAll("#seg-shot .sb").forEach(b=>b.onclick=()=>{ if(busy())
   if(G.state==="aim"){ suggestStart(); markGuide(); } });
 // keep the style stack just above the control panel; hide it while the disc is in the air, and the shot column when putting
 const stylesEl=$("styles"), placeStyles=()=>{ const c=$("ctl"); stylesEl.style.bottom=$("caution").style.bottom=$("aicard").style.bottom=$("steppad").style.bottom=(innerHeight-c.getBoundingClientRect().top+10)+"px"; };
-new ResizeObserver(placeStyles).observe($("ctl")); addEventListener("resize",placeStyles);
+new ResizeObserver(()=>{ placeStyles(); resize(); }).observe($("ctl")); addEventListener("resize",placeStyles);
 function syncStyles(){ const st=G.state, show=["aim","meter","putt","puttmeter"].includes(st); stylesEl.classList.toggle("off",!show);
   $("seg-shot").classList.toggle("hide",st==="putt"||st==="puttmeter"); }
 $("sndbtn").onclick=()=>{ audioInit(); setSound(!SND.on); };
@@ -1407,6 +1512,17 @@ function suggestStart(){
     p=hi; const l=landing(simulate(d,p,G.aim,G.rel,G.dir,{det:true,noTrees:true}));
     G.aim+=aimToPin()-Math.atan2(l.x-G.lie.x,-(l.z-G.lie.z))*180/Math.PI;
   }
+  if(treeTight()){ // in the woods: sweep for a gap, and try a low punch, using the real trees
+    const score=(aim,lf,pp)=>{ const r=simulate(d,pp,aim,G.rel,G.dir,{det:true,loft:lf}).result, l=landing({result:r});
+      return Math.hypot(l.x-H.B.x,l.z-H.B.z)+(r.type==="trunk"?25:0)+(r.type==="branches"?14:0)+Math.abs(aim-G.aim)*.05; };
+    let best={aim:G.aim,lf:G.loft,p,s:Math.max(score(G.aim,G.loft,p),score(G.aim-2.5,G.loft,p),score(G.aim+2.5,G.loft,p))};
+    for(const lf of [G.loft,-.9]) for(const pp of [p,p*.7]) for(let o=-45;o<=45;o+=5){
+      const rs=Math.max(score(G.aim+o,lf,pp),score(G.aim+o-2.5,lf,pp),score(G.aim+o+2.5,lf,pp));   // only gaps wide enough to miss by a little
+      if(rs<best.s-.5) best={aim:G.aim+o,lf,p:pp,s:rs}; }
+    if(best.s>want+4) for(const lf of [-1.8,-2.4]) for(const pp of [p*.55,p*.4]) for(let o=-60;o<=60;o+=6){   // boxed in: try a low chip out sideways
+      const rs=Math.max(score(G.aim+o,lf,pp),score(G.aim+o-2.5,lf,pp),score(G.aim+o+2.5,lf,pp));
+      if(rs<best.s-.5) best={aim:G.aim+o,lf,p:pp,s:rs}; }
+    if(best.aim!==G.aim||best.lf!==G.loft||best.p!==p){ G.aim=best.aim; G.loft=best.lf; p=best.p; say("Found a gap",best.lf<-.5?"Low punch shot under the branches":"The blue line shows a way out of the trees",1600); } }
   G.sugPower=p; const sug=document.querySelector("#meter .sug"); sug.style.display=G.guide?"block":"none"; sug.style.left=(p/1.1*100)+"%";
   updateHud(); drawMini();
 }
@@ -1748,7 +1864,7 @@ function frame(now){
   } else if(G.state==="aim"||G.state==="meter"||G.state==="putt"||G.state==="puttmeter"){
     aimCam(dt,false); discObj.userData.spin.rotation.y-=dt*.6; orientDisc(dt);
     if(AI.on&&!AI.holed) aiTag.visible=camera.position.distanceTo(aiTag.position)>7;
-    updateGuide(G.state==="meter"?meter.v:G.sugPower,now);
+    updateGuide(G.pull&&!G.pull.putt?G.pull.p:G.state==="meter"?meter.v:G.sugPower,now); placeGrip();
     { const th=G.aim*Math.PI/180, gy=H.groundY(G.lie.x,G.lie.z); updateFade(camera.position,{x:G.lie.x+Math.sin(th)*6,y:gy+1.4,z:G.lie.z-Math.cos(th)*6},now,true); }
     const gy=H.groundY(G.lie.x,G.lie.z); sun.position.set(G.lie.x+8,gy+20,G.lie.z+6); sun.target.position.set(G.lie.x,gy,G.lie.z);
   }
@@ -1757,7 +1873,7 @@ function frame(now){
 }
 
 /* test hook (only with ?debug in the URL) */
-if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),disc:()=>discObj,cam:()=>camera,resume:()=>resumePlayer(),throwAt:p=>doThrow(p),fl:()=>fl};
+if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),disc:()=>discObj,cam:()=>camera,resume:()=>resumePlayer(),throwAt:p=>doThrow(p),fl:()=>fl,ds:()=>discScreen()};
 /* boot */
 G.arm=store.get("dg-arm-Shane")||300;
 renderStart(); camera.position.set(0,30,40); camera.lookAt(0,0,0);
