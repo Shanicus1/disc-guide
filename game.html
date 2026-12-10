@@ -1469,10 +1469,10 @@ function replayStep(dt,now){
   } else if(RP.phase==="hold"){ camLook.lerp(new THREE.Vector3(B.x,B.y+.7,B.z),1-Math.exp(-dt*3)); camera.lookAt(camLook); if(RP.t>.9) endReplay(); }
 }
 function aiLanded(){
-  const r=fl.sim.result, cb=fl.cb; AI.trails.push(fl.sim.pts.map(p=>[p.x,p.z])); fl=null;
+  const r=fl.sim.result, cb=fl.cb, fpts=fl.sim.pts, ffrom=fl.from; AI.trails.push(fpts.map(p=>[p.x,p.z])); fl=null;
   if(r.type==="chains"){ AI.holed=true; AI.done[G.hi]=true; aiPlace(); say(`${AI.name} holes out!`,`${AI.sh} throw${AI.sh>1?"s":""}`,1600); updateHud(); setTimeout(cb,1400); return; }
   let lie={x:r.sx,z:r.sz}, note="";
-  const pen=r.water?null:penaltyFor(fl.sim.pts,fl.from,r,!AI.mandoDone);
+  const pen=r.water?null:penaltyFor(fpts,ffrom,r,!AI.mandoDone);
   if(pen&&pen.kind==="mando-ok") AI.mandoDone=true; else if(pen){ AI.sh++; AI.strokes[G.hi]=AI.sh; lie=pen.lie; note=pen.kind==="ob"?" · OB, +1":" · missed mando, +1"; }
   if(r.water){ AI.sh++; AI.strokes[G.hi]=AI.sh; const p=H.pond, a=Math.atan2(AI.lie.z-p.z,AI.lie.x-p.x); lie={x:p.x+Math.cos(a)*(p.r+2),z:p.z+Math.sin(a)*(p.r+2)}; note=" · splash, +1"; }
   if(r.type==="trunk") note=" · hit a tree";
