@@ -367,13 +367,18 @@ function buildHole(h){
   const cones=new THREE.InstancedMesh(coneG,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),trees.length*2);
   const M=new THREE.Matrix4(), q=new THREE.Quaternion(), S=new THREE.Vector3(), P=new THREE.Vector3(), cc=new THREE.Color();
   trees.forEach((t,i)=>{
-    const gy=groundY(t.x,t.z); t.y=gy;
-    M.compose(P.set(t.x,gy-.3,t.z),q,S.set(t.tr,t.h*.42,t.tr)); trunks.setMatrixAt(i,M);
-    M.compose(P.set(t.x,gy+t.h*.22,t.z),q,S.set(t.r,t.h*.62,t.r)); cones.setMatrixAt(i*2,M);
-    M.compose(P.set(t.x,gy+t.h*.55,t.z),q,S.set(t.r*.7,t.h*.45,t.r*.7)); cones.setMatrixAt(i*2+1,M);
-    cc.setHSL(.29+t.hue*.06,.45+t.hue*.15,.17+t.hue*.09); cones.setColorAt(i*2,cc); cones.setColorAt(i*2+1,cc.offsetHSL(0,0,.03));
+    const gy=groundY(t.x,t.z); t.y=gy; t.i=i;
+    M.compose(P.set(t.x,gy-.3,t.z),q,S.set(t.tr,t.h*.42,t.tr)); trunks.setMatrixAt(i,M); t.mT=M.clone();
+    M.compose(P.set(t.x,gy+t.h*.22,t.z),q,S.set(t.r,t.h*.62,t.r)); cones.setMatrixAt(i*2,M); t.mC1=M.clone();
+    M.compose(P.set(t.x,gy+t.h*.55,t.z),q,S.set(t.r*.7,t.h*.45,t.r*.7)); cones.setMatrixAt(i*2+1,M); t.mC2=M.clone();
+    cc.setHSL(.29+t.hue*.06,.45+t.hue*.15,.17+t.hue*.09); cones.setColorAt(i*2,cc); t.col=cc.clone(); cones.setColorAt(i*2+1,cc.offsetHSL(0,0,.03));
   });
   holeGroup.add(trunks,cones);
+  // see-through copies for trees that block the view
+  const FMAX=80;
+  const trunksF=new THREE.InstancedMesh(trunkG,new THREE.MeshStandardMaterial({color:0x5a3d28,roughness:1,transparent:true,opacity:.18,depthWrite:false}),FMAX);
+  const conesF=new THREE.InstancedMesh(coneG,new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.16,depthWrite:false}),FMAX*2);
+  trunksF.count=0; conesF.count=0; trunksF.renderOrder=conesF.renderOrder=2; holeGroup.add(trunksF,conesF);
   // spatial grid for collisions
   const grid=new Map(), CS=8, key=(i,j)=>i+","+j;
   trees.forEach(t=>{const i=Math.floor(t.x/CS),j=Math.floor(t.z/CS); if(!grid.has(key(i,j)))grid.set(key(i,j),[]); grid.get(key(i,j)).push(t);});
@@ -389,7 +394,8 @@ function buildHole(h){
   // aim line
   const aimGeo=new THREE.BufferGeometry(); aimGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(40*3),3));
   const aimLine=new THREE.Line(aimGeo,new THREE.LineDashedMaterial({color:0xffffff,dashSize:.6,gapSize:.5,transparent:true,opacity:.8})); aimLine.frustumCulled=false; holeGroup.add(aimLine);
-  H={h,path,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,aimLine,bounds:{minX,maxX,minZ,maxZ},teeY};
+  H={h,path,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,aimLine,bounds:{minX,maxX,minZ,maxZ},teeY,
+     trunks,cones,trunksF,conesF,faded:[],FMAX};
 }
 function newTree(x,z,f,r,inside){ const h=lerp(f.h[0],f.h[1],r())*(inside?.8:1); return {x,z,h,r:lerp(f.r[0],f.r[1],r())*(h/22*.5+.6),tr:.22+r()*.22,hue:r()}; }
 
@@ -425,39 +431,72 @@ function simulate(d,power,aimDeg,rel,dir){
   const th2=th+err*Math.PI/180, A2={x:Math.sin(th2),z:-Math.cos(th2)}, R2={x:Math.cos(th2),z:Math.sin(th2)};
   const e=effective(d,G.arm*Math.min(power,1.08),head,cross,rel,G.wx.rain);
   const Dm=e.dist*FT, Hh=(3.2+d[2]*1.1+Math.min(d[1],e.P)*.25)*e.H*clamp(power,.35,1.1), T=2.2+Dm/26;
-  const g0=h.groundY(lie.x,lie.z), pts=[]; let prev=null, result=null;
-  const N=260;
-  for(let i=0;i<=N*1.8;i++){
-    const u=i/N; let x,y,z;
-    if(u<=1){ const p=1-Math.pow(1-u,1.5), fwd=p*Dm, lat=lateralFt(e,p,dir)*FT, q=Math.pow(p,.8);
-      x=lie.x+A2.x*fwd+R2.x*lat; z=lie.z+A2.z*fwd+R2.z*lat; y=g0+1.5*(1-p)+Hh*Math.sin(Math.PI*q); }
-    else { const a=pts[pts.length-1], b=pts[pts.length-2]; x=a.x+(a.x-b.x)*.9; z=a.z+(a.z-b.z)*.9; y=a.y+(a.y-b.y)*1.05-.01; }
-    const t=u*T, pt={x,y,z,t}; pts.push(pt);
-    if(i<3) continue;
-    // chains
-    const db=Math.hypot(x-h.B.x,z-h.B.z);
-    if(db<.32&&y>h.B.y+.5&&y<h.B.y+1.5){ result={type:"chains",x:h.B.x,z:h.B.z}; break; }
-    if(db<.5&&y>h.B.y&&y<h.B.y+1.6){ result={type:"metal",x:h.B.x+(r()-.5)*1.6,z:h.B.z+(r()-.5)*1.6}; break; }
-    // trees
-    let hit=null;
-    for(const tr of h.near(x,z)){
-      const dd=Math.hypot(x-tr.x,z-tr.z), rel=y-tr.y;
-      if(rel<tr.h*.32&&dd<tr.tr+.12){hit=tr;break;}
-      if(rel>tr.h*.22&&rel<tr.h){ const rad=tr.r*(1-(rel-tr.h*.22)/(tr.h*.78)); if(dd<rad*.92&&r()<.22){hit=tr;break;} }
+  const g0=h.groundY(lie.x,lie.z), N=260, DR=.11;   // DR: disc radius (m)
+  // the unobstructed flight, relative to the lie
+  const model=u=>{ const p=1-Math.pow(1-u,1.5), fwd=p*Dm, lat=lateralFt(e,p,dir)*FT, q=Math.pow(p,.8);
+    return {x:A2.x*fwd+R2.x*lat, y:1.5*(1-p)+Hh*Math.sin(Math.PI*q), z:A2.z*fwd+R2.z*lat}; };
+  // step along the model's motion, so branches can bend and slow what's left of the flight
+  let px=lie.x, py=g0+1.5, pz=lie.z, phi=0, k=1, mPrev=model(0), dm=null, result=null, brushed=0;
+  const pts=[{x:px,y:py,z:pz,t:0}], dt=T/N;
+  for(let i=1;i<=N*1.8&&!result;i++){
+    const u=i/N;
+    if(u<=1){ const m=model(u); dm={x:m.x-mPrev.x,y:m.y-mPrev.y,z:m.z-mPrev.z}; mPrev=m; }
+    else { dm={x:dm.x*.98,y:dm.y*1.05-.01,z:dm.z*.98}; }            // past the model's end: keep gliding down
+    const c=Math.cos(phi), sn=Math.sin(phi);
+    let dx=(dm.x*c-dm.z*sn)*k, dz=(dm.x*sn+dm.z*c)*k, dy=dm.y>0?dm.y*k:dm.y;
+    let nx=px+dx, ny=py+dy, nz=pz+dz;
+    const t=pts[pts.length-1].t+dt;
+    // basket
+    const db=Math.hypot(nx-h.B.x,nz-h.B.z);
+    if(db<.32&&ny>h.B.y+.5&&ny<h.B.y+1.5){ result={type:"chains",x:h.B.x,z:h.B.z}; pts.push({x:h.B.x,y:h.B.y+1.05,z:h.B.z,t}); break; }
+    if(db<.5&&ny>h.B.y&&ny<h.B.y+1.6){ result={type:"metal",x:h.B.x+(r()-.5)*1.6,z:h.B.z+(r()-.5)*1.6}; pts.push({x:nx,y:ny,z:nz,t}); break; }
+    const nearT=h.near(nx,nz);
+    // trunks: exact segment-vs-circle test, so a disc can curve past by a few inches
+    let hitT=null, best=1e9;
+    for(const tr of nearT){
+      const hy=ny-tr.y; if(hy<-.2||hy>tr.h*.9) continue;
+      const rad=tr.tr*(1-.7*Math.max(0,hy)/(tr.h*.9))+DR;
+      const sx=nx-px, sz=nz-pz, L2=sx*sx+sz*sz||1e-9; let q=((tr.x-px)*sx+(tr.z-pz)*sz)/L2; q=clamp(q,0,1);
+      const cx=px+sx*q, cz=pz+sz*q, dd=Math.hypot(cx-tr.x,cz-tr.z);
+      if(dd<rad&&q<best){best=q; hitT={tr,q,cx,cz,rad};}
     }
-    if(hit){ const back=1+r()*2.5, vx=x-(prev?prev.x:x), vz=z-(prev?prev.z:z), vl=Math.hypot(vx,vz)||1;
-      result={type:"tree",x:x-vx/vl*back+(r()-.5)*2,z:z-vz/vl*back+(r()-.5)*2}; break; }
+    if(hitT){
+      const {tr,cx,cz,rad}=hitT, hy=py+(ny-py)*hitT.q;
+      let nxn=cx-tr.x, nzn=cz-tr.z, nl=Math.hypot(nxn,nzn)||1; nxn/=nl; nzn/=nl;
+      const ax=tr.x+nxn*rad, az=tr.z+nzn*rad;                      // contact point on the bark
+      const vx=dx, vz=dz, vd=vx*nxn+vz*nzn, rx=vx-2*vd*nxn, rz=vz-2*vd*nzn, rl=Math.hypot(rx,rz)||1;
+      const glance=1-Math.abs(vd)/(Math.hypot(vx,vz)||1);           // glancing hits carry on further
+      const go=(.4+r()*1.2)+glance*3;
+      let ex=ax+rx/rl*go, ez=az+rz/rl*go;
+      pts.push({x:ax,y:hy,z:az,t});
+      const steps=8; for(let s2=1;s2<=steps;s2++){ const f=s2/steps, gx=lerp(ax,ex,f), gz=lerp(az,ez,f);
+        pts.push({x:gx,z:gz,y:lerp(hy,h.groundY(gx,gz)+.03,f*f)+Math.sin(Math.PI*f)*.3,t:t+f*.6}); }
+      result={type:"trunk",x:ex,z:ez,tree:tr}; break;
+    }
+    // canopy: needles and small branches nudge, slow and drop the disc
+    for(const tr of nearT){
+      const rel=ny-tr.y; if(rel<tr.h*.22||rel>tr.h) continue;
+      const rad=tr.r*(1-(rel-tr.h*.22)/(tr.h*.78)), dd=Math.hypot(nx-tr.x,nz-tr.z);
+      if(dd<rad*.95){ const depth=1-dd/rad;
+        phi+=(r()-.5)*.08*(.35+depth); k*=1-.011*(.5+depth); ny-=.025*depth; brushed++; }
+    }
+    if(k<.45){ // lost its speed in the branches: falls out of the tree
+      pts.push({x:nx,y:ny,z:nz,t});
+      const gy=h.groundY(nx,nz); for(let s2=1;s2<=6;s2++) pts.push({x:nx+(r()-.5)*.3,z:nz+(r()-.5)*.3,y:lerp(ny,gy+.03,s2/6),t:t+s2*.12});
+      result={type:"branches",x:nx,z:nz}; break;
+    }
     // ground
-    if(y<=h.groundY(x,z)+.03){ result={type:"land",x,z,vx:x-prev.x,vz:z-prev.z}; break; }
-    prev=pt;
+    if(ny<=h.groundY(nx,nz)+.03){ ny=h.groundY(nx,nz)+.03; result={type:"land",x:nx,z:nz,vx:dx,vz:dz}; }
+    pts.push({x:nx,y:ny,z:nz,t}); px=nx; py=ny; pz=nz;
   }
   if(!result){ const a=pts[pts.length-1]; result={type:"land",x:a.x,z:a.z,vx:0,vz:0}; }
-  // skid after landing
+  result.brushed=brushed; result.bent=Math.abs(phi);
+  // skid after landing (stops at trunks)
   if(result.type==="land"){
-    const vl=Math.hypot(result.vx,result.vz)||1, skid=(.8+Math.min(d[1],e.P)*.22)*(1-.35*G.wx.rain)*(.6+r()*.8);
+    const vl=Math.hypot(result.vx,result.vz)||1, skid=(.8+Math.min(d[1],e.P)*.22)*(1-.35*G.wx.rain)*(.6+r()*.8)*k;
     let sx=result.x, sz=result.z;
-    for(let k=0;k<12;k++){ const nx=sx+result.vx/vl*skid/12, nz=sz+result.vz/vl*skid/12;
-      if(h.near(nx,nz).some(t=>Math.hypot(nx-t.x,nz-t.z)<t.tr+.15)) break; sx=nx; sz=nz; }
+    for(let s2=0;s2<12;s2++){ const nx=sx+result.vx/vl*skid/12, nz=sz+result.vz/vl*skid/12;
+      if(h.near(nx,nz).some(t=>Math.hypot(nx-t.x,nz-t.z)<t.tr+DR)) break; sx=nx; sz=nz; }
     result.sx=sx; result.sz=sz;
   } else { result.sx=result.x; result.sz=result.z; }
   if(h.pond&&result.type!=="chains"&&Math.hypot(result.sx-h.pond.x,result.sz-h.pond.z)<h.pond.r){ result.water=true; }
@@ -622,7 +661,9 @@ function finishFlight(){
   G.trails.push(fl.sim.pts.map(p=>[p.x,p.z]));
   let lie={x:r.sx,z:r.sz}, note="";
   if(r.type==="chains"){ holeOut(true); return; }
-  if(r.type==="tree") note=["Tree kick!","Wood!","Branch city.","Fir tree says no."][Math.floor(Math.random()*4)];
+  if(r.type==="trunk") note=["Tree kick!","Wood!","Right off the trunk.","Fir tree says no."][Math.floor(Math.random()*4)];
+  if(r.type==="branches") note="Stuck in the branches… it drops.";
+  if(r.type==="land"&&r.bent>.12) note="Clipped some branches";
   if(r.type==="metal") note="Clank! Off the cage.";
   if(r.water){ G.strokesHole++; G.strokes[G.hi]=G.strokesHole; note="Splash! +1 penalty";
     const p=H.pond, a=Math.atan2(G.lie.z-p.z,G.lie.x-p.x);   // drop zone: pond edge on the side you threw from
@@ -711,6 +752,34 @@ function aimCam(dt,snap){
   a.needsUpdate=true; H.aimLine.computeLineDistances(); H.aimLine.visible=true;
 }
 
+
+/* ===================== see-through trees ===================== */
+const ZERO=new THREE.Matrix4().makeScale(0,0,0);
+let fadeAt=0;
+function updateFade(from,to,now){
+  if(now-fadeAt<110) return; fadeAt=now;
+  const sx=to.x-from.x, sz=to.z-from.z, L2=sx*sx+sz*sz||1e-9, pick=[];
+  const cand=new Set(); const L=Math.sqrt(L2), n=Math.ceil(L/6)+1;
+  for(let i=0;i<=n;i++){ const f=i/n; H.near(from.x+sx*f,from.z+sz*f).forEach(t=>cand.add(t)); }
+  cand.forEach(t=>{
+    let q=((t.x-from.x)*sx+(t.z-from.z)*sz)/L2; q=clamp(q,0,1);
+    const d=Math.hypot(from.x+sx*q-t.x,from.z+sz*q-t.z), yAt=lerp(from.y,to.y,q)-t.y;
+    const rad=yAt<t.h*.22?t.r+.4:t.r*(1-(yAt-t.h*.22)/(t.h*.78))+.6;
+    if(d<Math.max(rad,t.tr+.6)&&q<.97) pick.push(t);
+  });
+  pick.length=Math.min(pick.length,H.FMAX);
+  const same=pick.length===H.faded.length&&pick.every((t,i)=>t===H.faded[i]); if(same) return;
+  H.faded.forEach(t=>{ H.trunks.setMatrixAt(t.i,t.mT); H.cones.setMatrixAt(t.i*2,t.mC1); H.cones.setMatrixAt(t.i*2+1,t.mC2); });
+  pick.forEach((t,j)=>{
+    H.trunks.setMatrixAt(t.i,ZERO); H.cones.setMatrixAt(t.i*2,ZERO); H.cones.setMatrixAt(t.i*2+1,ZERO);
+    H.trunksF.setMatrixAt(j,t.mT); H.conesF.setMatrixAt(j*2,t.mC1); H.conesF.setMatrixAt(j*2+1,t.mC2);
+    H.conesF.setColorAt(j*2,t.col); H.conesF.setColorAt(j*2+1,t.col);
+  });
+  H.trunksF.count=pick.length; H.conesF.count=pick.length*2;
+  [H.trunks,H.cones,H.trunksF,H.conesF].forEach(m=>{m.instanceMatrix.needsUpdate=true; if(m.instanceColor)m.instanceColor.needsUpdate=true;});
+  H.faded=pick;
+}
+
 /* ===================== main loop ===================== */
 let last=performance.now();
 function frame(now){
@@ -748,6 +817,7 @@ function frame(now){
     const f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
     const want=pos.clone().addScaledVector(f,-3.2).add(new THREE.Vector3(0,1.1,0)); want.y=Math.max(want.y,H.groundY(want.x,want.z)+1);
     camera.position.lerp(want,1-Math.exp(-dt*4)); camLook.lerp(pos.clone().addScaledVector(f,3),1-Math.exp(-dt*8)); camera.lookAt(camLook);
+    updateFade(camera.position,pos,now);
     H.aimLine.visible=false;
     const dPin=Math.hypot(pos.x-H.B.x,pos.z-H.B.z)/FT; $("h-dist").innerHTML=`<b>${Math.round(dPin)}</b> ft to pin`;
     if(fl.t>=T){ fl.t=T; finishFlight(); }
@@ -755,18 +825,21 @@ function frame(now){
     const P=fl.putt; fl.t+=dt; const u=clamp(fl.t/P.T,0,1);
     const x=lerp(P.start.x,P.end.x,u), z=lerp(P.start.z,P.end.z,u), y=lerp(P.start.y,P.end.y,u)+Math.sin(Math.PI*u)*.5;
     discObj.position.set(x,y,z); discObj.userData.spin.rotation.y-=dt*8;
-    aimCam(dt,false); H.aimLine.visible=false;
+    aimCam(dt,false); H.aimLine.visible=false; updateFade(camera.position,{x,y,z},now);
     if(u>=1){ fl=null;
       if(P.ok){ discObj.position.set(H.B.x,H.B.y+.72,H.B.z); holeOut(false); }
       else { G.lie={x:P.end.x,z:P.end.z}; say("Spit out!",`${Math.round(distPinFt())} ft comeback`,1300); G.state="landed";
         setTimeout(()=>{ G.aim=aimToPin(); updateHud(); drawMini(); setupAimState(); placeDiscAtLie(); },1100); } }
   } else if(G.state==="aim"||G.state==="meter"||G.state==="putt"||G.state==="puttmeter"){
     aimCam(dt,false); discObj.userData.spin.rotation.y-=dt*.6;
+    { const th=G.aim*Math.PI/180, gy=H.groundY(G.lie.x,G.lie.z); updateFade(camera.position,{x:G.lie.x+Math.sin(th)*6,y:gy+1.4,z:G.lie.z-Math.cos(th)*6},now); }
     const gy=H.groundY(G.lie.x,G.lie.z); sun.position.set(G.lie.x+8,gy+20,G.lie.z+6); sun.target.position.set(G.lie.x,gy,G.lie.z);
   }
   renderer.render(scene,camera);
 }
 
+/* test hook (only with ?debug in the URL) */
+if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true)};
 /* boot */
 G.arm=store.get("dg-arm-Shane")||300;
 renderStart(); camera.position.set(0,30,40); camera.lookAt(0,0,0);
