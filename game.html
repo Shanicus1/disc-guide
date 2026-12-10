@@ -30,8 +30,19 @@
   #mini{position:absolute;right:max(10px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 64px);width:96px;height:150px;border-radius:12px;border:1px solid var(--line);background:rgba(14,21,17,.6)}
   #aibtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 146px);padding:6px 10px;font-size:.8rem;border-color:rgba(200,160,255,.5)}
   #sndbtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 184px);padding:6px 10px;font-size:.8rem}
-  #shotbtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 222px);padding:6px 10px;font-size:.8rem}
-  #shotbtn.on{background:rgba(242,194,48,.35)}
+  /* throw-style buttons: game-style stack on the left, icons show how the hand holds the disc */
+  #styles{position:absolute;left:max(10px,env(safe-area-inset-left));bottom:300px;display:flex;gap:8px;align-items:flex-end;transition:opacity .2s}
+  #styles.off{opacity:0;pointer-events:none}
+  #styles .sg{display:flex;flex-direction:column;gap:6px}
+  #styles .sg.hide{display:none}
+  .sb{width:52px;height:52px;border-radius:14px;border:1.5px solid rgba(255,255,255,.22);background:rgba(14,21,17,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 0 3px;color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.35)}
+  .sb svg{width:32px;height:32px;display:block}
+  .sb span{font-size:.58rem;font-weight:700;letter-spacing:.02em;line-height:1;margin-top:1px;opacity:.85}
+  .sb.on{border-color:var(--orange);background:rgba(255,122,26,.3);box-shadow:0 0 0 2px rgba(255,122,26,.35),0 3px 10px rgba(0,0,0,.35)}
+  .sb.on span{opacity:1}
+  .sb:active{transform:scale(.94)}
+  @media (max-height:740px){ .sb{width:46px;height:44px;border-radius:12px} .sb svg{width:26px;height:26px} .sb span{font-size:.52rem} #styles .sg{gap:5px} }
   #aibtn.on{background:rgba(120,70,190,.55)}
   #cardbtn{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 108px);padding:6px 10px;font-size:.8rem}
   /* center message */
@@ -114,13 +125,27 @@
   <button id="cardbtn" class="glass">Scorecard <span id="h-score">E</span></button>
   <button id="aibtn" class="glass">Play vs AI</button>
   <button id="sndbtn" class="glass">Sound on</button>
-  <button id="shotbtn" class="glass">Shot: Air</button>
+  <div id="styles" aria-label="Throw style">
+    <div class="sg" id="seg-dir"><button class="sb on" data-v="1" aria-label="Backhand: thumb on top, fingers curled under the rim"><svg viewBox="0 0 40 40"><path d="M25 6 Q35 9 36 18" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/><path d="M36 18 l-3-2 M36 18 l1.5-3" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/>
+<ellipse cx="22" cy="22" rx="15" ry="5" fill="#ff7a1a" stroke="#ffd2a8" stroke-width=".8"/><rect x="2" y="15" width="9" height="19" rx="4" fill="#f1c27d" stroke="#7a4a22" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M6 32 q4 2 7 0 M6 29 q4 2 7 0 M6 26 q4 2 7 0 M6 23 q4 2 7 0" fill="none" stroke="#7a4a22" stroke-width="1.1"/>
+<path d="M9 17 Q14 14 21 17" fill="none" stroke="#f1c27d" stroke-width="3.2" stroke-linecap="round"/><path d="M9 17 Q14 14 21 17" fill="none" stroke="#7a4a22" stroke-width=".7" stroke-linecap="round" opacity=".6"/></svg><span>Backhand</span></button><button class="sb" data-v="-1" aria-label="Forehand: two fingers under the rim, thumb on top"><svg viewBox="0 0 40 40"><path d="M15 6 Q5 9 4 18" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/><path d="M4 18 l3-2 M4 18 l-1.5-3" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/>
+<ellipse cx="18" cy="21" rx="15" ry="5" fill="#ff7a1a" stroke="#ffd2a8" stroke-width=".8"/><path d="M32 24 L17 25 M32 27 L18 28.5" fill="none" stroke="#f1c27d" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M32 24 L17 25 M32 27 L18 28.5" fill="none" stroke="#7a4a22" stroke-width=".6" opacity=".6"/>
+<rect x="29" y="16" width="9" height="17" rx="4" fill="#f1c27d" stroke="#7a4a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M31 17 Q26 14 21 16.5" fill="none" stroke="#f1c27d" stroke-width="3.2" stroke-linecap="round"/></svg><span>Forehand</span></button></div>
+    <div class="sg" id="seg-shot"><button class="sb on" data-s="air" aria-label="Normal flight"><svg viewBox="0 0 40 40"><path d="M4 34 C14 30 10 18 20 14 S32 10 36 4" fill="none" stroke="#9fd3ff" stroke-width="1.4" stroke-dasharray="2.5 2.5"/>
+<ellipse cx="20" cy="15" rx="11" ry="3.6" fill="#ff7a1a" stroke="#ffd2a8" stroke-width=".8"/><ellipse cx="20" cy="14" rx="7" ry="1.6" fill="#ffb066"/></svg><span>Air</span></button><button class="sb" data-s="roller" aria-label="Roller: released on edge"><svg viewBox="0 0 40 40"><line x1="2" y1="36" x2="38" y2="36" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>
+<path d="M24 33 Q32 33 36 26" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/><path d="M36 26 l-3 .5 M36 26 l-.3 3" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/>
+<ellipse cx="19" cy="20" rx="5" ry="14" fill="#ff7a1a" stroke="#ffd2a8" stroke-width=".8"/><ellipse cx="18" cy="20" rx="2" ry="10" fill="#ffb066"/>
+<rect x="5" y="12" width="9" height="15" rx="4" fill="#f1c27d" stroke="#7a4a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 14 Q13 11 18 13" fill="none" stroke="#f1c27d" stroke-width="3" stroke-linecap="round"/></svg><span>Roller</span></button><button class="sb" data-s="grenade" aria-label="Grenade: overhead, upside down"><svg viewBox="0 0 40 40"><path d="M27 34 Q39 22 31 6" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/><path d="M31 6 l-.5 3.5 M31 6 l3 2" fill="none" stroke="#9fd3ff" stroke-width="1.6" stroke-linecap="round"/>
+<ellipse cx="18" cy="11" rx="14" ry="4.6" fill="#ff7a1a" stroke="#ffd2a8" stroke-width=".8"/><ellipse cx="18" cy="11.6" rx="10" ry="2.8" fill="#a8460f"/>
+<rect x="3" y="13" width="9" height="20" rx="4" fill="#f1c27d" stroke="#7a4a22" stroke-width="1.2" stroke-linejoin="round"/><path d="M6 14 Q9 9 13 11" fill="none" stroke="#f1c27d" stroke-width="3" stroke-linecap="round"/></svg><span>Grenade</span></button></div>
+  </div>
   <div id="msg"><div class="big" id="msg-big"></div><div class="small" id="msg-small"></div></div>
 
   <div id="ctl" class="glass">
     <div id="discs"></div>
     <div class="row">
-      <div class="seg" id="seg-dir"><button data-v="1" class="on">BH</button><button data-v="-1">FH</button></div>
       <div class="relbox"><button class="iconbtn sm" id="rel-l" aria-label="Rotate disc counterclockwise">⟲</button><button id="rel-v" class="relv" aria-label="Release angle, tap to cycle"><svg viewBox="-24 -13 48 26"><line x1="-22" y1="9" x2="22" y2="9" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/><g id="rel-g"><ellipse rx="17" ry="3.6" fill="#ff7a1a"/><ellipse rx="17" ry="1.2" cy="-1.2" fill="#ffb066"/></g></svg><span id="rel-t">Flat</span></button><button class="iconbtn sm" id="rel-r" aria-label="Rotate disc clockwise">⟳</button></div>
       <div class="spacer"></div>
       <button class="iconbtn" id="aim-l" aria-label="Aim left">◀</button><div class="ud"><button class="iconbtn" id="aim-u" aria-label="Aim higher">▲</button><button class="iconbtn" id="aim-d" aria-label="Aim lower">▼</button></div><button class="iconbtn" id="aim-r" aria-label="Aim right">▶</button>
@@ -700,7 +725,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
   const th2=th+err*Math.PI/180, A2={x:Math.sin(th2),z:-Math.cos(th2)}, R2={x:Math.cos(th2),z:Math.sin(th2)};
   const e=effective(d,(opt.arm||G.arm)*Math.min(power,1.08),head,0,rel,G.wx.rain);   // head/tail changes stability at launch
   // launch angle: higher = taller, a bit shorter, stalls into more fade; lower = flatter and skips further
-  const lf=opt.loft??G.loft; e.dist*=1-.07*Math.abs(lf); e.f+=.5*Math.max(0,lf);
+  const lf=opt.loft??G.loft; e.dist*=(1-.07*Math.min(1,Math.abs(lf)))*(1-.12*Math.max(0,lf-1))*(1-.28*Math.max(0,-lf-1));   // very steep: loses distance; nose-down: hits the ground early e.f+=.5*Math.max(0,lf);
   const style=opt.style||G.style||"air";
   let Dm=e.dist*FT, Hh=Math.max(.5,(1.6+d[2]*.55+Math.min(d[1],e.P)*.2)*e.H*clamp(power,.12,1.1)*(1+(lf>0?.75:.45)*lf));
   if(style==="roller"){ Dm*=.32; Hh=.35+Math.min(Hh,2)*.25; }            // roller: low, short air phase, then it rolls
@@ -797,7 +822,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
         pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+.2*Math.abs(Math.sin(b))+.03,t:tl+f*.45,m:"fall",bank:b}); }
       result.pose=end; result.rolled=true;
     } else {
-      const S=(style==="grenade"?.15:(.8+Math.min(d[1],e.P)*.22)*(1-.35*G.wx.rain)*(.6+r()*.8)*k*(1+1.2*Math.max(0,-lf))), Ts=clamp(2*S/v0,.25,1.6);
+      const S=(style==="grenade"?.15:(.8+Math.min(d[1],e.P)*.22)*(1-.35*G.wx.rain)*(.6+r()*.8)*k*(1+1.2*Math.min(1.5,Math.max(0,-lf)))), Ts=clamp(2*S/v0,.25,1.6);
       const bank=result.pose;
       for(let i2=1;i2<=14;i2++){ const f=i2/14, sNow=S*(1-(1-f)*(1-f)), nx=result.x+Math.sin(head)*sNow, nz=result.z+Math.cos(head)*sNow;
         if(blocked(nx,nz)) break; sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+.03,t:t0+Ts*f,m:"skid",bank}); }
@@ -884,7 +909,7 @@ function updateHud(){
   const h=G.holes[G.hi], c=G.course;
   $("h-course").textContent=c.name; $("h-hole").textContent=`Hole ${h.n}/${G.holes.length} · Par ${h.par}`;
   const la=Math.round(8+G.loft*10);
-  $("h-dist").innerHTML=`<b>${Math.round(distPinFt())}</b> ft to pin · throw ${G.strokesHole+1}<br><span style="color:var(--muted)">Launch ${la}° ${G.loft>.35?"(high)":G.loft<-.35?"(low)":""}</span>`;
+  $("h-dist").innerHTML=`<b>${Math.round(distPinFt())}</b> ft to pin · throw ${G.strokesHole+1}<br><span style="color:var(--muted)">Launch ${la}° ${G.loft>1.4?"(very high)":G.loft>.35?"(high)":G.loft<-1.4?"(nose down)":G.loft<-.35?"(low)":""}</span>`;
   const tp=toPar(); $("h-score").textContent=tp===0?"E":tp>0?"+"+tp:tp;
   const ap=aiToPar(), ab=$("aibtn"); ab.classList.toggle("on",AI.on);
   ab.textContent=AI.on?`AI: ${AI.name} ${ap===0?"E":ap>0?"+"+ap:ap}${AI.holed?" ✓":` · ${Math.round(aiDistFt())} ft`}`:"Play vs AI";
@@ -944,12 +969,13 @@ view.addEventListener("pointerdown",e=>{ if(G.state==="flyover"){ endFlyover(); 
 view.addEventListener("pointermove",e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
   if(!drag.mode&&Math.hypot(dx,dy)>6) drag.mode=Math.abs(dx)>=Math.abs(dy)?"aim":"loft";
   if(drag.mode==="aim") G.aim=drag.a+dx*.25;
-  if(drag.mode==="loft"&&G.state==="aim") G.loft=clamp(drag.l-dy*.006,-1,1);
+  if(drag.mode==="loft"&&G.state==="aim") G.loft=clamp(drag.l-dy*.006,-LOFT_MAX,LOFT_MAX);
   updateHud(); drawMini(); markGuide(); });
 view.addEventListener("pointerup",()=>{ drag=null; });
 let holdT=null;
 function nudge(d){ if(busy()) return; G.aim+=d; updateHud(); drawMini(); markGuide(); }
-function lift(d){ if(G.state!=="aim") return; G.loft=clamp(G.loft+d,-1,1); updateHud(); markGuide(); }
+const LOFT_MAX=2.5;   // ±25° around the 8° default: -17° to 33°
+function lift(d){ if(G.state!=="aim") return; G.loft=clamp(G.loft+d,-LOFT_MAX,LOFT_MAX); updateHud(); markGuide(); }
 [["aim-u",.1],["aim-d",-.1]].forEach(([id,d])=>{ const b=$(id);
   b.addEventListener("pointerdown",e=>{ e.preventDefault(); lift(d); holdT=setInterval(()=>lift(d*.5),80); });
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>clearInterval(holdT))); });
@@ -1111,9 +1137,14 @@ function aiFinishHole(cb){ // you're done: Sasquatch plays out the hole (picks u
 }
 function resumePlayer(){ G.easeUntil=performance.now()+900; G.aim=aimToPin(); updateHud(); drawMini(); setupAimState(); placeDiscAtLie(); }
 const SHOTS={air:["Air","Normal flight"],roller:["Roller","Low release on edge: short flight, then it rolls. Overstable discs curl back, understable ones roll further."],grenade:["Grenade","Overhead, upside down: tall and short, curves hard, then dives and lands upside down."]};
-$("shotbtn").onclick=()=>{ if(busy()) return; const k=Object.keys(SHOTS); G.style=k[(k.indexOf(G.style)+1)%k.length];
-  $("shotbtn").textContent="Shot: "+SHOTS[G.style][0]; $("shotbtn").classList.toggle("on",G.style!=="air"); say(SHOTS[G.style][0],SHOTS[G.style][1],1800);
-  if(G.state==="aim"){ suggestStart(); markGuide(); } };
+document.querySelectorAll("#seg-shot .sb").forEach(b=>b.onclick=()=>{ if(busy()) return; G.style=b.dataset.s;
+  document.querySelectorAll("#seg-shot .sb").forEach(x=>x.classList.toggle("on",x===b)); say(SHOTS[G.style][0],SHOTS[G.style][1],1800);
+  if(G.state==="aim"){ suggestStart(); markGuide(); } });
+// keep the style stack just above the control panel; hide it while the disc is in the air, and the shot column when putting
+const stylesEl=$("styles"), placeStyles=()=>{ const c=$("ctl"); stylesEl.style.bottom=(innerHeight-c.getBoundingClientRect().top+10)+"px"; };
+new ResizeObserver(placeStyles).observe($("ctl")); addEventListener("resize",placeStyles);
+function syncStyles(){ const st=G.state, show=["aim","meter","putt","puttmeter"].includes(st); stylesEl.classList.toggle("off",!show);
+  $("seg-shot").classList.toggle("hide",st==="putt"||st==="puttmeter"); }
 $("sndbtn").onclick=()=>{ audioInit(); setSound(!SND.on); };
 window.addEventListener("pointerdown",()=>{ if(SND.ctx) audioInit(); },{passive:true});
 $("aibtn").onclick=()=>{
@@ -1361,6 +1392,7 @@ function frame(now){
   { const h=G.holes[G.hi], mph=G.wx.mph+(G.wx.gust-G.wx.mph)*(.5+.5*Math.sin(now/1700)), w=windLocal(h,mph*.447);
     WX.uTime.value=now/1000; WX.uCam.value.copy(camera.position); WX.uWind.value.set(w.x,w.z);
     const l=Math.hypot(w.x,w.z)||1; WX.uWindDir.value.set(w.x/l,w.z/l); WX.uSway.value=clamp(mph/15,0,1.8); }
+  syncStyles();
   if(G.state!=="aim"&&G.state!=="meter"){ guideLine.visible=guideRing.visible=guideDots.visible=false; }
   if(G.state==="flyover"&&fly){
     fly.t+=dt; const u=clamp(fly.t/fly.T,0,1), e=u*u*(3-2*u), B=H.B;
