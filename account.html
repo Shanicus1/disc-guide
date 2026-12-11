@@ -63,22 +63,30 @@
   <div class="row"><button class="btn alt" id="crop-x" style="color:#fff;border-color:#fff4">Cancel</button><button class="btn orange" id="crop-ok">Use photo</button></div>
 </div>
 <script type="module">
-import { api, ready, catalog, typeOf } from "./accounts.js";
+import { api, ready, catalog, typeOf } from "./accounts.js?v=4";
 const $ = id => document.getElementById(id), app = $("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nums = d => `${+d.speed} | ${+d.glide} | ${+d.turn} | ${+d.fade}`;
 let me = null, player = null, bag = [], CAT = null;
 
+let booting = false;
 async function boot() {
+  if (booting) return; booting = true;
+  try { await bootInner(); }
+  catch (err) { console.error(err); app.innerHTML = `<h1>Something went wrong</h1><p class="err">${esc(err.message || err)}</p><p>Try reloading the page. If it keeps happening, send Shane a screenshot of this message.</p><button class="btn alt" id="so">Sign out</button>`;
+    $("so").onclick = async () => { await api.signOut(); me = null; boot(); }; }
+  finally { booting = false; }
+}
+async function bootInner() {
   if (!ready) { app.innerHTML = `<h1>Accounts aren't switched on yet</h1><p>The site owner still needs to connect the account service. Check back soon.</p>`; return; }
-  me = await api.user();
+  me = await Promise.race([api.user(), new Promise((_, rej) => setTimeout(() => rej(new Error("The account service didn't answer. Check your connection and reload.")), 12000))]);
   if (/reset=1/.test(location.search) && me) return showReset();
   if (!me) return showAuth("in");
   player = await api.player(me.id);
   if (!player) return showCreate();
   bag = await api.discs(me.id); showBag();
 }
-api.onAuth(u => { if (u && !me) { me = u; boot(); } });
+api.onAuth(u => { if (u && !me) boot(); });
 
 /* ---------- sign in / sign up ---------- */
 function showAuth(mode) {
@@ -93,7 +101,7 @@ function showAuth(mode) {
     try {
       if (mode === "up") { const r = await api.signUp(em, pw); if (r.needsConfirm) { app.innerHTML = `<h1>Check your email</h1><p>We sent a confirmation link to <b>${esc(em)}</b>. Tap it, and you'll come back here to set up your bag.</p>`; return; } }
       else await api.signIn(em, pw);
-      me = null; boot();
+      me = null; await boot();
     } catch (err) { $("er").textContent = err.message || String(err); } };
   const fg = $("fg"); if (fg) fg.onclick = async () => { const em = $("em").value.trim(); if (!em) { $("er").textContent = "Type your email first."; return; }
     try { await api.resetPassword(em); $("er").className = "ok"; $("er").textContent = "Password reset email sent."; } catch (err) { $("er").textContent = err.message; } };

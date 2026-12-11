@@ -24,7 +24,8 @@ export const api = {
     if (MOCK) { const d = M.init(); return d.session ? { id: d.session, email: d.users[d.session]?.email } : null; }
     const c = await client(); const { data } = await c.auth.getSession(); return data.session ? data.session.user : null;
   },
-  async onAuth(fn) { if (MOCK) return; const c = await client(); c.auth.onAuthStateChange((_e, s) => fn(s ? s.user : null)); },
+  // Supabase holds a lock while this callback runs: calling it again from inside would hang, so hand off to the next tick.
+  async onAuth(fn) { if (MOCK) return; const c = await client(); c.auth.onAuthStateChange((_e, s) => { const u = s ? s.user : null; setTimeout(() => fn(u), 0); }); },
   async signUp(email, password) {
     if (MOCK) { const d = M.init(); const id = "u" + Date.now(); d.users[id] = { email, password }; d.session = id; M.save(d); return { user: { id, email }, needsConfirm: false }; }
     const c = await client();

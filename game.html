@@ -2262,7 +2262,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="config.js"></script>
 <script type="module">
-import { api, ready } from "./accounts.js";
+import { api, ready } from "./accounts.js?v=4";
 if (ready) api.allBags().then(list => window.__addOnlinePlayers(list, new URLSearchParams(location.search).get("player"))).catch(e => console.warn("online bags", e));
 </script>
 </body>

@@ -39,7 +39,7 @@
 <script src="config.js"></script>
 <script type="module">
 // Everyone who has made an account, with their disc counts, straight from the account service.
-import { api, ready } from "./accounts.js";
+import { api, ready } from "./accounts.js?v=4";
 if (ready) {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const q = api.mock ? "&mock=1" : "";
