@@ -20,7 +20,9 @@ try {
   if (!p) throw new Error("That player wasn't found.");
   if (!discs.length) { msg.innerHTML = `<div><h2>${p.name.replace(/</g, "&lt;")} hasn't added any discs yet.</h2><p><a href="index.html">Back to all bags</a></p></div>`; throw null; }
   const cfg = guideConfig(p, discs), title = `${p.name}'s Disc Guide`.replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;");
-  const html = tpl.replace("__TITLE__", title).replace("const BAG=__BAG__;", "const BAG=" + JSON.stringify(cfg).replace(/<\//g, "<\\/") + ";");
+  const mine = (await api.user().catch(() => null))?.id === id;
+  const editBtn = mine ? `<a href="account.html" style="position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:99;background:#2f7d5b;color:#fff;font:700 15px system-ui,sans-serif;padding:12px 16px;border-radius:24px;text-decoration:none;box-shadow:0 4px 14px #0005">✏️ Edit bag</a>` : "";
+  const html = tpl.replace("__TITLE__", title).replace("</body>", editBtn + "</body>").replace("const BAG=__BAG__;", "const BAG=" + JSON.stringify(cfg).replace(/<\//g, "<\\/") + ";");
   document.open(); document.write(html); document.close();
 } catch (e) { if (e) msg.innerHTML = `<div><h2>${e.message}</h2><p><a href="index.html">Back to all bags</a></p></div>`; }
 </script>

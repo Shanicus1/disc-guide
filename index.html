@@ -30,8 +30,8 @@
   <p>Pick your bag. Each guide shows your discs' flight paths, a stability map, gaps to fill, a hole planner and a 3D flight replay.</p>
   <a class="card game" href="game.html"><div class="disc" style="background:radial-gradient(circle at 35% 35%,#ffb066,#ff7a1a)"></div><div><b>Play: West Sound Disc Golf</b><span>3D game on Kitsap, Jefferson &amp; Clallam County courses, with live wind and rain</span></div></a>
   <h2>Bags</h2>
-  <a class="card" href="shane.html"><div class="disc" style="background:#2f6ea8"></div><div><b>Shane</b><span>13 discs</span></div></a>
-  <a class="card" href="tyler.html"><div class="disc" style="background:#c2453b"></div><div><b>Tyler</b><span>15 discs</span></div></a>
+  <a class="card" id="static-shane" href="shane.html"><div class="disc" style="background:#2f6ea8"></div><div><b>Shane</b><span>13 discs</span></div></a>
+  <a class="card" id="static-tyler" href="tyler.html"><div class="disc" style="background:#c2453b"></div><div><b>Tyler</b><span>15 discs</span></div></a>
   <div id="online"></div>
   <a class="card new" href="account.html" id="newbag"><div class="disc">＋</div><div><b id="newbag-t">Add your bag</b><span id="newbag-s">Make an account, pick your discs and add a photo of each one</span></div></a>
   <p class="tip">On a phone, open a guide and use your browser's "Add to Home Screen" to keep it like an app. Set your max distance in the Conditions bar at the top of your guide.</p>
@@ -45,6 +45,7 @@ if (ready) {
   const q = api.mock ? "&mock=1" : "";
   try {
     const [list, me] = await Promise.all([api.players(), api.user()]);
+    list.forEach(p => { const s = document.getElementById("static-" + String(p.name).trim().toLowerCase()); if (s && p.discs) s.remove(); });
     document.getElementById("online").innerHTML = list.map(p => `<a class="card" href="player.html?id=${encodeURIComponent(p.id)}${q}"><div class="disc" style="background:${esc(p.color || "#2f6ea8")}"></div><div><b>${esc(p.name)}</b><span>${p.discs} disc${p.discs === 1 ? "" : "s"}</span></div></a>`).join("");
     if (me && list.some(p => p.id === me.id)) { document.getElementById("newbag-t").textContent = "Edit my bag"; document.getElementById("newbag-s").textContent = "Add or remove discs, change photos"; }
     if (api.mock) document.getElementById("newbag").href = "account.html?mock=1";

@@ -30,7 +30,7 @@
   .disc{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
   .disc:last-child{border-bottom:0}
   .art{width:54px;height:54px;border-radius:50%;flex:none;background-size:cover;background-position:center;box-shadow:inset 0 0 0 4px #0002;position:relative}
-  .disc .info{flex:1;min-width:0} .disc .info b{display:block} .nums{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.88rem}
+  .disc .info{flex:1;min-width:0} .disc .info b{display:block} .nums{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.88rem;white-space:nowrap}
   .disc .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
   .ib{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font-size:1.05rem;display:grid;place-items:center;position:relative;overflow:hidden}
   .ib input[type=color]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
@@ -130,16 +130,40 @@ function showCreate() {
 function showBag() {
   app.innerHTML = `<h1>${esc(player.name)}'s bag</h1><p><span id="cnt">${bag.length}</span> discs · max ${player.arm_ft} ft</p>
   <div class="links"><a href="player.html?id=${encodeURIComponent(me.id)}${api.mock ? "&mock=1" : ""}">📈 My guide</a><a href="game.html?player=${encodeURIComponent(me.id)}${api.mock ? "&mock=1" : ""}">🥏 Play as me</a></div>
+  <div class="card" id="imp"><b>Already have a bag on the site?</b><div class="muted" style="font-size:.85rem">Copy its discs (and any disc photos) into your account, then edit freely.</div>
+    <div class="row" style="margin-top:8px"><button class="btn alt" data-imp="shane">Copy Shane's bag</button><button class="btn alt" data-imp="tyler">Copy Tyler's bag</button></div><div class="muted" id="impmsg" style="font-size:.85rem;margin-top:6px"></div></div>
   <h2>Add a disc</h2><div class="card"><input type="search" id="q" placeholder="Search molds: Buzzz, Destroyer, Luna…" autocomplete="off"><div class="muted" id="qs" style="font-size:.8rem;margin-top:4px">Loading the disc list…</div><div class="results" id="res"></div></div>
   <h2>In the bag</h2><div class="card" id="list"></div>
   <p class="note">Photos are public. Use the blur tool to hide any name or phone number written on a disc.</p>
   <h2>Player details</h2><div class="card"><form id="pf">${playerForm(player)}<div class="row" style="margin-top:14px"><button class="btn">Save details</button><span class="ok" id="pok"></span></div></form></div>
   <button class="btn alt" id="so">Sign out</button>`;
   bindPlayerForm(); drawList();
+  app.querySelectorAll("[data-imp]").forEach(b => b.onclick = () => importBag(b.dataset.imp));
   $("so").onclick = async () => { await api.signOut(); me = null; player = null; boot(); };
   $("pf").onsubmit = async e => { e.preventDefault(); player = await api.savePlayer({ id: me.id, name: $("nm").value.trim(), arm_ft: +$("arm").value, color: $("col").value }); $("pok").textContent = "Saved"; setTimeout(() => $("pok").textContent = "", 1500); app.querySelector("h1").textContent = player.name + "'s bag"; };
   (CAT ? Promise.resolve(CAT) : catalog()).then(c => { CAT = c; $("qs").textContent = `${c.length} molds · tap one to add it`; search(); });
   $("q").oninput = search;
+}
+/* copy one of the hand-made bags (shane.html / tyler.html) into this account */
+const CATS = { putter: "Putter", mid: "Midrange", fairway: "Control Driver", distance: "Distance Driver" };
+async function importBag(who) {
+  const msg = $("impmsg"), btns = app.querySelectorAll("[data-imp]"); btns.forEach(b => b.disabled = true);
+  try {
+    msg.textContent = "Reading the bag…";
+    const html = await (await fetch(`${who}.html`, { cache: "no-cache" })).text(), m = html.match(/const BAG=(\{.*?\});\n/);
+    if (!m) throw new Error("Couldn't read that bag.");
+    const src = JSON.parse(m[1]), have = new Set(bag.map(d => d.mold.toLowerCase())); let n = 0, k = 0;
+    const todo = src.discs.filter(d => !have.has(String(d.n).toLowerCase()));
+    for (const d of todo) {
+      msg.textContent = `Adding ${d.n} (${++k}/${todo.length})…`;
+      let row = await api.addDisc({ player_id: me.id, mold: d.n, brand: null, category: CATS[d.type] || null, speed: +d.s, glide: +d.g, turn: +d.t, fade: +d.f, color: d.c || "#ff7a1a", sort: bag.length });
+      if (d.img && /^data:image/.test(d.img)) { try { const blob = await (await fetch(d.img)).blob(); row = await api.updateDisc(row.id, { art_path: await api.uploadArt(me.id, row.id, blob) }); } catch (e) { console.warn("photo", e); } }
+      bag.push(row); n++; drawList();
+    }
+    if (src.armFt && player.arm_ft === 280) { player = await api.savePlayer({ id: me.id, name: player.name, arm_ft: src.armFt, color: player.color }); }
+    msg.textContent = n ? `✓ Added ${n} disc${n === 1 ? "" : "s"}. Remove any you don't carry below.` : "Those discs are already in your bag.";
+  } catch (err) { msg.textContent = "Import failed: " + (err.message || err); }
+  btns.forEach(b => b.disabled = false);
 }
 function search() {
   if (!CAT) return; const q = $("q").value.trim().toLowerCase(), res = $("res");
