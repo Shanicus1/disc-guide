@@ -74,6 +74,9 @@
   #steppad button:active{background:rgba(141,255,138,.35)}
   #step-m{display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:800;color:#b9ffb6;text-align:center;line-height:1.1}
   @media (max-height:740px){ #steppad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px)} }
+  #mandochip{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 160px);max-width:calc(100vw - 132px);background:rgba(120,10,10,.85);border:1.5px solid #ff6b5e;border-radius:12px;padding:5px 12px;
+             font-size:.8rem;font-weight:700;color:#fff;pointer-events:none;opacity:0;transition:opacity .25s;z-index:3}
+  #mandochip.on{opacity:1} #mandochip b{letter-spacing:.1em;margin-right:4px;color:#ffd0cc} #mandochip i{font-style:normal;color:#ffd23f;text-transform:uppercase}
   #caution{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:300px;display:flex;align-items:center;gap:6px;padding:6px 10px 6px 7px;border-radius:12px;
            background:rgba(40,32,0,.72);border:1.5px solid #ffd23f;color:#ffe98a;font-weight:800;font-size:.78rem;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;max-width:58vw}
   #caution.on{opacity:1;transform:none;animation:cpulse 1.2s ease-in-out infinite}
@@ -273,6 +276,7 @@
     <button data-f="0" data-r="-1">←</button><div id="step-m">Step</div><button data-f="0" data-r="1">→</button>
     <button data-f="-1" data-r="-1">↙</button><button data-f="-1" data-r="0">↓</button><button data-f="-1" data-r="1">↘</button>
   </div>
+  <div id="mandochip"></div>
   <div id="caution"><svg viewBox="0 0 40 36"><path d="M20 2 L38 34 H2 Z" fill="#ffd23f" stroke="#2a2200" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 12 v11" stroke="#2a2200" stroke-width="3.4" stroke-linecap="round"/><circle cx="20" cy="28.5" r="2.1" fill="#2a2200"/></svg><span id="caution-t">Tree in your line</span></div>
   <div id="tstats"><div><b id="ts-d">0</b><span>ft</span><i>distance</i></div><div><b id="ts-h">0</b><span>ft</span><i>max height</i></div><div><b id="ts-t">0</b><span>s</span><i>hang time</i></div><div><b id="ts-v">0</b><span>mph</span><i>release</i></div></div>
   <div id="scoutbar" class="glass"><b>Scouting</b><span>Drag to look around · pinch to zoom</span><button id="scout-x">Back to throw</button></div>
@@ -652,7 +656,7 @@ function buildHole(h){
   const obD=h.ob?halfW+6+r()*5:0;
   let mando=null; if(h.mando){ const t=.42+r()*.12, i=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[i], b=path[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, u=t*(path.length-1)-i;
     const dx=(b[0]-a[0])/l, dz=(b[1]-a[1])/l, px=lerp(a[0],b[0],u), pz=lerp(a[1],b[1],u), off=-h.mando*halfW*.55;   // post sits off-centre; you pass on the open side
-    mando={x:px+(-dz)*-off,z:pz+dx*-off,dx,dz,side:h.mando,dz2:{x:px-dx*9,z:pz-dz*9}}; }
+    mando={x:px+(-dz)*off,z:pz+dx*off,dx,dz,side:h.mando,dz2:{x:px-dx*9,z:pz-dz*9}}; }
   // terrain
   const ph=[r()*6,r()*6,r()*6], amp=c.hills;
   const baseY=(x,z)=>{
@@ -778,7 +782,20 @@ function buildHole(h){
     g.beginPath(); const dir=1; g.moveTo(24,42); g.lineTo(92,42); g.lineTo(92,32); g.lineTo(112,46); g.lineTo(92,60); g.lineTo(92,50); g.lineTo(24,50); g.closePath(); g.fill();
     const tx=new THREE.CanvasTexture(cv); tx.encoding=THREE.sRGBEncoding; const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.6),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}));
     sign.position.set(mando.x,y+2.7,mando.z); sign.rotation.y=Math.atan2(-mando.dx,-mando.dz); if(mando.side<0) sign.scale.x=-1; holeGroup.add(sign);
-    const dzR=new THREE.Mesh(new THREE.RingGeometry(1.1,1.35,28),new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide,transparent:true,opacity:.85})); dzR.rotation.x=-Math.PI/2; dzR.position.set(mando.dz2.x,groundY(mando.dz2.x,mando.dz2.z)+.07,mando.dz2.z); holeGroup.add(dzR); }
+    const dzR=new THREE.Mesh(new THREE.RingGeometry(1.1,1.35,28),new THREE.MeshBasicMaterial({color:0xffd23f,side:THREE.DoubleSide,transparent:true,opacity:.85})); dzR.rotation.x=-Math.PI/2; dzR.position.set(mando.dz2.x,groundY(mando.dz2.x,mando.dz2.z)+.07,mando.dz2.z); holeGroup.add(dzR);
+    // big floating arrow over the post, pointing the way you must pass, plus a red no-go line on the wrong side
+    const ax=-mando.dz*mando.side, az=mando.dx*mando.side;   // the side you have to pass on
+    const sh=new THREE.Shape(); sh.moveTo(0,-.28); sh.lineTo(1.5,-.28); sh.lineTo(1.5,-.7); sh.lineTo(2.6,0); sh.lineTo(1.5,.7); sh.lineTo(1.5,.28); sh.lineTo(0,.28); sh.closePath();
+    const ag=new THREE.ExtrudeGeometry(sh,{depth:.22,bevelEnabled:true,bevelThickness:.06,bevelSize:.06,bevelSegments:2}); ag.translate(-1.1,0,-.11);
+    const arrow=new THREE.Group(), body=new THREE.Mesh(ag,new THREE.MeshBasicMaterial({color:0xff3b30})), edge=new THREE.Mesh(ag,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.BackSide}));
+    edge.scale.set(1.08,1.12,1.4); arrow.add(edge,body);
+    const xA=new THREE.Vector3(ax,0,az), yA=new THREE.Vector3(0,1,0), zA=new THREE.Vector3().crossVectors(xA,yA);
+    arrow.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA,yA,zA));
+    arrow.userData={base:new THREE.Vector3(mando.x+ax*1.7,y+3.3,mando.z+az*1.7),dir:xA}; arrow.position.copy(arrow.userData.base); arrow.renderOrder=3; holeGroup.add(arrow); mando.arrow=arrow;
+    const ng=[]; for(let k=0;k<14;k++){ if(k%2) continue; const a0=.25+k*.7, a1=a0+.7; for(const [d0,w] of [[a0,-.12],[a0,.12],[a1,-.12],[a1,.12]]){ const px=mando.x-ax*d0+mando.dx*w, pz=mando.z-az*d0+mando.dz*w; ng.push(px,groundY(px,pz)+.08,pz); } }
+    const ngi=[]; for(let v=0;v<ng.length/3;v+=4) ngi.push(v,v+1,v+2,v+2,v+1,v+3);
+    const ngG=new THREE.BufferGeometry(); ngG.setAttribute("position",new THREE.Float32BufferAttribute(ng,3)); ngG.setIndex(ngi);
+    holeGroup.add(new THREE.Mesh(ngG,new THREE.MeshBasicMaterial({color:0xff3b30,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-8}))); }
   // tee sign: hole number, par, distance and a little map of the hole
   { const cv=document.createElement("canvas"); cv.width=256; cv.height=320; const g=cv.getContext("2d");
     g.fillStyle="#1f3d2b"; g.fillRect(0,0,256,320); g.strokeStyle="#f2c230"; g.lineWidth=8; g.strokeRect(6,6,244,308);
@@ -2128,6 +2145,11 @@ function frame(now){
   // flag flutter
   if(H.cloth){ const f=Math.sin(now/180)*.12*(G.wx.mph>2?1:.2); H.cloth.rotation.z=f; H.pen.rotation.z=f*.8; H.pen.rotation.x=Math.sin(now/240)*.15*clamp(G.wx.mph/10,0,1.5); }
   ambience(now);
+  if(H.mando&&H.mando.arrow){ const A=H.mando.arrow, u=A.userData, t=now/1000, done=G.mandoDone;
+    A.position.copy(u.base).addScaledVector(u.dir,Math.abs(Math.sin(t*2.2))*.6); A.position.y+=Math.sin(t*1.6)*.25; A.visible=!done;
+    const near=Math.hypot(camera.position.x-u.base.x,camera.position.z-u.base.z); A.scale.setScalar(clamp(near/20,1,2.6)); }   // stays readable from the tee
+  { const on=!!(H&&H.mando&&!G.mandoDone&&(G.state==="aim"||G.state==="meter"||G.state==="windup")), el=$("mandochip");
+    if(el){ el.classList.toggle("on",on); if(on) el.innerHTML=`<b>MANDO</b> pass ${H.mando.side>0?"<i>right</i> of the red post ➜":"⬅ <i>left</i> of the red post"} · miss = +1`; } }
   if(H.basket&&H.basket.userData.beacon){ const bp=H.basket.position; H.basket.userData.beacon.visible=Math.hypot(camera.position.x-bp.x,camera.position.z-bp.z)>3.5; }   // don't fly the camera through the pin beacon
   if(H.basket){ const u=H.basket.userData; if(u.shake>.01){ u.shake*=Math.exp(-dt*2.2); u.chains.rotation.x=Math.sin(now*.031)*u.shake*.09; u.chains.rotation.z=Math.cos(now*.027)*u.shake*.09; } }
   // weather uniforms: rain/leaves/wind lines follow the camera, trees sway with gusts
