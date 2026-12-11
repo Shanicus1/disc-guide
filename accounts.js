@@ -83,8 +83,24 @@ export const api = {
     const { error } = await c.storage.from("disc-art").upload(path, blob, { contentType: "image/jpeg", upsert: true }); if (error) throw error;
     return c.storage.from("disc-art").getPublicUrl(path).data.publicUrl;
   },
+  /* ---------- course leaderboards ---------- */
+  async postRound(row) {
+    if (MOCK) { const d = M.init(); d.rounds ||= []; const r = { id: d.next++, created_at: new Date().toISOString(), ...row }; d.rounds.push(r); M.save(d); return r; }
+    const c = await client(); const { data, error } = await c.from("rounds").insert(row).select().single(); if (error) throw error; return data;
+  },
+  async board(course) {   // every posted round on a course, newest first is fine: ranking happens on the client
+    if (MOCK) { const d = M.init(); return (d.rounds || []).filter(r => r.course_id === course).map(r => ({ ...r, players: d.players[r.player_id] ? { name: d.players[r.player_id].name, color: d.players[r.player_id].color } : null })); }
+    const c = await client(); const { data, error } = await c.from("rounds").select("id,player_id,course_id,holes,strokes,to_par,longest_throw_ft,longest_putt_ft,weather,created_at,players(name,color)").eq("course_id", course).limit(1000);
+    if (error) throw error; return data;
+  },
   mock: MOCK,
 };
+/* best entry per player, ranked */
+export function ranked(rows, key, dir) {
+  const best = new Map();
+  for (const r of rows) { if (r[key] == null) continue; const b = best.get(r.player_id); if (!b || (dir < 0 ? r[key] < b[key] : r[key] > b[key]) || (r[key] === b[key] && r.created_at < b.created_at)) best.set(r.player_id, r); }
+  return [...best.values()].sort((a, b) => dir < 0 ? a[key] - b[key] || a.strokes - b.strokes : b[key] - a[key]);
+}
 
 /* ---------- mold catalog: live from the DiscIt API (Marshall Street flight guide data), cached for a week ---------- */
 export const FALLBACK = [

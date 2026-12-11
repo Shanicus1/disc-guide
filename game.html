@@ -194,7 +194,10 @@
   #profile,.profbox{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;flex-wrap:wrap}
   #profile .lv,.profbox .lv{font-weight:900;font-size:1.1rem;color:#ffd23f} #profile .xp,.profbox .xp{flex:1;min-width:80px;height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden} #profile .xp i,.profbox .xp i{display:block;height:100%;background:linear-gradient(90deg,#8dff8a,#ffd23f)}
   #profile .meta,.profbox .meta{font-size:.72rem;color:var(--muted)} #profile .coins,.profbox .coins{font-weight:900}
-  #modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px} #modes button{min-height:50px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));font-weight:800}
+  #modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px} #modes .wide{grid-column:1/-1;border-color:#ffd23f88;background:linear-gradient(180deg,rgba(255,210,63,.18),rgba(255,210,63,.05))}
+  .lbtabs{display:flex;gap:6px;margin:6px 0 8px} .lbtabs button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font-weight:800} .lbtabs button.on{background:#ffd23f;color:#2a1f00;border-color:#ffd23f}
+  .lb td.n{width:28px;font-weight:900;color:#ffd23f} .lb td .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle} .lb td.r{text-align:right;font-variant-numeric:tabular-nums} .lb td small{color:var(--muted)}
+  .rankline{font-weight:800;margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:rgba(255,210,63,.12);border:1px solid #ffd23f88} #modes button{min-height:50px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));font-weight:800}
   .opt.locked{opacity:.55} .back{background:none;border:0;color:var(--muted);padding:6px 0;min-height:44px}
   .shop{display:flex;flex-direction:column;gap:6px} .si{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04)}
   .si>i{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)} .si>div{flex:1} .si b{display:block} .si span{font-size:.75rem;color:var(--muted)} .si em{font-style:normal;color:#8dff8a;font-size:.8rem}
@@ -308,7 +311,7 @@
       <h2>Player</h2>
       <div class="grid" id="opt-player"></div>
       <div id="profile" class="glass"></div>
-      <div id="modes"><button id="m-shop">🛒 Disc shop</button><button id="m-ach">🏅 Achievements</button><button id="m-daily">📅 Daily challenge</button><button id="m-tour">🏆 Tournaments</button></div>
+      <div id="modes"><button id="m-shop">🛒 Disc shop</button><button id="m-ach">🏅 Achievements</button><button id="m-daily">📅 Daily challenge</button><button id="m-tour">🏆 Tournaments</button><button id="m-lb" class="wide">📊 Leaderboard</button></div>
       <div class="slider" style="margin-top:10px"><span class="note" style="width:9.5em">Max distance <b id="arm-v"></b></span><input id="arm" type="range" min="150" max="500" step="10" value="300" aria-label="Max throwing distance"></div>
       <h2>Course</h2>
       <div class="grid" id="opt-course"></div>
@@ -1164,12 +1167,46 @@ function renderStart(){
   const P=prog(), L=levelOf(P.xp);
   if(!P.unlocked.includes(G.course.id)) G.course=COURSES.find(c=>P.unlocked.includes(c.id))||COURSES[0];
   $("profile").innerHTML=`<div class="lv">Lv ${L.lv}</div><div class="xp"><i style="width:${Math.round(L.into/L.need*100)}%"></i></div><div class="meta">${L.into}/${L.need} XP</div><div class="coins">🪙 ${P.coins}</div><div class="meta">🏅 ${Object.keys(P.ach).length}/${Object.keys(ACH).length}</div>`;
+  $("m-lb").textContent=`📊 Leaderboard · ${G.course.name}`;
   const ow=$("opt-weather"); ow.innerHTML="";
   [["live","Live weather","Real wind and rain at the course right now"],["random","Random PNW day","Anything from sun to sideways rain"],["storm","Pacific NW storm","Heavy rain, strong gusty wind"],["calm","Calm & dry","No wind, no rain"]].forEach(([k,t,s])=>{
     const b=document.createElement("button"); b.className="opt"+(G.weatherMode===k?" on":""); b.innerHTML=`<b>${t}</b><span>${s}</span>`;
     b.onclick=()=>{G.weatherMode=k; renderStart();}; ow.appendChild(b); });
 }
 $("guide").addEventListener("change",e=>{ G.guide=e.target.checked; });
+/* ---- course leaderboards: best rounds and longest throws, from everyone with an account ---- */
+const fmtPar=v=>v>0?"+"+v:v===0?"E":String(v);
+function lbTables(rows,hiPlayer,tab){ const D=window.DGAPI, esc=t=>String(t??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+  const name=r=>`<span class="dot" style="background:${esc((r.players||{}).color||"#888")}"></span>${esc((r.players||{}).name||"Player")}`, when=r=>new Date(r.created_at).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+  if(tab==="throw"){ const L=D.ranked(rows,"longest_throw_ft",1).filter(r=>r.longest_throw_ft>0);
+    return {list:L,html:L.length?`<table class="lb"><tr><th>#</th><th>Player</th><th class="r">Longest</th><th class="r">Putt</th></tr>`+L.slice(0,15).map((r,i)=>`<tr class="${r.player_id===hiPlayer?"me":""}"><td class="n">${i+1}</td><td>${name(r)}<br><small>${when(r)}</small></td><td class="r"><b>${r.longest_throw_ft} ft</b></td><td class="r">${r.longest_putt_ft||0} ft</td></tr>`).join("")+`</table>`:"<p>No throws posted yet.</p>"}; }
+  const L=D.ranked(rows,"to_par",-1);
+  return {list:L,html:L.length?`<table class="lb"><tr><th>#</th><th>Player</th><th class="r">Score</th><th class="r">Throws</th></tr>`+L.slice(0,15).map((r,i)=>`<tr class="${r.player_id===hiPlayer?"me":""}"><td class="n">${i+1}</td><td>${name(r)}<br><small>${when(r)} · ${esc(r.weather||"")}</small></td><td class="r"><b>${fmtPar(r.to_par)}</b></td><td class="r">${r.strokes}</td></tr>`).join("")+`</table>`:"<p>No rounds posted yet. Be the first!</p>"}; }
+async function lbLoad(course){ const D=window.DGAPI; if(!D||!D.ready) throw new Error("Leaderboards need the account service, which isn't reachable right now."); return D.api.board(course.id); }
+function lbView(el,rows,hiPlayer,lead){ let tab="score"; const draw=()=>{ const t=lbTables(rows,hiPlayer,tab);
+    el.innerHTML=(lead||"")+`<div class="lbtabs"><button data-t="score" class="${tab==="score"?"on":""}">🏆 Best rounds</button><button data-t="throw" class="${tab==="throw"?"on":""}">🥏 Longest throws</button></div>`+t.html;
+    el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ tab=b.dataset.t; draw(); }); }; draw(); }
+$("m-lb").onclick=async()=>{ const c=G.course; openPanel(`Leaderboard · ${c.name}`,`<p>Loading…</p>`);
+  try{ const rows=await lbLoad(c), me=await window.DGAPI.api.user().catch(()=>null), pid=me&&me.id;
+    const t=lbTables(rows,pid,"score"), mine=t.list.findIndex(r=>r.player_id===pid);
+    const lead=`<p>${c.holes} holes · ${c.ft.toLocaleString()} ft · best round per player. ${mine>=0?`<b>You're #${mine+1} of ${t.list.length}.</b>`:pid?"Finish a full round to get on the board.":`<a href="account.html" style="color:#ffd23f">Make an account</a> and play as your account player to post scores.`}</p>`;
+    lbView($("panel-b"),rows,pid,lead); }
+  catch(e){ $("panel-b").innerHTML=`<p>${e.message||e}</p>`; } };
+async function postRoundAndRank(){ const el=$("card-lb"); if(!el) return; const D=window.DGAPI;
+  if(!D||!D.ready){ el.innerHTML=""; return; }
+  el.innerHTML=`<h2>Leaderboard · ${G.course.name}</h2><p>Loading…</p>`;
+  try{
+    const me=await D.api.user().catch(()=>null), acct=BAGS[G.player]&&BAGS[G.player].id, full=G.mode!=="daily"&&G.holes.length===G.course.holes;
+    let note="", posted=null;
+    if(full&&me&&acct===me.id){ const tot=G.strokes.reduce((a,b)=>a+b,0);
+      posted=await D.api.postRound({player_id:me.id,course_id:G.course.id,holes:G.holes.length,strokes:tot,to_par:toPar(),longest_throw_ft:Math.round((G.round&&G.round.longest)||0),longest_putt_ft:Math.round((G.round&&G.round.longPutt)||0),weather:G.wx.label}); }
+    else note=!full?"Only full rounds go on the leaderboard.":me&&acct!==me.id?`You're signed in, but this round was played as ${G.player}. Pick your own bag to post scores.`:`<a href="account.html" style="color:#ffd23f">Make an account</a> and play as your bag to post your scores here.`;
+    const rows=await lbLoad(G.course), pid=me&&me.id, s=lbTables(rows,pid,"score").list, t=lbTables(rows,pid,"throw").list;
+    const rs=s.findIndex(r=>r.player_id===pid), rt=t.findIndex(r=>r.player_id===pid);
+    const isPB=posted&&s[rs]&&s[rs].id===posted.id, isLT=posted&&t[rt]&&t[rt].id===posted.id;
+    const lead=posted?`<div class="rankline">${rs>=0?`#${rs+1} of ${s.length} on ${G.course.name}${isPB?" · new best!":""}`:""}${rt>=0?`<br>Longest throw: #${rt+1} of ${t.length}${isLT?" · new record!":""}`:""}</div>`:`<p>${note}</p>`;
+    lbView(el,rows,pid,`<h2>Leaderboard · ${G.course.name}</h2>`+lead);
+  }catch(e){ el.innerHTML=`<h2>Leaderboard</h2><p>Couldn't reach the leaderboard: ${e.message||e}</p>`; } }
 function confirmBox(t){ try{ return window.confirm(t); }catch(e){ return true; } }
 function openPanel(title,html){ $("panel-t").textContent=title; $("panel-b").innerHTML=html; $("panel").hidden=false; }
 $("panel-x").onclick=()=>{ $("panel").hidden=true; renderStart(); };
@@ -1919,7 +1956,7 @@ function finishRound(){
     if(P5.tour.round>=P5.tour.n){ const B=tourBoard(), pos=B.rows.findIndex(r=>r.me)+1, prize=B.t.purse[pos-1]||40; G.tourDone={pos,html:B.html,name:B.t.name,prize};
       award(prize,pos===1?300:120,`${B.t.name}: ${pos}${pos===1?"st":pos===2?"nd":pos===3?"rd":"th"}`); if(pos===1) achieve("champ"); const P6=prog(); P6.tour=null; saveProg(P6); }
     else G.tourDone={pos:0,html:tourBoard().html,name:tourBoard().t.name,mid:true}; }
-  showCard(true);
+  showCard(true); postRoundAndRank();
 }
 
 /* ===================== scorecard ===================== */
@@ -1945,7 +1982,7 @@ function showCard(final){
       ${stat(Math.round(RS.longest||0)+" ft","longest throw")}${stat(Math.round(RS.longPutt||0)+" ft","longest putt")}${stat(G.penalties||0,"penalty strokes")}${stat(RS.trees||0,"trees hit")}${stat(RS.maxStreak||RS.streak||0,"birdie streak")}</div>
     <div class="glass profbox card-prof"><div class="lv">Lv ${Lv.lv}</div><div class="xp"><i style="width:${Math.round(Lv.into/Lv.need*100)}%"></i></div><div class="meta">${Lv.into}/${Lv.need} XP</div><div class="coins">🪙 ${P.coins}</div></div>`;
   if(final&&G.tourDone){ ex+=`<h2>${G.tourDone.name} ${G.tourDone.mid?"· standings":"· final"}</h2>${G.tourDone.html}`+(G.tourDone.mid?`<button class="big-go" id="tour-next">Next round ▶</button>`:`<div class="banner best">You finished ${G.tourDone.pos}${["st","nd","rd"][G.tourDone.pos-1]||"th"} · +${G.tourDone.prize} 🪙</div>`); }
-  $("card-extra").innerHTML=ex; const tn=$("tour-next"); if(tn) tn.onclick=()=>{ $("card").hidden=true; G.tourDone=null; startTourRound(); };
+  $("card-extra").innerHTML=ex+(final?`<div id="card-lb"></div>`:""); const tn=$("tour-next"); if(tn) tn.onclick=()=>{ $("card").hidden=true; G.tourDone=null; startTourRound(); };
   $("card-close").style.display=final?"none":"block";
   $("card").hidden=false;
 }
@@ -2262,7 +2299,8 @@ requestAnimationFrame(frame);
 </script>
 <script src="config.js"></script>
 <script type="module">
-import { api, ready } from "./accounts.js?v=4";
+import { api, ready, ranked } from "./accounts.js?v=5";
+window.DGAPI = { api, ranked, ready };
 if (ready) api.allBags().then(list => window.__addOnlinePlayers(list, new URLSearchParams(location.search).get("player"))).catch(e => console.warn("online bags", e));
 </script>
 </body>

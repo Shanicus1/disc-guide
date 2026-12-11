@@ -63,7 +63,7 @@
   <div class="row"><button class="btn alt" id="crop-x" style="color:#fff;border-color:#fff4">Cancel</button><button class="btn orange" id="crop-ok">Use photo</button></div>
 </div>
 <script type="module">
-import { api, ready, catalog, typeOf } from "./accounts.js?v=4";
+import { api, ready, catalog, typeOf } from "./accounts.js?v=5";
 const $ = id => document.getElementById(id), app = $("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nums = d => `${+d.speed} | ${+d.glide} | ${+d.turn} | ${+d.fade}`;
