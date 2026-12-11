@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disc Guide</title>
+<style>body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f6f4ef;color:#1d2421;display:grid;place-items:center;min-height:100vh;text-align:center;padding:20px}
+@media (prefers-color-scheme:dark){body{background:#141816;color:#e9eeeb}} a{color:#2f7d5b}</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="msg">Loading the bag…</div>
+<script type="module">
+// Builds a player's guide from their saved bag: the same page as the hand-made guides, filled with their discs and photos.
+import { api, ready, guideConfig } from "./accounts.js";
+const id = new URLSearchParams(location.search).get("id"), msg = document.getElementById("msg");
+try {
+  if (!ready) throw new Error("Accounts aren't switched on yet.");
+  const [p, discs, tpl] = await Promise.all([api.player(id), api.discs(id), fetch("guide-template.html").then(r => r.text())]);
+  if (!p) throw new Error("That player wasn't found.");
+  if (!discs.length) { msg.innerHTML = `<div><h2>${p.name.replace(/</g, "&lt;")} hasn't added any discs yet.</h2><p><a href="index.html">Back to all bags</a></p></div>`; throw null; }
+  const cfg = guideConfig(p, discs), title = `${p.name}'s Disc Guide`.replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;");
+  const html = tpl.replace("__TITLE__", title).replace("const BAG=__BAG__;", "const BAG=" + JSON.stringify(cfg).replace(/<\//g, "<\\/") + ";");
+  document.open(); document.write(html); document.close();
+} catch (e) { if (e) msg.innerHTML = `<div><h2>${e.message}</h2><p><a href="index.html">Back to all bags</a></p></div>`; }
+</script>
+</body>
+</html>

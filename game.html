@@ -450,6 +450,8 @@ function discMesh(d){
   x.beginPath(); x.arc(128,128,100,0,7); x.stroke(); x.fillStyle="#fff"; x.font="bold 34px system-ui,sans-serif"; x.textAlign="center"; x.textBaseline="middle";
   x.fillText(d[0].toUpperCase().slice(0,9),128,128);
   const tex=new THREE.CanvasTexture(c); tex.encoding=THREE.sRGBEncoding;
+  if(d[6]){ const im=new Image(); if(!/^data:/.test(d[6])) im.crossOrigin="anonymous";   // the player's own photo of this disc
+    im.onload=()=>{ x.save(); x.beginPath(); x.arc(128,128,128,0,7); x.clip(); x.drawImage(im,0,0,256,256); x.restore(); tex.needsUpdate=true; }; im.src=d[6]; }
   const g=new THREE.Group(), spin=new THREE.Group();
   const m1=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({map:tex,roughness:.45,side:THREE.DoubleSide}));
   const m2=new THREE.Mesh(new THREE.LatheGeometry(rim,48),new THREE.MeshStandardMaterial({color:d[5],roughness:.5,side:THREE.DoubleSide}));
@@ -2227,8 +2229,19 @@ if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:
 /* boot */
 G.arm=store.get("dg-arm-Shane")||300;
 renderStart(); camera.position.set(0,30,40); camera.lookAt(0,0,0);
+window.__addOnlinePlayers=(list,want)=>{   // players who made an account on the landing page
+  let pick=null;
+  list.forEach(p=>{ const discs=(p.bag_discs||[]).slice().sort((a,b)=>(a.sort||0)-(b.sort||0)).map(d=>[d.mold,+d.speed,+d.glide,+d.turn,+d.fade,d.color||"#ff7a1a",d.art_path||null]);
+    if(!discs.length) return; let n=p.name; while(BAGS[n]&&BAGS[n].id!==p.id) n+=" ·"; BAGS[n]={arm:p.arm_ft||280,discs,id:p.id}; if(p.id===want) pick=n; });
+  if(pick&&G.state==="start"){ G.player=pick; G.arm=store.get("dg-arm-"+pick)||BAGS[pick].arm; }
+  if(G.state==="start") renderStart(); };
 requestAnimationFrame(frame);
 }
+</script>
+<script src="config.js"></script>
+<script type="module">
+import { api, ready } from "./accounts.js";
+if (ready) api.allBags().then(list => window.__addOnlinePlayers(list, new URLSearchParams(location.search).get("player"))).catch(e => console.warn("online bags", e));
 </script>
 </body>
 </html>

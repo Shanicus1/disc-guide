@@ -19,6 +19,9 @@
   .card b{display:block;font-size:1.05rem}
   .card span{color:var(--muted);font-size:.88rem}
   .tip{font-size:.85rem;margin-top:24px}
+  .disc.art{background-size:cover;background-position:center}
+  a.card.new{border-style:dashed;border-color:var(--green)} a.card.new .disc{background:transparent;border:2px dashed var(--green);box-shadow:none;display:grid;place-items:center;color:var(--green);font-size:1.6rem;font-weight:800}
+  h2{font-size:1rem;margin:22px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 </style>
 </head>
 <body>
@@ -26,9 +29,27 @@
   <h1>Disc guide</h1>
   <p>Pick your bag. Each guide shows your discs' flight paths, a stability map, gaps to fill, a hole planner and a 3D flight replay.</p>
   <a class="card game" href="game.html"><div class="disc" style="background:radial-gradient(circle at 35% 35%,#ffb066,#ff7a1a)"></div><div><b>Play: West Sound Disc Golf</b><span>3D game on Kitsap, Jefferson &amp; Clallam County courses, with live wind and rain</span></div></a>
+  <h2>Bags</h2>
   <a class="card" href="shane.html"><div class="disc" style="background:#2f6ea8"></div><div><b>Shane</b><span>13 discs</span></div></a>
   <a class="card" href="tyler.html"><div class="disc" style="background:#c2453b"></div><div><b>Tyler</b><span>15 discs</span></div></a>
+  <div id="online"></div>
+  <a class="card new" href="account.html" id="newbag"><div class="disc">＋</div><div><b id="newbag-t">Add your bag</b><span id="newbag-s">Make an account, pick your discs and add a photo of each one</span></div></a>
   <p class="tip">On a phone, open a guide and use your browser's "Add to Home Screen" to keep it like an app. Set your max distance in the Conditions bar at the top of your guide.</p>
 </main>
+<script src="config.js"></script>
+<script type="module">
+// Everyone who has made an account, with their disc counts, straight from the account service.
+import { api, ready } from "./accounts.js";
+if (ready) {
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const q = api.mock ? "&mock=1" : "";
+  try {
+    const [list, me] = await Promise.all([api.players(), api.user()]);
+    document.getElementById("online").innerHTML = list.map(p => `<a class="card" href="player.html?id=${encodeURIComponent(p.id)}${q}"><div class="disc" style="background:${esc(p.color || "#2f6ea8")}"></div><div><b>${esc(p.name)}</b><span>${p.discs} disc${p.discs === 1 ? "" : "s"}</span></div></a>`).join("");
+    if (me && list.some(p => p.id === me.id)) { document.getElementById("newbag-t").textContent = "Edit my bag"; document.getElementById("newbag-s").textContent = "Add or remove discs, change photos"; }
+    if (api.mock) document.getElementById("newbag").href = "account.html?mock=1";
+  } catch (e) { console.warn("Couldn't load player bags", e); }
+}
+</script>
 </body>
 </html>

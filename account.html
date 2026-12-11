@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your bag · Disc Guide</title>
+<style>
+  :root{color-scheme:light dark;--bg:#f6f4ef;--card:#fff;--ink:#1d2421;--muted:#5f6b66;--line:#dfe3df;--green:#2f7d5b;--orange:#ff7a1a;--bad:#c2453b}
+  @media (prefers-color-scheme:dark){:root{--bg:#141816;--card:#1d2321;--ink:#e9eeeb;--muted:#9aa7a1;--line:#2f3834}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:640px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--green)}
+  h1{font-size:1.6rem;margin:6px 0 4px} h2{font-size:1.1rem;margin:22px 0 8px}
+  p,.muted{color:var(--muted)} p{margin:0 0 14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0}
+  label{display:block;font-size:.85rem;font-weight:600;margin:10px 0 4px}
+  input[type=email],input[type=password],input[type=text],input[type=search]{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;background:var(--bg);color:inherit}
+  input[type=range]{width:100%}
+  button{font:inherit;cursor:pointer}
+  .btn{min-height:46px;border:0;border-radius:12px;padding:0 18px;font-weight:700;background:var(--green);color:#fff}
+  .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)} .btn.orange{background:var(--orange);color:#2a1300}
+  .btn:disabled{opacity:.5}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .err{color:var(--bad);font-size:.9rem;min-height:1.2em;margin-top:8px} .ok{color:var(--green);font-size:.9rem}
+  .tabs{display:flex;gap:6px;margin-bottom:6px} .tabs button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font-weight:700}
+  .tabs button.on{background:var(--green);color:#fff;border-color:var(--green)}
+  .back{display:inline-block;margin-bottom:6px;min-height:44px;line-height:44px}
+  /* bag list */
+  .disc{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .disc:last-child{border-bottom:0}
+  .art{width:54px;height:54px;border-radius:50%;flex:none;background-size:cover;background-position:center;box-shadow:inset 0 0 0 4px #0002;position:relative}
+  .disc .info{flex:1;min-width:0} .disc .info b{display:block} .nums{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.88rem}
+  .disc .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+  .ib{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font-size:1.05rem;display:grid;place-items:center;position:relative;overflow:hidden}
+  .ib input[type=color]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+  .results{max-height:340px;overflow:auto;margin-top:8px}
+  .res{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;padding:6px 4px}
+  .res i{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 3px #0002} .res span{flex:1} .res em{font-style:normal;color:var(--muted);font-size:.8rem;display:block}
+  .res .add{color:var(--green);font-weight:800}
+  .pill{display:inline-block;font-size:.72rem;padding:1px 8px;border-radius:9px;background:#2f7d5b22;color:var(--green);font-weight:700}
+  /* photo cropper */
+  #crop{position:fixed;inset:0;background:#000d;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+  #crop.on{display:flex}
+  #crop canvas{width:min(86vw,420px);height:min(86vw,420px);touch-action:none;border-radius:12px;background:#111}
+  #crop .row{justify-content:center} #crop p{color:#ddd;text-align:center;max-width:420px;font-size:.9rem;margin:0}
+  #crop .modes button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #fff4;background:#fff1;color:#fff;font-weight:700} #crop .modes button.on{background:var(--orange);color:#2a1300;border-color:var(--orange)}
+  .note{font-size:.85rem;background:#ff7a1a18;border:1px solid #ff7a1a55;border-radius:10px;padding:8px 10px;margin:8px 0}
+  .links{display:grid;grid-template-columns:1fr 1fr;gap:8px} .links a{display:grid;place-items:center;min-height:50px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-decoration:none;font-weight:700;color:inherit}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">← All bags</a>
+  <div id="app"><p>Loading…</p></div>
+</main>
+<div id="crop">
+  <p id="crop-tip">Drag to centre the disc in the circle · pinch or use the slider to zoom</p>
+  <canvas id="crop-c" width="840" height="840"></canvas>
+  <input type="range" id="crop-z" min="0.2" max="4" step="0.01" value="1" style="width:min(86vw,420px)">
+  <div class="row modes"><button id="m-move" class="on">✋ Move</button><button id="m-blur">🌫 Blur names/numbers</button><button id="m-undo">↶ Undo blur</button></div>
+  <div class="row"><button class="btn alt" id="crop-x" style="color:#fff;border-color:#fff4">Cancel</button><button class="btn orange" id="crop-ok">Use photo</button></div>
+</div>
+<script type="module">
+import { api, ready, catalog, typeOf } from "./accounts.js";
+const $ = id => document.getElementById(id), app = $("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nums = d => `${+d.speed} | ${+d.glide} | ${+d.turn} | ${+d.fade}`;
+let me = null, player = null, bag = [], CAT = null;
+
+async function boot() {
+  if (!ready) { app.innerHTML = `<h1>Accounts aren't switched on yet</h1><p>The site owner still needs to connect the account service. Check back soon.</p>`; return; }
+  me = await api.user();
+  if (/reset=1/.test(location.search) && me) return showReset();
+  if (!me) return showAuth("in");
+  player = await api.player(me.id);
+  if (!player) return showCreate();
+  bag = await api.discs(me.id); showBag();
+}
+api.onAuth(u => { if (u && !me) { me = u; boot(); } });
+
+/* ---------- sign in / sign up ---------- */
+function showAuth(mode) {
+  app.innerHTML = `<h1>${mode === "up" ? "Create your player" : "Sign in"}</h1><p>${mode === "up" ? "Make an account, then build your bag: pick your discs and add a photo of each one." : "Sign in to edit your bag."}</p>
+  <div class="card"><div class="tabs"><button id="t-in" class="${mode === "in" ? "on" : ""}">Sign in</button><button id="t-up" class="${mode === "up" ? "on" : ""}">Create account</button></div>
+  <form id="f"><label>Email</label><input type="email" id="em" autocomplete="email" required>
+  <label>Password</label><input type="password" id="pw" autocomplete="${mode === "up" ? "new-password" : "current-password"}" minlength="6" required>
+  <div class="row" style="margin-top:14px"><button class="btn" type="submit">${mode === "up" ? "Create account" : "Sign in"}</button>${mode === "in" ? `<button class="btn alt" type="button" id="fg">Forgot password</button>` : ""}</div>
+  <div class="err" id="er"></div></form></div>${api.mock ? `<p class="note">Test mode: nothing is saved online.</p>` : ""}`;
+  $("t-in").onclick = () => showAuth("in"); $("t-up").onclick = () => showAuth("up");
+  $("f").onsubmit = async e => { e.preventDefault(); $("er").textContent = ""; const em = $("em").value.trim(), pw = $("pw").value;
+    try {
+      if (mode === "up") { const r = await api.signUp(em, pw); if (r.needsConfirm) { app.innerHTML = `<h1>Check your email</h1><p>We sent a confirmation link to <b>${esc(em)}</b>. Tap it, and you'll come back here to set up your bag.</p>`; return; } }
+      else await api.signIn(em, pw);
+      me = null; boot();
+    } catch (err) { $("er").textContent = err.message || String(err); } };
+  const fg = $("fg"); if (fg) fg.onclick = async () => { const em = $("em").value.trim(); if (!em) { $("er").textContent = "Type your email first."; return; }
+    try { await api.resetPassword(em); $("er").className = "ok"; $("er").textContent = "Password reset email sent."; } catch (err) { $("er").textContent = err.message; } };
+}
+function showReset() {
+  app.innerHTML = `<h1>Set a new password</h1><div class="card"><form id="f"><label>New password</label><input type="password" id="pw" minlength="6" required autocomplete="new-password"><div class="row" style="margin-top:14px"><button class="btn">Save</button></div><div class="err" id="er"></div></form></div>`;
+  $("f").onsubmit = async e => { e.preventDefault(); try { await api.setPassword($("pw").value); history.replaceState(null, "", "account.html"); boot(); } catch (err) { $("er").textContent = err.message; } };
+}
+
+/* ---------- create / edit player ---------- */
+function playerForm(p) {
+  return `<label>Player name</label><input type="text" id="nm" maxlength="30" value="${esc(p?.name || "")}" placeholder="e.g. Jordan" required>
+  <label>Max distance: <span id="armv">${p?.arm_ft || 280}</span> ft</label><input type="range" id="arm" min="150" max="550" step="5" value="${p?.arm_ft || 280}">
+  <div class="muted" style="font-size:.8rem">Your longest throw with any disc. The guide and the game use it.</div>
+  <label>Card colour</label><div class="row"><input type="color" id="col" value="${esc(p?.color || "#2f6ea8")}" style="width:60px;height:44px;border:0;background:none"></div>`;
+}
+function bindPlayerForm() { $("arm").oninput = () => $("armv").textContent = $("arm").value; }
+function showCreate() {
+  app.innerHTML = `<h1>Your player</h1><p>This is what friends see on the landing page.</p><div class="card"><form id="f">${playerForm(null)}<div class="row" style="margin-top:14px"><button class="btn">Continue to my bag</button></div><div class="err" id="er"></div></form></div>
+  <button class="btn alt" id="so">Sign out</button>`;
+  bindPlayerForm(); $("so").onclick = async () => { await api.signOut(); me = null; boot(); };
+  $("f").onsubmit = async e => { e.preventDefault(); try { player = await api.savePlayer({ id: me.id, name: $("nm").value.trim(), arm_ft: +$("arm").value, color: $("col").value }); bag = []; showBag(); } catch (err) { $("er").textContent = err.message; } };
+}
+
+/* ---------- the bag ---------- */
+function showBag() {
+  app.innerHTML = `<h1>${esc(player.name)}'s bag</h1><p><span id="cnt">${bag.length}</span> discs · max ${player.arm_ft} ft</p>
+  <div class="links"><a href="player.html?id=${encodeURIComponent(me.id)}${api.mock ? "&mock=1" : ""}">📈 My guide</a><a href="game.html?player=${encodeURIComponent(me.id)}${api.mock ? "&mock=1" : ""}">🥏 Play as me</a></div>
+  <h2>Add a disc</h2><div class="card"><input type="search" id="q" placeholder="Search molds: Buzzz, Destroyer, Luna…" autocomplete="off"><div class="muted" id="qs" style="font-size:.8rem;margin-top:4px">Loading the disc list…</div><div class="results" id="res"></div></div>
+  <h2>In the bag</h2><div class="card" id="list"></div>
+  <p class="note">Photos are public. Use the blur tool to hide any name or phone number written on a disc.</p>
+  <h2>Player details</h2><div class="card"><form id="pf">${playerForm(player)}<div class="row" style="margin-top:14px"><button class="btn">Save details</button><span class="ok" id="pok"></span></div></form></div>
+  <button class="btn alt" id="so">Sign out</button>`;
+  bindPlayerForm(); drawList();
+  $("so").onclick = async () => { await api.signOut(); me = null; player = null; boot(); };
+  $("pf").onsubmit = async e => { e.preventDefault(); player = await api.savePlayer({ id: me.id, name: $("nm").value.trim(), arm_ft: +$("arm").value, color: $("col").value }); $("pok").textContent = "Saved"; setTimeout(() => $("pok").textContent = "", 1500); app.querySelector("h1").textContent = player.name + "'s bag"; };
+  (CAT ? Promise.resolve(CAT) : catalog()).then(c => { CAT = c; $("qs").textContent = `${c.length} molds · tap one to add it`; search(); });
+  $("q").oninput = search;
+}
+function search() {
+  if (!CAT) return; const q = $("q").value.trim().toLowerCase(), res = $("res");
+  if (!q) { res.innerHTML = ""; return; }
+  const hits = CAT.filter(d => d.name.toLowerCase().includes(q) || (d.brand || "").toLowerCase().includes(q))
+    .sort((a, b) => (b.name.toLowerCase().startsWith(q)) - (a.name.toLowerCase().startsWith(q)) || a.name.length - b.name.length).slice(0, 30);
+  res.innerHTML = hits.length ? hits.map((d, i) => `<button class="res" data-i="${i}"><i style="background:${esc(d.color || "#ff7a1a")}"></i><span><b>${esc(d.name)}</b><em>${esc(d.brand)} · ${esc(d.category)} · ${nums(d)}</em></span><b class="add">＋</b></button>`).join("") : `<div class="muted" style="padding:8px 4px">No match. Check the spelling, or try the brand name.</div>`;
+  res.querySelectorAll(".res").forEach(b => b.onclick = async () => { const d = hits[+b.dataset.i]; b.disabled = true;
+    const row = await api.addDisc({ player_id: me.id, mold: d.name, brand: d.brand, category: d.category, speed: d.speed, glide: d.glide, turn: d.turn, fade: d.fade, color: /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : "#ff7a1a", sort: bag.length });
+    bag.push(row); drawList(); $("q").value = ""; res.innerHTML = ""; flash(`${d.name} added`); });
+}
+function flash(t) { $("qs").textContent = "✓ " + t; setTimeout(() => CAT && ($("qs").textContent = `${CAT.length} molds · tap one to add it`), 1600); }
+function drawList() {
+  $("cnt").textContent = bag.length; const L = $("list");
+  if (!bag.length) { L.innerHTML = `<div class="muted">No discs yet. Search above to add your first one.</div>`; return; }
+  L.innerHTML = bag.map((d, i) => `<div class="disc"><div class="art" style="${d.art_path ? `background-image:url('${esc(d.art_path)}')` : `background:${esc(d.color)}`}"></div>
+    <div class="info"><b>${esc(d.mold)}</b><div class="nums">${nums(d)} <span class="pill">${typeOf(d.category, +d.speed)}</span></div></div>
+    <div class="acts"><label class="ib" title="Photo">📷<input type="file" accept="image/*" data-p="${i}" style="display:none"></label>
+      <span class="ib" title="Colour">🎨<input type="color" value="${esc(d.color)}" data-c="${i}"></span>
+      <button class="ib" data-u="${i}" title="Move up" ${i ? "" : "disabled"}>↑</button><button class="ib" data-x="${i}" title="Remove">🗑</button></div></div>`).join("");
+  L.querySelectorAll("[data-p]").forEach(inp => inp.onchange = () => { const f = inp.files[0]; if (f) openCrop(f, bag[+inp.dataset.p]); inp.value = ""; });
+  L.querySelectorAll("[data-c]").forEach(inp => inp.onchange = async () => { const d = bag[+inp.dataset.c]; Object.assign(d, await api.updateDisc(d.id, { color: inp.value })); drawList(); });
+  L.querySelectorAll("[data-u]").forEach(b => b.onclick = async () => { const i = +b.dataset.u; [bag[i - 1], bag[i]] = [bag[i], bag[i - 1]]; await Promise.all(bag.map((d, k) => d.sort !== k ? api.updateDisc(d.id, { sort: (d.sort = k) }) : 0)); drawList(); });
+  L.querySelectorAll("[data-x]").forEach(b => b.onclick = async () => { const d = bag[+b.dataset.x]; if (!confirm(`Remove ${d.mold} from your bag?`)) return; await api.deleteDisc(d.id); bag = bag.filter(x => x !== d); drawList(); });
+}
+
+/* ---------- photo cropper with a blur brush ---------- */
+const C = $("crop-c"), X = C.getContext("2d"), CW = C.width, R = CW * .42;
+let img = null, target = null, view = { x: 0, y: 0, z: 1 }, mode = "move", blurs = [], ptr = new Map(), last = null, pinch = null;
+function openCrop(file, disc) {
+  target = disc; blurs = []; mode = "move"; setMode("move");
+  const im = new Image(); im.onload = () => { img = im; const s = (2 * R) / Math.min(im.width, im.height); view = { x: CW / 2, y: CW / 2, z: s }; $("crop-z").min = s * .4; $("crop-z").max = s * 5; $("crop-z").value = s; draw(); $("crop").classList.add("on"); };
+  im.src = URL.createObjectURL(file);
+}
+function paint(ctx, size, scale) {   // the photo with blur patches, in canvas space scaled to `size`
+  const k = size / CW; ctx.save(); ctx.scale(k, k); ctx.translate(view.x, view.y); ctx.scale(view.z, view.z); ctx.drawImage(img, -img.width / 2, -img.height / 2); ctx.restore();
+  for (const b of blurs) { const bx = (view.x + b.x * view.z) * k, by = (view.y + b.y * view.z) * k, br = b.r * view.z * k;
+    ctx.save(); ctx.beginPath(); ctx.arc(bx, by, br, 0, 7); ctx.clip(); ctx.filter = `blur(${Math.max(4, br * .45)}px)`; ctx.scale(k, k); ctx.translate(view.x, view.y); ctx.scale(view.z, view.z); ctx.drawImage(img, -img.width / 2, -img.height / 2); ctx.restore(); }
+}
+function draw() {
+  X.fillStyle = "#111"; X.fillRect(0, 0, CW, CW); paint(X, CW);
+  X.fillStyle = "#000a"; X.beginPath(); X.rect(0, 0, CW, CW); X.arc(CW / 2, CW / 2, R, 0, 7, true); X.fill("evenodd");
+  X.strokeStyle = "#fff"; X.lineWidth = 4; X.setLineDash([16, 12]); X.beginPath(); X.arc(CW / 2, CW / 2, R, 0, 7); X.stroke(); X.setLineDash([]);
+}
+const toCanvas = e => { const r = C.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * CW, y: (e.clientY - r.top) / r.height * CW }; };
+C.onpointerdown = e => { C.setPointerCapture(e.pointerId); ptr.set(e.pointerId, toCanvas(e)); last = toCanvas(e);
+  if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: view.z }; }
+  else if (mode === "blur") { addBlur(last); } };
+C.onpointermove = e => { if (!ptr.has(e.pointerId)) return; const p = toCanvas(e); ptr.set(e.pointerId, p);
+  if (pinch && ptr.size >= 2) { const [a, b] = [...ptr.values()]; view.z = Math.max(+$("crop-z").min, Math.min(+$("crop-z").max, pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d)); $("crop-z").value = view.z; }
+  else if (mode === "blur") addBlur(p); else { view.x += p.x - last.x; view.y += p.y - last.y; }
+  last = p; draw(); };
+C.onpointerup = C.onpointercancel = e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; };
+function addBlur(p) { const ix = (p.x - view.x) / view.z, iy = (p.y - view.y) / view.z, r = CW * .045 / view.z; const l = blurs[blurs.length - 1];
+  if (!l || Math.hypot(l.x - ix, l.y - iy) > r * .5) blurs.push({ x: ix, y: iy, r }); draw(); }
+$("crop-z").oninput = () => { view.z = +$("crop-z").value; draw(); };
+function setMode(m) { mode = m; $("m-move").classList.toggle("on", m === "move"); $("m-blur").classList.toggle("on", m === "blur"); $("crop-tip").textContent = m === "blur" ? "Rub over any writing you want hidden" : "Drag to centre the disc in the circle · pinch or use the slider to zoom"; }
+$("m-move").onclick = () => setMode("move"); $("m-blur").onclick = () => setMode("blur"); $("m-undo").onclick = () => { blurs.pop(); draw(); };
+$("crop-x").onclick = () => $("crop").classList.remove("on");
+$("crop-ok").onclick = async () => {
+  const S = 512, out = document.createElement("canvas"); out.width = out.height = S; const o = out.getContext("2d");
+  const full = document.createElement("canvas"); full.width = full.height = CW; paint(full.getContext("2d"), CW);
+  o.fillStyle = target.color || "#ff7a1a"; o.fillRect(0, 0, S, S); o.drawImage(full, CW / 2 - R, CW / 2 - R, 2 * R, 2 * R, 0, 0, S, S);   // just the circle, filling the square
+  $("crop-ok").disabled = true; $("crop-ok").textContent = "Uploading…";
+  try { const blob = await new Promise(r => out.toBlob(r, "image/jpeg", .86)); const url = await api.uploadArt(me.id, target.id, blob);
+    Object.assign(target, await api.updateDisc(target.id, { art_path: url })); $("crop").classList.remove("on"); drawList(); }
+  catch (err) { alert("Upload failed: " + (err.message || err)); }
+  $("crop-ok").disabled = false; $("crop-ok").textContent = "Use photo";
+};
+boot();
+</script>
+</body>
+</html>
