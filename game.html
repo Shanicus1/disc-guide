@@ -321,6 +321,7 @@
       <h2>Weather</h2>
       <div class="grid" id="opt-weather"></div>
       <label id="guide-wrap" class="note"><input type="checkbox" id="guide" checked style="width:20px;height:20px;accent-color:#7fe3ff"> Show the guide line and suggested power (turn off for a harder game)</label>
+      <label id="phys-wrap" class="note"><input type="checkbox" id="phys" checked style="width:20px;height:20px;accent-color:#7fe3ff"> Real disc physics: lift, drag and spin decide every flight (turn off for the classic arcade flight)</label>
       <button class="big-go" id="go">Tee off</button>
       <p class="note" style="margin-top:14px">Course names, hole counts, total lengths and terrain come from the PDGA and UDisc course listings. The individual holes are generated from those numbers, so they won't match the real fairways. Live weather is from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
     </div>
@@ -1020,6 +1021,52 @@ function basketOutcome(h,ev,dx,dz,t,pts,r){
   else { ex=ev.x-vx*(.3+r()*.4); ez=ev.z-vz*(.3+r()*.4); drop(ex,ez,ev.y,5,t,.35,.05); }
   return {type:ev.type,x:ex,z:ez,sx:ex,sz:ez,ti:t};
 }
+/* Disc flight physics. A spinning disc is a wing: lift and drag from the air, plus a pitching moment that the spin
+   turns into roll (gyroscopic precession). Nose-down moment at speed rolls the disc toward its turn side; as it slows
+   and drops, the angle of attack grows, the moment goes nose-up and it rolls the other way: the fade.
+   Coefficients come from the four flight numbers. World: y up, aim along A, R = thrower's right. */
+const DiscPhys=(()=>{
+  const RHO=1.225, G9=9.81, M=.172, DIA=.211, AREA=Math.PI*DIA*DIA/4, INER=.6*M*(DIA/2)*(DIA/2);
+  const MPH=.44704, cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function coef(d,wear){ const s=d[1],g=d[2],w=cl(wear||0,0,1), t=d[3]-1.5*w, f=Math.max(0,d[4]-.7*w);   // beat-in: more turn, less fade
+    return { CL0:.0468+.0093*g, CLa:1.53, CD0:.088-.0045*s, CDa:1.05, A0:-.06,
+      Vr:(22.5+2.59*s)*MPH,                  // the speed a disc is rated for: slower than that it fades early, faster it turns
+      CMt:.00157*t, CMslow:.05, CMfast:.00027, CMa:.09+.0211*f, CM0:-.0052, S:s }; }
+  const armMph=ft=>26+.105*ft;                 // the game's arm distance (ft) to release speed
+  const cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x}), dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+  const nrm=a=>{ const l=Math.hypot(a.x,a.y,a.z)||1; return {x:a.x/l,y:a.y/l,z:a.z/l}; };
+  /* o: {mph, spin (1 = normal snap), launch, nose, hyzer (deg; + = hyzer), dir (1 backhand, -1 forehand), aim (deg),
+         wind: t=>({x,z}) m/s, ground:(x,z)=>y, y0 (release height above ground), wear, drag (extra drag mult), lift (mult)}
+     returns points relative to the release spot: {x,y,z,t,bank,aoa,v} */
+  function fly(d,o){
+    const C=coef(d,o.wear), th=(o.aim||0)*Math.PI/180, A={x:Math.sin(th),y:0,z:-Math.cos(th)}, R={x:Math.cos(th),y:0,z:Math.sin(th)}, U={x:0,y:1,z:0};
+    const dir=o.dir||1, V0=(o.mph||50)*MPH, lr=(o.launch??9)*Math.PI/180, pr=lr+(o.nose??0)*Math.PI/180, hr=(o.hyzer||0)*Math.PI/180;
+    const ground=o.ground||(()=>0), gy0=ground(0,0), dragM=o.drag||1, liftM=o.lift||1;
+    let p={x:0,y:gy0+(o.y0??1.4),z:0}, v={x:A.x*V0*Math.cos(lr),y:V0*Math.sin(lr),z:A.z*V0*Math.cos(lr)};
+    // disc normal: pitched nose-up, then rolled; a hyzer drops the outside edge (left for a backhand, right for a forehand)
+    let n={x:-A.x*Math.sin(pr),y:Math.cos(pr),z:-A.z*Math.sin(pr)}; const side=dir>0?-1:1;
+    n=nrm({x:n.x*Math.cos(hr)+R.x*side*Math.sin(hr),y:n.y*Math.cos(hr),z:n.z*Math.cos(hr)+R.z*side*Math.sin(hr)});
+    let w=-dir*(o.spin??1)*.52*V0/(DIA/2);      // spin (rad/s): backhand clockwise from above, forehand counter-clockwise
+    const dt=o.dt||.008, out=[]; let t=0;
+    for(let i=0;i<4000;i++){
+      const wd=o.wind?o.wind(t):{x:0,z:0}, vr={x:v.x-wd.x,y:v.y,z:v.z-wd.z}, V=Math.hypot(vr.x,vr.y,vr.z)||1e-6, vh={x:vr.x/V,y:vr.y/V,z:vr.z/V};
+      const dn=dot(vh,n), aoa=-Math.asin(cl(dn,-1,1)), Ld=nrm({x:n.x-dn*vh.x,y:n.y-dn*vh.y,z:n.z-dn*vh.z});
+      const fw=nrm({x:vh.x-dn*n.x,y:vh.y-dn*n.y,z:vh.z-dn*n.z}), q=.5*RHO*V*V*AREA;
+      const al=cl(aoa,-.35,.42), stall=aoa>.42?Math.max(.3,1-(aoa-.42)*1.6):1;
+      const CL=(C.CL0+C.CLa*al)*stall*liftM, CD=(C.CD0+C.CDa*(aoa-C.A0)*(aoa-C.A0))*dragM, sp=V/C.Vr, CM=C.CM0+C.CMt*cl(sp,0,1.6)+C.CMslow*Math.max(0,1-sp)-C.CMfast*Math.max(0,sp-1)+C.CMa*cl(aoa,-.5,.6);
+      if(i%2===0){ const hv=nrm({x:v.x,y:0,z:v.z}), left={x:hv.z,y:0,z:-hv.x}; out.push({x:p.x,y:p.y,z:p.z,t,bank:Math.asin(cl(dot(n,left),-1,1)),aoa,v:V}); }
+      const F={x:(q*(CL*Ld.x-CD*vh.x))/M,y:(q*(CL*Ld.y-CD*vh.y))/M-G9,z:(q*(CL*Ld.z-CD*vh.z))/M};
+      v={x:v.x+F.x*dt,y:v.y+F.y*dt,z:v.z+F.z*dt}; p={x:p.x+v.x*dt,y:p.y+v.y*dt,z:p.z+v.z*dt};
+      // gyroscopic precession: the pitching moment rolls the spinning disc
+      const Mm=q*DIA*CM, ax=cross(fw,n), k=Mm/(INER*w);
+      n=nrm({x:n.x+ax.x*k*dt,y:n.y+ax.y*k*dt,z:n.z+ax.z*k*dt});
+      w*=Math.exp(-dt*.06); t+=dt;
+      if(p.y<=ground(p.x,p.z)+.03){ const hv=nrm({x:v.x,y:0,z:v.z}), left={x:hv.z,y:0,z:-hv.x}; out.push({x:p.x,y:ground(p.x,p.z)+.03,z:p.z,t,bank:Math.asin(cl(dot(n,left),-1,1)),aoa,v:V,land:true,vx:v.x,vz:v.z}); break; }
+    }
+    return out;
+  }
+  return {coef,fly,armMph,MPH};
+})();
 /* simulate a whole throw; returns time-stamped points and what happened */
 function simulate(d,power,aimDeg,rel,dir,opt={}){
   const h=H, lie=opt.lie||G.lie, r=opt.det?()=>.5:Math.random;
@@ -1037,8 +1084,21 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
   let Dm=e.dist*FT, Hh=Math.max(.5,(1.6+d[2]*.55+Math.min(d[1],e.P)*.2)*e.H*clamp(power,.12,1.1)*(1+(lf>0?.75:.45)*lf));
   if(style==="roller"){ Dm*=.32; Hh=.35+Math.min(Hh,2)*.25; }            // roller: low, short air phase, then it rolls
   if(style==="grenade"){ Dm*=.6; Hh=Hh*1.6+2.5; }                          // grenade: tall overhead, flips and dives
-  const T=2.2+Dm/26;
+  let T=2.2+Dm/26;
   const g0=h.groundY(lie.x,lie.z), N=260, DR=.11;   // DR: disc radius (m)
+  const gPh=r()*6.28, gAmp=opt.det?0:1;
+  const windAt=t=>{ const m=G.wx.mph+(G.wx.gust-G.wx.mph)*(opt.det?.3:(.5+.5*Math.sin(t*1.3+gPh))*gAmp); const v=windLocal(h.h,m*.447); return v; };
+  // real physics: the release (speed, angles, spin) and the air decide the path
+  let PH=null;
+  if(style==="air"&&(opt.physics??G.physics)){
+    const relDeg=clamp(rel,-1.8,1.8)*25+(opt.det?0:err*.8), aimP=th2*180/Math.PI;
+    const mph=DiscPhys.armMph((opt.arm||G.arm)*Math.min(power,1.12)*(runup?1.1:1));
+    const fp=DiscPhys.fly(d,{mph,spin:opt.spin??1,launch:opt.launch??(9+lf*7),nose:opt.nose??(-1+lf*3+(opt.det?0:err*.4)),hyzer:relDeg,dir,aim:aimP,wear:opt.wear||0,
+      wind:windAt,ground:(x,z)=>h.groundY(lie.x+x,lie.z+z),y0:1.4,dt:opt.noTrees&&opt.det?.016:.008,drag:1+.06*G.wx.rain,lift:1-.05*G.wx.rain});
+    const last=fp[fp.length-1]; T=Math.max(.3,last.t);
+    PH=u=>{ const tt=u*T; let j=0; while(j<fp.length-1&&fp[j+1].t<tt) j++; const a=fp[j], b=fp[Math.min(fp.length-1,j+1)], f=b.t>a.t?clamp((tt-a.t)/(b.t-a.t),0,1):0;
+      return {x:lerp(a.x,b.x,f),y:lerp(a.y,b.y,f)-g0,z:lerp(a.z,b.z,f),bank:lerp(a.bank,b.bank,f)}; };
+  }
   // the unobstructed flight, relative to the lie
   const pf=u=>.45*u+.55*(1-Math.pow(1-u,1.6));   // still moving forward at landing: a glide down, not a stall-and-drop
   const model0=u=>{ const p=pf(u), fwd=p*Dm;
@@ -1047,21 +1107,19 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
     return {x:A2.x*fwd+R2.x*lat, y, z:A2.z*fwd+R2.z*lat}; };
   // follow the lie of the land: if the landing area is lower (or higher) than the tee, tilt the whole flight to meet it
   const mEnd=model0(1), gEnd=h.groundY(lie.x+mEnd.x,lie.z+mEnd.z);
-  const model=u=>{ const m=model0(u); m.y+=(gEnd-g0)*pf(u); return m; };
-  // wind acts on every step: crosswind drifts the disc sideways, more as it slows; gusts come and go during the flight
-  const gPh=r()*6.28, gAmp=opt.det?0:1;
-  const windAt=t=>{ const m=G.wx.mph+(G.wx.gust-G.wx.mph)*(opt.det?.3:(.5+.5*Math.sin(t*1.3+gPh))*gAmp); const v=windLocal(h.h,m*.447); return v; };
+  const model=PH||(u=>{ const m=model0(u); m.y+=(gEnd-g0)*pf(u); return m; });
+  // wind acts on every step: crosswind drifts the disc sideways, more as it slows; gusts come and go during the flight (physics flights have the wind in the air model)
   // step along the model's motion, so branches can bend and slow what's left of the flight
   const under=new Set(opt.noTrees?[]:h.near(lie.x,lie.z).filter(tr=>Math.hypot(lie.x-tr.x,lie.z-tr.z)<tr.r+.5||canopyDepth(tr,lie.x,g0+1.4,lie.z)>0));   // trees you're throwing out from under
   let px=lie.x, py=g0+(style==="grenade"?1.9:1.4), pz=lie.z, phi=0, k=1, mPrev=model(0), dm=null, result=null, brushed=0;
   const pts=[{x:px,y:py,z:pz,t:0}], dt=T/N;
   for(let i=1;i<=N*1.8&&!result;i++){
     const u=i/N;
-    if(u<=1){ const m=model(u); dm={x:m.x-mPrev.x,y:m.y-mPrev.y,z:m.z-mPrev.z}; mPrev=m; }
+    let pb=null; if(u<=1){ const m=model(u); dm={x:m.x-mPrev.x,y:m.y-mPrev.y,z:m.z-mPrev.z}; mPrev=m; if(PH) pb=m.bank; }
     else { dm={x:dm.x*.995,y:Math.min(dm.y,-.02)*1.01,z:dm.z*.995}; }   // past the model's end: carry on along the same glide path
     const c=Math.cos(phi), sn=Math.sin(phi);
     let dx=(dm.x*c-dm.z*sn)*k, dz=(dm.x*sn+dm.z*c)*k, dy=dm.y>0?dm.y*k:dm.y;
-    { const tw=windAt(i*dt), cr=tw.x*R2.x+tw.z*R2.z, al=tw.x*A2.x+tw.z*A2.z, slow=.55+.45*Math.min(u,1);
+    if(!PH){ const tw=windAt(i*dt), cr=tw.x*R2.x+tw.z*R2.z, al=tw.x*A2.x+tw.z*A2.z, slow=.55+.45*Math.min(u,1);
       dx+=(R2.x*cr*.2+A2.x*al*.05)*dt*slow; dz+=(R2.z*cr*.2+A2.z*al*.05)*dt*slow; }
     let nx=px+dx, ny=py+dy, nz=pz+dz;
     const t=pts[pts.length-1].t+dt;
@@ -1104,7 +1162,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
     }
     // ground
     if(ny<=h.groundY(nx,nz)+REST){ ny=h.groundY(nx,nz)+REST; result={type:"land",x:nx,z:nz,vx:dx,vz:dz,ti:t}; }
-    pts.push({x:nx,y:ny,z:nz,t}); px=nx; py=ny; pz=nz;
+    pts.push(pb!=null?{x:nx,y:ny,z:nz,t,pb}:{x:nx,y:ny,z:nz,t}); px=nx; py=ny; pz=nz;
   }
   if(!result){ const a=pts[pts.length-1]; result={type:"land",x:a.x,z:a.z,vx:0,vz:0}; }
   result.brushed=brushed; result.bent=Math.abs(phi);
@@ -1177,6 +1235,8 @@ function renderStart(){
     b.onclick=()=>{G.weatherMode=k; renderStart();}; ow.appendChild(b); });
 }
 $("guide").addEventListener("change",e=>{ G.guide=e.target.checked; });
+G.physics=store.get("dg-phys")!==false; $("phys").checked=G.physics;
+$("phys").addEventListener("change",e=>{ G.physics=e.target.checked; store.set("dg-phys",G.physics); });
 /* ---- course leaderboards: best rounds and longest throws, from everyone with an account ---- */
 const fmtPar=v=>v>0?"+"+v:v===0?"E":String(v);
 function lbTables(rows,hiPlayer,tab){ const D=window.DGAPI, esc=t=>String(t??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
@@ -1661,7 +1721,7 @@ function relWords(relDeg,dir,style){ const h=(dir||1)>0?"Backhand":"Forehand";
 /* in the air the disc holds its release tilt early on, then banks into the curve it's flying */
 function flightBank(pts,i,yaw,t,T,rel,dir,style){
   const p=pts[i], n=pts[Math.min(pts.length-1,i+4)], slope=((n.x-p.x)*Math.cos(yaw)-(n.z-p.z)*Math.sin(yaw))/Math.max(.01,Math.hypot(n.x-p.x,n.z-p.z));
-  if(p.m) return p.bank; if(style==="grenade") return Math.PI+clamp(slope*1.2,-.5,.5); if(style==="roller") return (dir||1)*1.1;
+  if(p.m) return p.bank; if(p.pb!=null&&style==="air") return clamp(p.pb,-1.2,1.2); if(style==="grenade") return Math.PI+clamp(slope*1.2,-.5,.5); if(style==="roller") return (dir||1)*1.1;
   const c=clamp(-slope*1.8,-.8,.8), rb=(rel||0)*(dir||1)*Math.PI/180, w=clamp(t/Math.max(.2,T*.4),0,1); return lerp(rb,c,w*w*(3-2*w)); }
 function startReplay(pts,from,info){
   const B=H.B, ti=info.ti??(pts[pts.length-1].t-PUTT_DROP);
