@@ -106,12 +106,24 @@
   #replay-rel{display:flex;align-items:center;gap:8px;margin:4px 0 2px;padding:4px 10px 4px 6px;border-radius:12px;background:rgba(0,0,0,.35)} #replay-rel:empty{display:none}
   #replay-rel svg{width:64px;height:40px;flex:none} #replay-rel em{min-width:170px;font-style:normal;font-size:.74rem;font-weight:800;color:#fff;line-height:1.2;text-align:left} #replay-rel em small{display:block;font-weight:600;color:#ffe0e0;font-size:.66rem}
   .relico{width:56px;height:36px;flex:none}
-  #celebrate{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);pointer-events:none;opacity:0;z-index:4}
+  #celebrate{position:absolute;left:50%;top:17%;transform:translate(-50%,-50%);pointer-events:none;opacity:0;z-index:4}
   #celebrate.on{opacity:1;animation:celIn .55s cubic-bezier(.2,1.6,.4,1) both}
   #celebrate .card{position:relative;padding:12px 30px 10px;border-radius:20px;text-align:center;background:rgba(10,16,12,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
   #cel-nm{font-size:clamp(40px,13vw,70px);font-weight:900;letter-spacing:-.02em;line-height:1;color:#fff;text-shadow:0 4px 16px rgba(0,0,0,.55)}
   #cel-sub{font-size:.95rem;font-weight:700;color:var(--ink);margin-top:4px}
   #celebrate.on #cel-nm{animation:celWob 1.6s ease-in-out .5s infinite}
+  #cel-rays{position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;opacity:0;pointer-events:none;
+    background:repeating-conic-gradient(from 0deg,rgba(255,230,120,.55) 0deg 7deg,rgba(255,230,120,0) 7deg 22deg);-webkit-mask:radial-gradient(circle,#000 18%,transparent 68%);mask:radial-gradient(circle,#000 18%,transparent 68%)}
+  #celebrate.on #cel-rays{animation:rays 5s linear infinite,raysIn .6s ease-out both}
+  .tier-birdie #cel-rays{background:repeating-conic-gradient(from 0deg,rgba(141,255,138,.45) 0deg 6deg,rgba(141,255,138,0) 6deg 24deg);width:360px;height:360px;margin:-180px 0 0 -180px}
+  .tier-par #cel-rays,.tier-bogey #cel-rays{display:none}
+  .tier-ace #cel-rays{width:760px;height:760px;margin:-380px 0 0 -380px;background:repeating-conic-gradient(from 0deg,rgba(255,210,63,.6) 0deg 6deg,rgba(255,122,26,0) 6deg 14deg,rgba(127,227,255,.45) 14deg 19deg,rgba(255,122,26,0) 19deg 26deg)}
+  @keyframes rays{to{transform:rotate(360deg)}} @keyframes raysIn{0%{opacity:0;scale:.3}100%{opacity:1;scale:1}}
+  #cel-flash{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:3;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.95),rgba(255,230,140,.55) 40%,rgba(255,180,60,0) 75%)}
+  #cel-flash.on{animation:flash 1.1s ease-out both} @keyframes flash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+  #cel-tag{font-size:.8rem;font-weight:900;letter-spacing:.32em;color:#ffd23f;margin-bottom:2px;display:none} .tier-ace #cel-tag,.tier-eagle #cel-tag,.tier-albatross #cel-tag{display:block}
+  #cel-rain{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3} #cel-rain i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:rain linear forwards}
+  @keyframes rain{to{transform:translateY(110vh) rotate(var(--r))}}
   @keyframes celIn{0%{transform:translate(-50%,-50%) scale(.2) rotate(-12deg);opacity:0}100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1}}
   @keyframes celWob{0%,100%{transform:rotate(-2deg) scale(1)}50%{transform:rotate(2deg) scale(1.06)}}
   #cel-conf{position:absolute;left:50%;top:50%;width:0;height:0}
@@ -130,7 +142,7 @@
   @property --ang{syntax:"<angle>";inherits:false;initial-value:0deg}
   @keyframes spinB{to{--ang:360deg}}
   @keyframes shine{to{background-position:200% 0}}
-  #sink{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%) scale(.9);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
+  #sink{position:absolute;left:50%;top:33%;transform:translate(-50%,-50%) scale(.9);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;
         background:rgba(10,16,12,.55);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:8px 18px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
   #sink.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
   #sink .d{font-size:clamp(30px,10vw,48px);font-weight:900;letter-spacing:-.02em;line-height:1.05;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.5)}
@@ -233,6 +245,19 @@
   .totals{display:flex;gap:16px;margin:12px 0;font-size:1.05rem}
   .totals b{font-size:1.6rem;color:var(--orange)}
   a.back{color:var(--muted);font-size:.85rem;text-decoration:none}
+  /* compact play screen: smaller chrome so more of the course shows */
+  #replay{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 206px);padding:4px 12px;opacity:.92} #replay-rel svg{width:44px;height:28px}
+  #hole-box{padding:5px 9px} #hole-box .c{font-size:.62rem} #hole-box .h{font-size:.95rem} #hole-box .d{font-size:.74rem} #hole-box .d b{font-size:.9rem}
+  #wx{padding:5px 8px;gap:6px} #wx svg{width:26px;height:26px} #wx .t{font-size:.66rem;line-height:1.2} #wx .t b{font-size:.78rem}
+  #mini{top:calc(max(10px,env(safe-area-inset-top)) + 50px);width:74px;height:116px} #minilbl{top:calc(max(10px,env(safe-area-inset-top)) + 168px);width:74px;font-size:.56rem}
+  #tl{top:calc(max(10px,env(safe-area-inset-top)) + 92px);gap:5px} #tl button{min-height:32px;padding:0 9px;font-size:.72rem;border-radius:10px}
+  .sb{width:46px;height:46px;border-radius:12px} .sb svg{width:27px;height:27px} .sb span{font-size:.5rem}
+  #styles{gap:6px}
+  #ctl{padding:6px;gap:5px} .ctlrow>button{min-height:38px;height:38px;font-size:1.05rem;border-radius:10px}
+  .dc{min-height:36px;padding:3px 8px;border-radius:9px}
+  #throw{min-height:44px;font-size:1.02rem;border-radius:13px}
+  #meter{height:11px}
+  #hint{font-size:.64rem;-webkit-line-clamp:1}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -290,7 +315,8 @@
   <div id="replay"><b>▶ REPLAY</b><span id="replay-t"></span><div id="replay-rel"></div><i>tap to skip</i></div>
   <div id="toast"></div>
   <div id="intro"><div id="in-c"></div><div id="in-h"></div><div id="in-p"></div><div id="in-n"></div></div>
-  <div id="celebrate"><div id="cel-conf"></div><div class="card"><div id="cel-nm"></div><div id="cel-sub"></div></div></div>
+  <div id="cel-flash"></div><div id="cel-rain"></div>
+  <div id="celebrate"><div id="cel-rays"></div><div id="cel-conf"></div><div class="card"><div id="cel-tag"></div><div id="cel-nm"></div><div id="cel-sub"></div></div></div>
   <div id="sink"><div class="d" id="sink-d"></div><div class="p" id="sink-p"></div><div class="bar"><i id="sink-bar"></i></div></div>
 
   <div id="ctl" class="glass">
@@ -421,7 +447,7 @@ renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 view.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(55,1,.1,900);
-function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?68:55;
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=camera.userData.baseFov=w<h?68:55;
   // centre the 3D picture in the part of the screen the control panel doesn't cover
   const c=document.getElementById("ctl"), top=c?c.getBoundingClientRect().top:h, shift=Math.max(0,Math.min(h*.22,(h-top)/2-10));
   if(shift>2) camera.setViewOffset(w,h,0,shift,w,h); else camera.clearViewOffset(); camera.updateProjectionMatrix();}
@@ -647,6 +673,7 @@ function buildHole(h){
   if(h.shape==="straight") path=[[0,0],[0,-L]];
   else if(h.shape==="s"){const s=r()<.5?-1:1; path=[[0,0],[s*.1*L,-.35*L],[-s*.08*L,-.7*L],[0,-L*.96]];}
   else {const s=h.shape==="right"?1:-1, a=.55*L, b=.45*L, ang=(25+r()*20)*Math.PI/180; path=[[0,0],[0,-a],[s*b*Math.sin(ang),-(a+b*Math.cos(ang))]];}
+  path=splinePath(path,2.5);   // a smooth centreline: corners become curves, so play lines, fairway paint and OB all follow one curve
   const B=path[path.length-1];
   const halfW=lerp(f.halfW[0],f.halfW[1],r());
   const dPath=(x,z)=>{let m=1e9;for(let i=0;i<path.length-1;i++)m=Math.min(m,segDist(x,z,path[i],path[i+1]));return m;};
@@ -701,12 +728,12 @@ function buildHole(h){
   const ground=new THREE.Mesh(gg,toon({vertexColors:true})); ground.receiveShadow=true; holeGroup.add(ground);
   // mown fairway ribbon: striped, with a bright cut edge so the line to the basket reads at a glance
   { const tex=fairTex(), pos=[], uv=[], idx=[], COLS=8; let acc=0, rows=0;
-    const samples=[]; for(let i=0;i<path.length-1;i++){ const a=path[i], b=path[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(1,Math.ceil(l/1.6));
-      for(let k=0;k<n;k++){ const u=k/n; samples.push([lerp(a[0],b[0],u),lerp(a[1],b[1],u),(b[0]-a[0])/l,(b[1]-a[1])/l]); } }
-    const e=path[path.length-1], q=path[path.length-2], le=Math.hypot(e[0]-q[0],e[1]-q[1]); samples.push([e[0],e[1],(e[0]-q[0])/le,(e[1]-q[1])/le]);
+    // even ~1 m steps along the spline, smooth tangents, and the inside of a bend pulled in so the ribbon never folds over itself
+    const samples=ribbonSamples(path,1);
     samples.forEach((sm,i)=>{ if(i) acc+=Math.hypot(sm[0]-samples[i-1][0],sm[1]-samples[i-1][1]);
-      const nx=-sm[3], nz=sm[2], w=halfW*1.02*(i<3?i/3*.6+.4:1);
-      for(let j=0;j<=COLS;j++){ const u=j/COLS, o=(u-.5)*2*w, x=sm[0]+nx*o, z=sm[1]+nz*o; pos.push(x,groundY(x,z)+.04,z); uv.push(u,acc/7); }
+      const nx=-sm[3], nz=sm[2], w=halfW*1.02*(i<4?.45+.55*Math.sin(i/4*Math.PI/2):1), kap=sm[4];
+      for(let j=0;j<=COLS;j++){ const u=j/COLS; let o=(u-.5)*2*w; if(kap&&o*Math.sign(kap)>0) o=Math.sign(o)*Math.min(Math.abs(o),.85/Math.abs(kap));
+        const x=sm[0]+nx*o, z=sm[1]+nz*o; pos.push(x,groundY(x,z)+.04,z); uv.push(u,acc/7); }
       if(i){ const r0=(i-1)*(COLS+1), r1=i*(COLS+1); for(let j=0;j<COLS;j++) idx.push(r0+j,r0+j+1,r1+j,r0+j+1,r1+j+1,r1+j); } });
     const fg=new THREE.BufferGeometry(); fg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); fg.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2)); fg.setIndex(idx); fg.computeVertexNormals();
     const fw=new THREE.Mesh(fg,toon({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})); fw.renderOrder=1; fw.receiveShadow=true; holeGroup.add(fw); }
@@ -763,7 +790,26 @@ function buildHole(h){
   const near=(x,z)=>{const i=Math.floor(x/CS),j=Math.floor(z/CS),o=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=grid.get(key(i+a,j+b)); if(l)o.push(...l);}return o;};
   // tee, basket, flag, distance markers
   const teeY=groundY(0,0);
-  const tee=new THREE.Mesh(new THREE.BoxGeometry(1.6,.12,3.2),new THREE.MeshStandardMaterial({color:0x8f8f88,roughness:.9})); tee.position.set(0,teeY+.02,.8); tee.receiveShadow=true; holeGroup.add(tee);
+  // windsock ~11 m out, on the fairway's edge: in view while you line up
+  const sock=makeWindsock(); { let i=0, acc=0; while(i<path.length-2&&acc<11){ acc+=Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]); i++; }
+    const a=path[Math.max(0,i-1)], b=path[i], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, side=h.ob===1?-1:1, nx=-(b[1]-a[1])/l*side, nz=(b[0]-a[0])/l*side, off=halfW*.82;
+    const sx=b[0]+nx*off, sz=b[1]+nz*off; sock.position.set(sx,groundY(sx,sz),sz); holeGroup.add(sock); }
+  // tee pad: a big light concrete pad lined up with the fairway, timber frame, painted number and a bright front line
+  const tee=new THREE.Group(); { const ty=Math.atan2(-(path[1][0]-path[0][0]),-(path[1][1]-path[0][1]));
+    const cv=document.createElement("canvas"); cv.width=256; cv.height=512; const g=cv.getContext("2d");
+    g.fillStyle="#d9d6cc"; g.fillRect(0,0,256,512); for(let i=0;i<1400;i++){ g.fillStyle=`rgba(${80+Math.random()*60|0},${80+Math.random()*60|0},70,${Math.random()*.12})`; g.fillRect(Math.random()*256,Math.random()*512,2,2); }
+    g.strokeStyle="rgba(0,0,0,.12)"; g.lineWidth=2; g.beginPath(); g.moveTo(0,256); g.lineTo(256,256); g.stroke();
+    g.strokeStyle="#ffffff"; g.lineWidth=10; g.strokeRect(10,10,236,492);
+    g.fillStyle="#ff7a1a"; g.fillRect(10,10,236,26);
+    g.save(); g.translate(128,330); g.fillStyle="rgba(31,61,43,.85)"; g.font="900 150px sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(h.n,0,0);
+    g.font="800 30px sans-serif"; g.fillText(`PAR ${h.par} · ${h.ft} FT`,0,104); g.restore();
+    g.fillStyle="rgba(31,61,43,.7)"; g.beginPath(); g.moveTo(128,64); g.lineTo(98,112); g.lineTo(116,112); g.lineTo(116,170); g.lineTo(140,170); g.lineTo(140,112); g.lineTo(158,112); g.closePath(); g.fill();
+    const tx=new THREE.CanvasTexture(cv); tx.encoding=THREE.sRGBEncoding; tx.anisotropy=4;
+    const W=2.2, Lp=4.4, top=new THREE.Mesh(new THREE.PlaneGeometry(W,Lp),toon({map:tx})); top.rotation.x=-Math.PI/2; top.position.set(0,.16,Lp/2-.9); top.receiveShadow=true; tee.add(top);
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(W,.4,Lp),toon({color:0xbdb8aa})); slab.position.set(0,-.05,Lp/2-.9); tee.add(slab);
+    const wood=toon({color:0x7a5230}); for(const [bw,bl,x,z] of [[W+.36,.18,0,-.99],[W+.36,.18,0,Lp-.81],[.18,Lp,-(W/2+.09),Lp/2-.9],[.18,Lp,W/2+.09,Lp/2-.9]]){ const t=new THREE.Mesh(new THREE.BoxGeometry(bw,.26,bl),wood); t.position.set(x,.06,z); t.castShadow=true; tee.add(t); }
+    const mk=toon({color:0xff7a1a}); for(const x of [-W/2-.09,W/2+.09]){ const m=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.55,8),mk); m.position.set(x,.3,-.99); m.castShadow=true; tee.add(m); }
+    tee.position.set(0,teeY,0); tee.rotation.y=ty; holeGroup.add(tee); }
   const basket=makeBasket(); const by=groundY(B[0],B[1]); basket.position.set(B[0],by,B[1]); holeGroup.add(basket);
   const flag=new THREE.Group(); const pole=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,3,6),new THREE.MeshStandardMaterial({color:0xdddddd})); pole.position.y=1.5; flag.add(pole);
   const cloth=new THREE.Mesh(new THREE.PlaneGeometry(1,.55),new THREE.MeshStandardMaterial({color:0xff7a1a,side:THREE.DoubleSide})); cloth.geometry.translate(.5,0,0); cloth.position.y=2.7; flag.add(cloth);
@@ -819,7 +865,7 @@ function buildHole(h){
     const sg=new THREE.Group(), board=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.05),[toon({color:0x4a3524}),toon({color:0x4a3524}),toon({color:0x4a3524}),toon({color:0x4a3524}),new THREE.MeshBasicMaterial({map:tx}),toon({color:0x4a3524})]);
     board.position.y=1.25; sg.add(board); for(const sx of [-.32,.32]){ const post=new THREE.Mesh(new THREE.BoxGeometry(.07,1.3,.07),toon({color:0x5b4130})); post.position.set(sx,.65,-.04); sg.add(post); }
     sg.position.set(-2.3,groundY(-2.3,-6.5),-6.5); sg.scale.setScalar(1.35); sg.rotation.y=.3; holeGroup.add(sg); }   // beside the tee pad, facing you as you line up
-  H={h,path,basket,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,pen,aimLine,liftLine,bounds:{minX,maxX,minZ,maxZ},teeY,latOff,obD,obSide:h.ob,mando,
+  H={sock,h,path,basket,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,pen,aimLine,liftLine,bounds:{minX,maxX,minZ,maxZ},teeY,latOff,obD,obSide:h.ob,mando,
      meshes,fmeshes,faded:[],FMAX};
 }
 /* ===================== ground cover: grass, ferns, shrubs, roots, logs ===================== */
@@ -1067,6 +1113,48 @@ const DiscPhys=(()=>{
   }
   return {coef,fly,armMph,MPH};
 })();
+/* windsock: striped fabric cone on a pole; it swings to point downwind and lifts as the wind picks up */
+function makeWindsock(){ const g=new THREE.Group(), white=toon({color:0xf4f4f0}), red=toon({color:0xff5a1f});
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,4.2,10),toon({color:0xd8d8d8})); pole.position.y=2.1; pole.castShadow=true; g.add(pole);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.08,10,8),red); cap.position.y=4.22; g.add(cap);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,.18,12),toon({color:0x8f8b80})); base.position.y=.09; g.add(base);
+  const yawG=new THREE.Group(); yawG.position.y=4.05; g.add(yawG);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.26,.022,6,20),toon({color:0x9a9a9a})); ring.rotation.y=Math.PI/2; ring.position.x=.06; yawG.add(ring);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.3,6),toon({color:0x9a9a9a})); arm.rotation.z=Math.PI/2; arm.position.x=-.08; yawG.add(arm);
+  const segs=[]; let parent=yawG, r0=.26, x0=.06;
+  for(let i=0;i<5;i++){ const len=.36, r1=r0*.84, piv=new THREE.Group(); piv.position.x=x0; parent.add(piv);
+    const geo=new THREE.CylinderGeometry(r1,r0,len,16,1,true); geo.rotateZ(-Math.PI/2); geo.translate(len/2,0,0);
+    const m=new THREE.Mesh(geo,(i%2?white:red).clone()); m.material.side=THREE.DoubleSide; m.castShadow=true; piv.add(m); segs.push(piv); parent=piv; r0=r1; x0=len; }
+  g.userData={yawG,segs,yaw:null,lift:0}; return g; }
+function sockStep(sock,w,mph,dt,now){ const u=sock.userData, sp=Math.hypot(w.x,w.z), want=Math.atan2(-w.z,w.x);   // local +x points downwind
+  if(u.yaw==null) u.yaw=want; let d=want-u.yaw; d=Math.atan2(Math.sin(d),Math.cos(d)); u.yaw+=d*(1-Math.exp(-dt*(sp>.3?2.2:.4)));
+  u.yawG.rotation.y=u.yaw+Math.sin(now/900)*.06*clamp(mph/10,0,1);
+  const lift=clamp(mph/15,0,1); u.lift+=(lift-u.lift)*(1-Math.exp(-dt*1.5));   // fully out at 15 mph, hanging limp in calm air
+  u.segs.forEach((s,i)=>{ const droop=(1-u.lift)*(i?.32:1.05), flap=Math.sin(now/(140-i*12)+i*.9)*(.05+.12*u.lift)*(i/4+.3);
+    s.rotation.z=-droop+flap*.4; s.rotation.y=flap; }); }
+/* hole centreline as a centripetal Catmull-Rom spline, resampled at even arc length */
+function splinePath(P,step){
+  if(P.length<3){ const a=P[0], b=P[P.length-1], l=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(1,Math.round(l/step)), o=[]; for(let i=0;i<=n;i++) o.push([lerp(a[0],b[0],i/n),lerp(a[1],b[1],i/n)]); return o; }
+  const E=[[2*P[0][0]-P[1][0],2*P[0][1]-P[1][1]],...P,[2*P[P.length-1][0]-P[P.length-2][0],2*P[P.length-1][1]-P[P.length-2][1]]];
+  const kt=(a,b)=>Math.max(1e-4,Math.sqrt(Math.hypot(b[0]-a[0],b[1]-a[1])));
+  const dense=[];
+  for(let i=1;i<E.length-2;i++){ const p0=E[i-1],p1=E[i],p2=E[i+1],p3=E[i+2], t1=kt(p0,p1), t2=t1+kt(p1,p2), t3=t2+kt(p2,p3);
+    for(let k=0;k<60;k++){ const t=t1+(t2-t1)*k/60, L=(a,b,ta,tb)=>[(a[0]*(tb-t)+b[0]*(t-ta))/(tb-ta),(a[1]*(tb-t)+b[1]*(t-ta))/(tb-ta)];
+      const A1=L(p0,p1,0,t1),A2=L(p1,p2,t1,t2),A3=L(p2,p3,t2,t3),B1=L(A1,A2,0,t2),B2=L(A2,A3,t1,t3); dense.push(L(B1,B2,t1,t2)); } }
+  dense.push(P[P.length-1]);
+  const cum=[0]; for(let i=1;i<dense.length;i++) cum.push(cum[i-1]+Math.hypot(dense[i][0]-dense[i-1][0],dense[i][1]-dense[i-1][1]));
+  const tot=cum[cum.length-1], n=Math.max(2,Math.round(tot/step)), out=[]; let j=0;
+  for(let i=0;i<=n;i++){ const d=tot*i/n; while(j<cum.length-2&&cum[j+1]<d) j++; const u=(d-cum[j])/Math.max(1e-6,cum[j+1]-cum[j]); out.push([lerp(dense[j][0],dense[j+1][0],u),lerp(dense[j][1],dense[j+1][1],u)]); }
+  out[out.length-1]=P[P.length-1].slice(); return out; }
+/* ribbon samples along a smooth path: [x, z, tangent x, tangent z, signed curvature (+ = bending right)] */
+function ribbonSamples(P,step){
+  const tan=P.map((p,i)=>{ const a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1; return [(b[0]-a[0])/l,(b[1]-a[1])/l]; });
+  const out=[];
+  for(let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], l=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(1,Math.round(l/step));
+    for(let k=0;k<n;k++){ const u=k/n; let tx=lerp(tan[i][0],tan[i+1][0],u), tz=lerp(tan[i][1],tan[i+1][1],u); const tl=Math.hypot(tx,tz)||1; out.push([lerp(a[0],b[0],u),lerp(a[1],b[1],u),tx/tl,tz/tl,0]); } }
+  const e=P[P.length-1], te=tan[tan.length-1]; out.push([e[0],e[1],te[0],te[1],0]);
+  for(let i=1;i<out.length-1;i++){ const a=out[i-1], b=out[i+1], ds=Math.hypot(b[0]-a[0],b[1]-a[1])||1, cr=a[2]*b[3]-a[3]*b[2]; out[i][4]=cr/ds; }   // turning rate per metre; + turns toward +normal
+  return out; }
 /* simulate a whole throw; returns time-stamped points and what happened */
 function simulate(d,power,aimDeg,rel,dir,opt={}){
   const h=H, lie=opt.lie||G.lie, r=opt.det?()=>.5:Math.random;
@@ -1092,7 +1180,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
   let PH=null;
   if(style==="air"&&(opt.physics??G.physics)){
     const relDeg=clamp(rel,-1.8,1.8)*25+(opt.det?0:err*.8), aimP=th2*180/Math.PI;
-    const mph=DiscPhys.armMph((opt.arm||G.arm)*Math.min(power,1.12)*(runup?1.1:1));
+    const mph=DiscPhys.armMph((opt.arm||G.arm)*(runup?1.1:1))*Math.sqrt(clamp(power,.02,1.12));   // sqrt keeps carry close to proportional to power, so short shots work
     const fp=DiscPhys.fly(d,{mph,spin:opt.spin??1,launch:opt.launch??(9+lf*7),nose:opt.nose??(-1+lf*3+(opt.det?0:err*.4)),hyzer:relDeg,dir,aim:aimP,wear:opt.wear||0,
       wind:windAt,ground:(x,z)=>h.groundY(lie.x+x,lie.z+z),y0:1.4,dt:opt.noTrees&&opt.det?.016:.008,drag:1+.06*G.wx.rain,lift:1-.05*G.wx.rain});
     const last=fp[fp.length-1]; T=Math.max(.3,last.t);
@@ -1643,7 +1731,7 @@ function aiPlan(){
   let best=null;
   for(const cc of short){ const d=AI.bag[cc.i];
     for(const o0 of opts){ const {dir,relDeg,loft,style}=o0, rel=relDeg/25, o={...base,loft,style}; let aim=aim0, p=1;
-      for(let it=0;it<2;it++){ let lo=.12,hi=1; for(let k=0;k<8;k++){ const m=(lo+hi)/2; if(L(simulate(d,m,aim,rel,dir,o))<want) lo=m; else hi=m; } p=hi;
+      for(let it=0;it<2;it++){ let lo=.04,hi=1.05; for(let k=0;k<9;k++){ const m=(lo+hi)/2; if(L(simulate(d,m,aim,rel,dir,o))<want) lo=m; else hi=m; } p=hi;
         const s=simulate(d,p,aim,rel,dir,o); aim+=aim0-Math.atan2(s.result.sx-lie.x,-(s.result.sz-lie.z))*180/Math.PI; }
       const r=simulate(d,p,aim,rel,dir,{det:true,lie,arm:AI.arm,loft,style}).result;
       let score=Math.hypot(r.sx-B.x,r.sz-B.z)+(r.type==="trunk"||r.type==="branches"?10:0)+(r.water?40:0)+(isOB(r.sx,r.sz)?35:0);
@@ -1736,29 +1824,36 @@ function replayStep(dt,now){
   const B=H.B, f=RP.from, gy=H.groundY(f.x,f.z), dx=B.x-f.x, dz=B.z-f.z, L=Math.hypot(dx,dz)||1, ux=dx/L, uz=dz/L;
   RP.t+=dt; lieMark.material.opacity=.55+.35*Math.sin(now/180);
   if(RP.phase==="look"){        // from the basket, turn around and look back at where you threw from
-    const pos=new THREE.Vector3(B.x-ux*1.3+uz*.8,B.y+1.75,B.z-uz*1.3-ux*.8);
-    camera.position.lerp(pos,1-Math.exp(-dt*2.6)); camLook.lerp(new THREE.Vector3(f.x,gy+1,f.z),1-Math.exp(-dt*2.2)); camera.lookAt(camLook);
-    if(RP.t>1.5){ RP.phase="fly"; RP.t=0; }
+    const pos=camClear(new THREE.Vector3(B.x+ux*3.2+uz*.35,B.y+2.2,B.z+uz*3.2-ux*.35),new THREE.Vector3(B.x,B.y+1,B.z));   // behind the basket: the basket in front, the throw spot beyond it
+    camera.position.lerp(pos,1-Math.exp(-dt*2.6)); camLook.lerp(new THREE.Vector3(lerp(B.x,f.x,.2),lerp(B.y+.5,gy+1,.2),lerp(B.z,f.z,.2)),1-Math.exp(-dt*2.2)); camera.lookAt(camLook);
+    updateFade(camera.position,{x:f.x,y:gy+1,z:f.z},now,true);
+    if(RP.t>(G.strokesHole===1?3.4:1.8)){ RP.phase="fly"; RP.t=0; }   // let the celebration play first
   } else if(RP.phase==="fly"){  // swoop back behind the thrower
-    const pos=new THREE.Vector3(f.x-ux*3.4+uz*-.4,gy+1.95,f.z-uz*3.4+ux*.4), k=1-Math.exp(-dt*(3+RP.t*6));
-    camera.position.lerp(pos,k); camLook.lerp(new THREE.Vector3(f.x+ux*8,gy+1.3,f.z+uz*8),k); camera.lookAt(camLook);
+    const pos=camClear(new THREE.Vector3(f.x-ux*2.6+uz*-.3,gy+1.8,f.z-uz*2.6+ux*.3),new THREE.Vector3(f.x,gy+1.4,f.z)), k=1-Math.exp(-dt*(3+RP.t*6));
+    camera.position.lerp(pos,k); camLook.lerp(new THREE.Vector3(lerp(f.x+ux*8,B.x,.4),lerp(gy+1.3,B.y+1,.4),lerp(f.z+uz*8,B.z,.4)),k); camera.lookAt(camLook);
+    updateFade(camera.position,RP.pts[0],now,true);
     const p0=RP.pts[0], b0=RP.info.fromThrow?(RP.info.style==="grenade"?Math.PI:RP.info.style==="roller"?(RP.info.dir||1)*1.1:(RP.info.rel||0)*(RP.info.dir||1)*Math.PI/180):0; RP.bank=b0;
     discObj.position.set(p0.x,p0.y,p0.z); discObj.rotation.set(.1,Math.atan2(-ux,-uz),b0,"YXZ");
     placeAvatar(avatar,RP.from,Math.atan2(ux,-uz)*180/Math.PI,RP.info.dir||G.dir); poseAvatar(avatar,clamp(RP.t/.8,0,1),0,0,RP.info.dir||G.dir);   // reach back
-    if(RP.t>.9){ RP.phase="play"; RP.t=0; RP.pt=0; }
+    if(RP.t>.9){ RP.phase="play"; RP.t=0; RP.pt=0; $("celebrate").classList.remove("on"); $("cel-rain").innerHTML=""; }
   } else if(RP.phase==="play"){ // the shot again, a little quicker, watched from the tee side
     RP.pt+=dt*RP_SPEED; const pts=RP.pts;
-    { const k=clamp(RP.pt/.45,0,1); poseAvatar(avatar,k<.25?1-k*4:0,k<.25?0:Math.sin((k-.25)/.75*Math.PI*.5)*1.2,0,RP.info.dir||G.dir); }   // and swing through let i=pts.findIndex(p=>p.t>=RP.pt); if(i<0) i=pts.length-1;
+    let i=pts.findIndex(p=>p.t>=RP.pt); if(i<0) i=pts.length-1;
     const p=pts[i], q=pts[Math.max(0,i-1)], u=p.t>q.t?clamp((RP.pt-q.t)/(p.t-q.t),0,1):1, pos=new THREE.Vector3(lerp(q.x,p.x,u),lerp(q.y,p.y,u),lerp(q.z,p.z,u));
     const ryaw=Math.atan2(-(p.x-q.x),-(p.z-q.z))||discObj.rotation.y, rb=RP.info.fromThrow?flightBank(pts,i,ryaw,RP.pt,RP.T,RP.info.rel,RP.info.dir,RP.info.style):0;
     RP.bank=RP.bank==null?rb:RP.bank+(rb-RP.bank)*(1-Math.exp(-dt*9));
     discObj.position.copy(pos); discObj.userData.spin.rotation.y-=dt*14*(RP.info.dir||1); discObj.rotation.set(.1,ryaw,RP.bank,"YXZ");
-    const prog=clamp(RP.pt/RP.T,0,1), e=prog*prog*(3-2*prog);
-    const base=new THREE.Vector3(f.x-ux*3.4+uz*-.4,gy+1.95,f.z-uz*3.4+ux*.4), dolly=Math.max(0,L-6)*.45;   // drift down the fairway on long ones
-    camera.position.lerp(base.addScaledVector(new THREE.Vector3(ux,0,uz),dolly*e),1-Math.exp(-dt*5));
-    camLook.lerp(pos,1-Math.exp(-dt*7)); camera.lookAt(camLook);
+    // chase the disc from the far side of the basket line: the basket stays dead ahead, just past the disc, the whole way in
+    { let bx=pos.x-B.x, bz=pos.z-B.z, bd=Math.hypot(bx,bz); if(bd<.05){ bx=-ux; bz=-uz; bd=1; } bx/=bd; bz/=bd;
+      if(!RP.cd) RP.cd=new THREE.Vector3(bx,0,bz); RP.cd.lerp(new THREE.Vector3(bx,0,bz),1-Math.exp(-dt*4)).normalize();
+      const r=Math.max(bd+2.2,4.2), side=new THREE.Vector3(-RP.cd.z,0,RP.cd.x);
+      const want=new THREE.Vector3(B.x,0,B.z).addScaledVector(RP.cd,r).addScaledVector(side,.35*(RP.info.dir||1));
+      want.y=Math.max(pos.y+.55,H.groundY(want.x,want.z)+.9,B.y+1.3);
+      camera.position.lerp(camClear(want,pos),1-Math.exp(-dt*(RP.pt<.3?5:10)));
+      const look=pos.clone().lerp(new THREE.Vector3(B.x,B.y+.9,B.z),clamp(.25+.35*(1-bd/40),.25,.6));
+      camLook.lerp(look,1-Math.exp(-dt*12)); camera.lookAt(camLook); }
     if(!RP.snd&&RP.pt>=RP.ti){ RP.snd=true; impactSound({type:"chains"}); showSink(RP.info.ft,RP.info.power,null,RP.info.disc); }
-    updateFade(camera.position,pos,now);
+    updateFade(camera.position,pos,now,true);
     if(RP.pt>=RP.T){ RP.phase="hold"; RP.t=0; }
   } else if(RP.phase==="hold"){ camLook.lerp(new THREE.Vector3(B.x,B.y+.7,B.z),1-Math.exp(-dt*3)); camera.lookAt(camLook); if(RP.t>.9) endReplay(); }
 }
@@ -1861,7 +1956,7 @@ function suggestStart(){
   if(puttMode()) return;
   const d=bag()[G.disc], want=Math.hypot(H.B.x-G.lie.x,H.B.z-G.lie.z); let p=1; G.aim=aimToPin();
   for(let it=0;it<3;it++){
-    let lo=.3,hi=1; for(let k=0;k<11;k++){ const m=(lo+hi)/2; if(landing(simulate(d,m,G.aim,G.rel,G.dir,{det:true,noTrees:true})).L<want) lo=m; else hi=m; }
+    let lo=.04,hi=1.05; for(let k=0;k<13;k++){ const m=(lo+hi)/2; if(landing(simulate(d,m,G.aim,G.rel,G.dir,{det:true,noTrees:true})).L<want) lo=m; else hi=m; }
     p=hi; const l=landing(simulate(d,p,G.aim,G.rel,G.dir,{det:true,noTrees:true}));
     G.aim+=aimToPin()-Math.atan2(l.x-G.lie.x,-(l.z-G.lie.z))*180/Math.PI;
   }
@@ -1996,9 +2091,19 @@ function celebrate(){
     c.style.cssText=`--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d*.8-40}px;--r:${Math.random()*720-360}deg;background:${pal[i%pal.length]};animation-delay:${Math.random()*.15}s;${Math.random()<.4?"border-radius:50%;":""}`;
     conf.appendChild(c); }
   el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
+  $("cel-tag").textContent=tier==="ace"?"HOLE IN ONE":tier==="eagle"?"TWO UNDER":tier==="albatross"?"THREE UNDER":"";
+  // the show: 3D fireworks over the basket, a flash, confetti rain and a camera shake for the big ones
+  const B=H.B, bp=new THREE.Vector3(B.x,B.y+2.2,B.z);
+  const bursts={ace:7,albatross:5,eagle:4,birdie:2}[tier]||0;
+  for(let i=0;i<bursts;i++) setTimeout(()=>fireworks(bp.clone().add(new THREE.Vector3((Math.random()-.5)*5,1+Math.random()*4,(Math.random()-.5)*5)),pal.length?pal:["#fff"],tier==="ace"?160:tier==="birdie"?70:110),i*(tier==="ace"?320:380)+200);
+  if(tier==="ace"||tier==="albatross"){ const fe=$("cel-flash"); fe.classList.remove("on"); void fe.offsetWidth; fe.classList.add("on"); G.shake=.35; }
+  if(tier==="ace"||tier==="albatross"||tier==="eagle"){ const rn=$("cel-rain"); rn.innerHTML=""; const M=tier==="ace"?140:70;
+    for(let i=0;i<M;i++){ const c=document.createElement("i"); c.style.cssText=`left:${Math.random()*100}%;background:${pal[i%pal.length]};--r:${Math.random()*900-450}deg;animation-duration:${2.2+Math.random()*2.2}s;animation-delay:${Math.random()*1.6}s;${Math.random()<.35?"border-radius:50%;":""}`; rn.appendChild(c); }
+    setTimeout(()=>rn.innerHTML="",6000); }
   if(SND.ctx&&SND.on){ const notes={ace:[523,659,784,1047,1319],albatross:[523,659,784,1047],eagle:[523,659,784,1047],birdie:[587,740,880],par:[523,659],bogey:[392]}[tier];
     notes.forEach((f,i)=>{ tone(f,.32,.12,"triangle",i*.09); if(tier==="ace"||tier==="eagle"||tier==="albatross") tone(f*2,.25,.04,"sine",i*.09+.02); }); }
-  clearTimeout(G.celT); G.celT=setTimeout(()=>el.classList.remove("on"),tier==="ace"?4200:tier==="eagle"||tier==="albatross"?3600:3000);
+  if(SND.ctx&&SND.on&&(tier==="ace"||tier==="albatross")) [0,.5,1].forEach(t=>[784,988,1175,1568].forEach((f,i)=>tone(f,.28,.08,"triangle",.6+t+i*.07)));   // fanfare
+  clearTimeout(G.celT); G.celT=setTimeout(()=>el.classList.remove("on"),tier==="ace"?5600:tier==="eagle"||tier==="albatross"?4000:3200);
 }
 function holeOut(fromThrow){
   const h=G.holes[G.hi], rel=G.strokesHole-h.par;
@@ -2148,11 +2253,34 @@ function poseAvatar(av,reach,swing,run,dir,putt){ const u=av.userData, R=u.arms[
   u.hip.position.y=.92+Math.abs(Math.sin(run*Math.PI*2))*.04-(putt?.06:0); }
 function placeAvatar(av,lie,aimDeg,dir){ const th=aimDeg*Math.PI/180, gy=H.groundY(lie.x,lie.z), rx=Math.cos(th), rz=Math.sin(th);
   // stand so the throwing hand is at the disc: body a little to the left for a backhand, to the right for a forehand
-  av.position.set(lie.x-rx*.62*dir+Math.sin(th)*.3,gy,lie.z-rz*.62*dir-Math.cos(th)*.3); av.rotation.y=-th; av.visible=true; }
+  av.position.set(lie.x-rx*.62*dir+Math.sin(th)*.3,gy,lie.z-rz*.62*dir-Math.cos(th)*.3); av.rotation.y=-th; av.visible=false; }   // no thrower body: the disc is the star
 let W=null;   // throw wind-up in progress
 
 /* ===================== cameras ===================== */
 const camLook=new THREE.Vector3(); let fly=null;
+// fireworks: additive point bursts with gravity and fade
+const FW=[]; let fwTex=null;
+function fireworks(pos,cols,n){ if(!fwTex){ const cv=document.createElement("canvas"); cv.width=cv.height=32; const g=cv.getContext("2d"), gr=g.createRadialGradient(16,16,0,16,16,16); gr.addColorStop(0,"rgba(255,255,255,1)"); gr.addColorStop(.4,"rgba(255,255,255,.6)"); gr.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle=gr; g.fillRect(0,0,32,32); fwTex=new THREE.CanvasTexture(cv); }
+  const P=new Float32Array(n*3), C=new Float32Array(n*3), V=[], c=new THREE.Color(), sp=4+Math.random()*3;
+  for(let i=0;i<n;i++){ P.set([pos.x,pos.y,pos.z],i*3); c.set(cols[i%cols.length]); C.set([c.r,c.g,c.b],i*3);
+    const u=Math.random()*2-1, a=Math.random()*6.283, r=Math.sqrt(1-u*u), m=sp*(.75+Math.random()*.35); V.push(new THREE.Vector3(r*Math.cos(a)*m,u*m,r*Math.sin(a)*m)); }
+  const g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(P,3)); g.setAttribute("color",new THREE.BufferAttribute(C,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({size:.45,map:fwTex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  scene.add(pts); FW.push({pts,V,t:0}); if(SND.ctx&&SND.on) tone(180+Math.random()*80,.25,.06,"sawtooth",0); }
+function fwStep(dt){ for(let k=FW.length-1;k>=0;k--){ const f=FW[k]; f.t+=dt; const a=f.pts.geometry.attributes.position;
+    for(let i=0;i<f.V.length;i++){ const v=f.V[i]; v.y-=3.2*dt; v.multiplyScalar(Math.exp(-dt*1.4)); a.setXYZ(i,a.getX(i)+v.x*dt,a.getY(i)+v.y*dt,a.getZ(i)+v.z*dt); }
+    a.needsUpdate=true; f.pts.material.opacity=clamp(1.6-f.t*.75,0,1); f.pts.material.size=.45*(1+f.t*.4);
+    if(f.t>2.2){ scene.remove(f.pts); f.pts.geometry.dispose(); f.pts.material.dispose(); FW.splice(k,1); } } }
+// keep a camera spot out of trunks and leaves: slide it toward what it's looking at until it's in the clear
+function camClear(want,target){ if(!H) return want; const p=want.clone();
+  for(let k=0;k<10;k++){ let hit=false;
+    for(const t of H.near(p.x,p.z)){ const dd=Math.hypot(p.x-t.x,p.z-t.z); if((dd<(t.tr||.25)+.45&&p.y-t.y<(t.h||12))||canopyDepth(t,p.x,p.y,p.z)>.02){ hit=true; break; } }
+    if(!hit) return p; p.lerp(target,.18); }
+  return p; }
+// soft halo that rides with the disc in flight so the eye always finds it
+const discGlow=(()=>{ const cv=document.createElement("canvas"); cv.width=cv.height=128; const g=cv.getContext("2d"), gr=g.createRadialGradient(64,64,6,64,64,62);
+  gr.addColorStop(0,"rgba(255,255,230,.9)"); gr.addColorStop(.35,"rgba(255,240,170,.35)"); gr.addColorStop(1,"rgba(255,240,170,0)"); g.fillStyle=gr; g.fillRect(0,0,128,128);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); sp.scale.setScalar(.75); sp.visible=false; scene.add(sp); return sp; })();
 function flyover(){
   G.state="flyover"; $("throw").disabled=true; $("hint").textContent="Tap the course to skip the flyover.";
   const h=G.holes[G.hi]; showIntro(h);
@@ -2175,7 +2303,8 @@ function aimCam(dt,snap){
   const both=new THREE.Vector3(G.lie.x,gy+1.4,G.lie.z).lerp(new THREE.Vector3(H.B.x,H.B.y+.85,H.B.z),.72);   // between the disc and the chains
   if(!putting) both.y+=G.loft*2*(1-near*.5);
   const look=far.lerp(both,near);
-  const k=snap?1:1-Math.exp(-dt*6); camera.position.lerp(pos,k); camLook.lerp(look,k); camera.lookAt(camLook);
+  const k=snap?1:1-Math.exp(-dt*6); camera.position.lerp(camClear(pos,new THREE.Vector3(G.lie.x,gy+1.4,G.lie.z)),k); camLook.lerp(look,k); camera.lookAt(camLook);
+  { const bf=camera.userData.baseFov||60; if(Math.abs(camera.fov-bf)>.05){ camera.fov=snap?bf:camera.fov+(bf-camera.fov)*k; camera.updateProjectionMatrix(); } }
   // aim line on the ground
   const a=H.aimLine.geometry.attributes.position;
   for(let i=0;i<40;i++){ const x=G.lie.x+A.x*(1+i*.8), z=G.lie.z+A.z*(1+i*.8); a.setXYZ(i,x,H.groundY(x,z)+.08,z); }
@@ -2276,9 +2405,11 @@ function frame(now){
   // weather uniforms: rain/leaves/wind lines follow the camera, trees sway with gusts
   { const h=G.holes[G.hi], mph=G.wx.mph+(G.wx.gust-G.wx.mph)*(.5+.5*Math.sin(now/1700)), w=windLocal(h,mph*.447);
     WX.uTime.value=now/1000; WX.uCam.value.copy(camera.position); WX.uWind.value.set(w.x,w.z);
-    const l=Math.hypot(w.x,w.z)||1; WX.uWindDir.value.set(w.x/l,w.z/l); WX.uSway.value=clamp(mph/15,0,1.8); }
+    const l=Math.hypot(w.x,w.z)||1; WX.uWindDir.value.set(w.x/l,w.z/l); WX.uSway.value=clamp(mph/15,0,1.8);
+    if(H.sock) sockStep(H.sock,w,mph,dt,now); }
   syncStyles(); updateCaution(now); ghost.visible=ghost.visible&&!!H; if(ghost.material) ghost.material.opacity=(G.state==="aim"||G.state==="scout")?.45:0; if(now-(G.stepAt||0)>200){ G.stepAt=now; updateStepPad(); }
   if(G.state!=="aim"&&G.state!=="meter"){ guideLine.visible=guideRing.visible=guideDots.visible=false; }
+  discGlow.visible=false;
   if(G.state==="flyover"&&fly){
     fly.t+=dt; const u=clamp(fly.t/fly.T,0,1), e=u*u*(3-2*u), B=H.B;
     const top=G.course.fol==="woodsy"||G.course.fol==="corridor"?48:34;
@@ -2291,6 +2422,7 @@ function frame(now){
     { const k=clamp(fl.t/.5,0,1); poseAvatar(fl.ai?aiAvatar:avatar,0,Math.sin(k*Math.PI*.5)*1.2,0,fl.dir||G.dir); }
     const ob=fl.obj||discObj;
     guideLine.visible=guideRing.visible=guideDots.visible=false;
+    if(!fl.uiOff){ fl.uiOff=true; $("grip").classList.remove("on"); $("pullsvg").innerHTML=""; }   // clear the aiming overlays so nothing sits over the disc
     const R0=fl.sim.result, sinking=R0.type==="chains"&&R0.ti!=null&&fl.t>=R0.ti-.45;
     fl.t+=sinking?dt*.45:dt; const pts=fl.sim.pts, T=fl.sim.T;
     let i=pts.findIndex(p=>p.t>=fl.t); if(i<0) i=pts.length-1;
@@ -2302,6 +2434,7 @@ function frame(now){
     ud.bank=ud.bank==null?tBank:ud.bank+(tBank-ud.bank)*(p.m==="fall"?1:k2); ud.pitch=ud.pitch==null?tPitch:ud.pitch+(tPitch-ud.pitch)*k2;
     if(p.m) ud.yaw=yaw;
     ob.position.copy(pos); ob.rotation.set(ud.pitch,yaw,ud.bank,"YXZ");
+    discGlow.visible=!p.m||p.m==="skid"; discGlow.position.copy(pos); discGlow.material.opacity=.55+.15*Math.sin(now/90);
     const moved=ud.lp?Math.hypot(pos.x-ud.lp.x,pos.z-ud.lp.z):0; ud.lp=pos.clone();
     if(p.m==="roll") ud.spin.rotation.y-=moved/DISC_R*Math.sign(p.bank||1);
     else if(p.m){ ud.sv=(ud.sv??12)*Math.exp(-dt*3.5); ud.spin.rotation.y-=fdir*dt*ud.sv; }
@@ -2309,10 +2442,19 @@ function frame(now){
     sun.position.copy(pos).add(new THREE.Vector3(8,20,6)); sun.target.position.copy(pos);
     if(!fl.ai&&R0.type==="chains"&&R0.ti!=null&&fl.t>=R0.ti-.5) celebrate();
     if(sinking&&fl.cyaw==null&&fl.t>=R0.ti) fl.cyaw=yaw;          // in the chains: stop following the wobble, hold the approach heading
-    const cy=fl.cyaw??yaw, f=new THREE.Vector3(-Math.sin(cy),0,-Math.cos(cy));
-    const want=pos.clone().addScaledVector(f,sinking?-2.4:-3.2).add(new THREE.Vector3(0,sinking?.8:1.1,0)); want.y=Math.max(want.y,H.groundY(want.x,want.z)+1);
+    // disc cam: rides just behind the disc for the whole flight, on a smoothed heading so skips and wobbles don't shake it
+    if(!fl.camInit){ fl.camInit=true; ud.cp=null; ud.ch=null; ud.cs=null; }
+    const spd=ud.cp?pos.distanceTo(ud.cp)/Math.max(dt,1e-3):20; ud.cp=pos.clone(); ud.cs=ud.cs==null?spd:ud.cs+(spd-ud.cs)*(1-Math.exp(-dt*3));
+    const hv=Math.hypot(vx,vz)>1e-4?new THREE.Vector3(vx,0,vz).normalize():null;
+    if(!ud.ch) ud.ch=hv?hv.clone():new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+    if(hv&&!p.m) ud.ch.lerp(hv,1-Math.exp(-dt*3.5)).normalize(); else if(hv&&ud.cs>.8) ud.ch.lerp(hv,1-Math.exp(-dt*1.5)).normalize();
+    const f=fl.cyaw!=null?new THREE.Vector3(-Math.sin(fl.cyaw),0,-Math.cos(fl.cyaw)):ud.ch, sv=clamp(ud.cs/22,0,1);
+    const back=sinking?2.1:lerp(1.45,2.5,sv), up=sinking?.7:lerp(.32,.62,sv), Rt=new THREE.Vector3(-f.z,0,f.x);
+    const want=pos.clone().addScaledVector(f,-back).addScaledVector(Rt,.25*(fl.dir||G.dir)).add(new THREE.Vector3(0,up,0)); want.y=Math.max(want.y,H.groundY(want.x,want.z)+.7);
     if(sinking&&!fl.shown&&fl.t>=R0.ti){ fl.shown=true; showSink(fl.ft,fl.power,fl.ai?AI.name:null,fl.d[0]); }
-    camera.position.lerp(want,1-Math.exp(-dt*4)); camLook.lerp(fl.cyaw!=null?new THREE.Vector3(H.B.x,H.B.y+.75,H.B.z):pos.clone().addScaledVector(f,3),1-Math.exp(-dt*8)); camera.lookAt(camLook);
+    const ramp=clamp(fl.t/.35,0,1), kc=1-Math.exp(-dt*lerp(3,11,ramp));       // eases off the aim view, then locks on
+    camera.position.lerp(camClear(want,pos),kc); camLook.lerp(fl.cyaw!=null?new THREE.Vector3(H.B.x,H.B.y+.75,H.B.z):pos.clone().addScaledVector(f,2.2).add(new THREE.Vector3(0,.12,0)),1-Math.exp(-dt*14)); camera.lookAt(camLook);
+    const fov=(camera.userData.baseFov||60)+lerp(-3,5,sv); if(Math.abs(camera.fov-fov)>.05){ camera.fov+=(fov-camera.fov)*(1-Math.exp(-dt*3)); camera.updateProjectionMatrix(); }
     updateFade(camera.position,pos,now);
     H.aimLine.visible=false; H.liftLine.visible=false;
     const dPin=Math.hypot(pos.x-H.B.x,pos.z-H.B.z)/FT; $("h-dist").innerHTML=`<b>${Math.round(dPin)}</b> ft to pin`;
@@ -2363,11 +2505,14 @@ function frame(now){
   outline.visible=false;
   { const aiming=G.state==="aim"||G.state==="putt"||G.state==="meter"||G.state==="puttmeter"||G.state==="windup";
     if(aiming&&H){ CYL.a.value.copy(camera.position); CYL.b.value.set(H.B.x,H.B.y+.85,H.B.z); CYL.r.value=lerp(CYL.r.value,2.3,.15); } else CYL.r.value=0; }
+  fwStep(dt);
+  let shk=null; if(G.shake>.005){ G.shake*=Math.exp(-dt*2.2); shk=new THREE.Vector3((Math.random()-.5)*G.shake,(Math.random()-.5)*G.shake,(Math.random()-.5)*G.shake); camera.position.add(shk); }
   renderer.render(scene,camera);
+  if(shk) camera.position.sub(shk);
 }
 
 /* test hook (only with ?debug in the URL) */
-if(/debug/.test(location.search)) window.__dg={G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),disc:()=>discObj,cam:()=>camera,resume:()=>resumePlayer(),startHole:()=>startHole(),flies:()=>flies,cyl:()=>CYL,finishRound:()=>finishRound(),throwAt:p=>doThrow(p),fl:()=>fl,ds:()=>discScreen()};
+if(/debug/.test(location.search)) window.__dg={rp:()=>RP,G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),disc:()=>discObj,cam:()=>camera,resume:()=>resumePlayer(),startHole:()=>startHole(),flies:()=>flies,cyl:()=>CYL,finishRound:()=>finishRound(),throwAt:p=>doThrow(p),fl:()=>fl,ds:()=>discScreen()};
 /* boot */
 G.arm=store.get("dg-arm-Shane")||300;
 renderStart(); camera.position.set(0,30,40); camera.lookAt(0,0,0);
