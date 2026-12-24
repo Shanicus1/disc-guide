@@ -93,7 +93,7 @@
           background:rgba(30,18,48,.78);border:1.5px solid rgba(200,160,255,.6);border-radius:14px;padding:7px 12px 7px 8px;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;width:max-content;max-width:min(70vw,330px)}
   #aicard.on{opacity:1;transform:translate(-50%,0)}
   #aic-icons{display:flex;gap:3px;flex:none}
-  #aic-icons svg{width:34px;height:34px;background:rgba(255,255,255,.08);border-radius:9px;padding:2px}
+  #aic-icons svg{width:34px;height:34px;background:rgba(255,255,255,.08);border-radius:9px;padding:2px} #aic-icons svg.relico{width:56px;height:36px;padding:0 2px}
   #aic-name{font-size:.72rem;color:#d7b8ff;font-weight:800}
   #aic-shot{font-size:.9rem;font-weight:800;line-height:1.2}
   #aic-sub{font-size:.7rem;color:var(--muted);line-height:1.25}
@@ -103,6 +103,9 @@
   #replay b{font-size:.85rem;letter-spacing:.12em;color:#fff}
   #replay span{font-size:.72rem;color:#ffe0e0}
   #replay i{font-size:.62rem;color:#ffc2c2;font-style:normal}
+  #replay-rel{display:flex;align-items:center;gap:8px;margin:4px 0 2px;padding:4px 10px 4px 6px;border-radius:12px;background:rgba(0,0,0,.35)} #replay-rel:empty{display:none}
+  #replay-rel svg{width:64px;height:40px;flex:none} #replay-rel em{min-width:170px;font-style:normal;font-size:.74rem;font-weight:800;color:#fff;line-height:1.2;text-align:left} #replay-rel em small{display:block;font-weight:600;color:#ffe0e0;font-size:.66rem}
+  .relico{width:56px;height:36px;flex:none}
   #celebrate{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);pointer-events:none;opacity:0;z-index:4}
   #celebrate.on{opacity:1;animation:celIn .55s cubic-bezier(.2,1.6,.4,1) both}
   #celebrate .card{position:relative;padding:12px 30px 10px;border-radius:20px;text-align:center;background:rgba(10,16,12,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -284,7 +287,7 @@
   <div id="tstats"><div><b id="ts-d">0</b><span>ft</span><i>distance</i></div><div><b id="ts-h">0</b><span>ft</span><i>max height</i></div><div><b id="ts-t">0</b><span>s</span><i>hang time</i></div><div><b id="ts-v">0</b><span>mph</span><i>release</i></div></div>
   <div id="scoutbar" class="glass"><b>Scouting</b><span>Drag to look around · pinch to zoom</span><button id="scout-x">Back to throw</button></div>
   <div id="aicard"><div id="aic-icons"></div><div><div id="aic-name"></div><div id="aic-shot"></div><div id="aic-sub"></div></div></div>
-  <div id="replay"><b>▶ REPLAY</b><span id="replay-t"></span><i>tap to skip</i></div>
+  <div id="replay"><b>▶ REPLAY</b><span id="replay-t"></span><div id="replay-rel"></div><i>tap to skip</i></div>
   <div id="toast"></div>
   <div id="intro"><div id="in-c"></div><div id="in-h"></div><div id="in-p"></div><div id="in-n"></div></div>
   <div id="celebrate"><div id="cel-conf"></div><div class="card"><div id="cel-nm"></div><div id="cel-sub"></div></div></div>
@@ -1608,7 +1611,7 @@ function aiTurn(cb){
     const c=AI.cfg||AI_LEVELS.expert, aim=plan.aim+gauss()*c.aimErr, pw=clamp(plan.p*(1+gauss()*c.pErr),.1,1.12);   // the level's own mistakes
     const sim=simulate(plan.d,pw,aim,plan.rel,plan.dir,{lie:AI.lie,arm:AI.arm,loft:plan.loft,style:plan.style});
     Object.assign(AI.obj.userData,{lp:null,sv:12,yaw:null});
-    G.state="aiflight"; fl={ai:true,obj:AI.obj,sim,d:plan.d,t:0,dir:plan.dir,cb,style:plan.style,power:pw,ft:dft,from:{...AI.lie}}; sfx.whoosh(pw*.8); });
+    G.state="aiflight"; fl={ai:true,obj:AI.obj,sim,d:plan.d,t:0,dir:plan.dir,cb,style:plan.style,power:pw,ft:dft,from:{...AI.lie},rel:plan.relDeg}; sfx.whoosh(pw*.8); });
 }
 /* before each AI throw: hold the disc up, show the planned line and a card with the grip and shot, then throw */
 let prep=null;
@@ -1627,7 +1630,7 @@ function aiPrep(info,go){
     aiDots.count=k; aiDots.instanceMatrix.needsUpdate=true; }
   const icon=sel=>{ const b=document.querySelector(sel); return b?b.querySelector("svg").outerHTML:""; };
   const rel=pl?(pl.style!=="air"?"":pl.relDeg>0?` · hyzer ${pl.relDeg}°`:pl.relDeg<0?` · anhyzer ${-pl.relDeg}°`:" · flat"):"";
-  $("aic-icons").innerHTML=pl?icon(`#seg-dir .sb[data-v="${pl.dir}"]`)+icon(`#seg-shot .sb[data-s="${pl.style}"]`):icon(`#seg-dir .sb[data-v="1"]`);
+  $("aic-icons").innerHTML=pl?relIcon(pl.relDeg,pl.dir,pl.style):icon(`#seg-dir .sb[data-v="1"]`);
   $("aic-name").textContent=`${AI.name} · ${AI_LEVELS[AI.level].label}`;
   $("aic-shot").textContent=pl?`${pl.d[0]} · ${pl.dir>0?"backhand":"forehand"}${pl.style!=="air"?" "+pl.style:""}${rel}`:`${info.putt.disc} · putt`;
   $("aic-sub").textContent=pl?`${Math.round(info.dft)} ft to go · ${Math.round(pl.p*100)}% power`+(c.sig?` · ${c.sig}`:""):`${Math.round(info.dft)} ft putt`;
@@ -1643,11 +1646,29 @@ function puttPts(P){ const B=H.B, pts=[];
   for(let i=0;i<=24;i++){ const u=i/24; pts.push({x:lerp(P.start.x,P.end.x,u),y:lerp(P.start.y,P.end.y,u)+Math.sin(Math.PI*u)*.5,z:lerp(P.start.z,P.end.z,u),t:u*P.T}); }
   for(let i=1;i<=8;i++){ const v=i/8; pts.push({x:lerp(P.end.x,B.x+.04,v),y:lerp(P.end.y,B.y+.53,v*v),z:lerp(P.end.z,B.z+.03,v),t:P.T+v*PUTT_DROP}); }
   return pts; }
+/* release angle seen from behind the thrower: the low edge is the side the disc curves to */
+function relIcon(relDeg,dir,style,cls){ dir=dir||1; style=style||"air";
+  const rot=style==="roller"?-dir*70:style==="grenade"?180:-relDeg*dir*1.15, curve=style==="air"?(relDeg>0?-dir:relDeg<0?dir:0):0;
+  const arrow=curve?`<path d="M32 30 Q${32+curve*4} 14 ${32+curve*22} 9" fill="none" stroke="#ffd23f" stroke-width="2.4" stroke-linecap="round"/><path d="M${32+curve*22} 9 l${-curve*7} -1 M${32+curve*22} 9 l${-curve*3} 6" stroke="#ffd23f" stroke-width="2.4" stroke-linecap="round"/>`:`<path d="M32 30 L32 9 M32 9 l-4 5 M32 9 l4 5" stroke="#ffd23f" stroke-width="2.4" stroke-linecap="round" fill="none"/>`;
+  return `<svg class="${cls||"relico"}" viewBox="0 0 64 40" aria-hidden="true"><line x1="4" y1="37" x2="60" y2="37" stroke="#7fbf5a" stroke-width="2"/><line x1="10" y1="24" x2="54" y2="24" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/>
+   ${arrow}<g transform="rotate(${rot} 32 24)"><ellipse cx="32" cy="24" rx="17" ry="4.6" fill="#f2f2f2" stroke="#1d1d1d" stroke-width="1.4"/><ellipse cx="32" cy="22.6" rx="10" ry="2.2" fill="none" stroke="rgba(0,0,0,.25)"/></g></svg>`; }
+function relWords(relDeg,dir,style){ const h=(dir||1)>0?"Backhand":"Forehand";
+  if(style==="roller") return [`${h} roller`,"thrown on edge, rolls along the ground"];
+  if(style==="grenade") return [`${h} grenade`,"flipped upside down, tall and dives"];
+  const side=(dir||1)>0?["left","right"]:["right","left"];
+  if(!relDeg) return [`${h} · flat`,"disc level at release"];
+  return relDeg>0?[`${h} · hyzer ${relDeg}°`,`${side[0]} edge down, curves ${side[0]}`]:[`${h} · anhyzer ${-relDeg}°`,`${side[1]} edge down, curves ${side[1]}`]; }
+/* in the air the disc holds its release tilt early on, then banks into the curve it's flying */
+function flightBank(pts,i,yaw,t,T,rel,dir,style){
+  const p=pts[i], n=pts[Math.min(pts.length-1,i+4)], slope=((n.x-p.x)*Math.cos(yaw)-(n.z-p.z)*Math.sin(yaw))/Math.max(.01,Math.hypot(n.x-p.x,n.z-p.z));
+  if(p.m) return p.bank; if(style==="grenade") return Math.PI+clamp(slope*1.2,-.5,.5); if(style==="roller") return (dir||1)*1.1;
+  const c=clamp(-slope*1.8,-.8,.8), rb=(rel||0)*(dir||1)*Math.PI/180, w=clamp(t/Math.max(.2,T*.4),0,1); return lerp(rb,c,w*w*(3-2*w)); }
 function startReplay(pts,from,info){
   const B=H.B, ti=info.ti??(pts[pts.length-1].t-PUTT_DROP);
   RP={pts,from:{x:from.x,z:from.z},info,ti,phase:"look",t:0,pt:0,T:pts[pts.length-1].t,snd:false};
   G.state="replay"; $("throw").disabled=true; const gy=H.groundY(from.x,from.z); lieMark.position.set(from.x,gy+.05,from.z); lieMark.visible=true;
   $("replay").classList.add("on"); $("replay-t").textContent=`From ${Math.round(Math.hypot(B.x-from.x,B.z-from.z)/FT)} ft`;
+  if(info.fromThrow){ const w=relWords(info.rel||0,info.dir,info.style); $("replay-rel").innerHTML=relIcon(info.rel||0,info.dir,info.style,"")+`<em>${info.disc} · ${w[0]}<small>${w[1]}</small></em>`; } else $("replay-rel").innerHTML="";
 }
 function endReplay(){ if(!RP) return; const info=RP.info; RP=null; lieMark.visible=false; $("replay").classList.remove("on");
   discObj.position.set(H.B.x+.04,H.B.y+.53,H.B.z+.03); discObj.rotation.set(0,0,0); holeOut(info.fromThrow); }
@@ -1661,14 +1682,17 @@ function replayStep(dt,now){
   } else if(RP.phase==="fly"){  // swoop back behind the thrower
     const pos=new THREE.Vector3(f.x-ux*3.4+uz*-.4,gy+1.95,f.z-uz*3.4+ux*.4), k=1-Math.exp(-dt*(3+RP.t*6));
     camera.position.lerp(pos,k); camLook.lerp(new THREE.Vector3(f.x+ux*8,gy+1.3,f.z+uz*8),k); camera.lookAt(camLook);
-    const p0=RP.pts[0]; discObj.position.set(p0.x,p0.y,p0.z); discObj.rotation.set(.1,Math.atan2(-ux,-uz),0,"YXZ");
+    const p0=RP.pts[0], b0=RP.info.fromThrow?(RP.info.style==="grenade"?Math.PI:RP.info.style==="roller"?(RP.info.dir||1)*1.1:(RP.info.rel||0)*(RP.info.dir||1)*Math.PI/180):0; RP.bank=b0;
+    discObj.position.set(p0.x,p0.y,p0.z); discObj.rotation.set(.1,Math.atan2(-ux,-uz),b0,"YXZ");
     placeAvatar(avatar,RP.from,Math.atan2(ux,-uz)*180/Math.PI,RP.info.dir||G.dir); poseAvatar(avatar,clamp(RP.t/.8,0,1),0,0,RP.info.dir||G.dir);   // reach back
     if(RP.t>.9){ RP.phase="play"; RP.t=0; RP.pt=0; }
   } else if(RP.phase==="play"){ // the shot again, a little quicker, watched from the tee side
     RP.pt+=dt*RP_SPEED; const pts=RP.pts;
     { const k=clamp(RP.pt/.45,0,1); poseAvatar(avatar,k<.25?1-k*4:0,k<.25?0:Math.sin((k-.25)/.75*Math.PI*.5)*1.2,0,RP.info.dir||G.dir); }   // and swing through let i=pts.findIndex(p=>p.t>=RP.pt); if(i<0) i=pts.length-1;
     const p=pts[i], q=pts[Math.max(0,i-1)], u=p.t>q.t?clamp((RP.pt-q.t)/(p.t-q.t),0,1):1, pos=new THREE.Vector3(lerp(q.x,p.x,u),lerp(q.y,p.y,u),lerp(q.z,p.z,u));
-    discObj.position.copy(pos); discObj.userData.spin.rotation.y-=dt*14; discObj.rotation.set(.1,Math.atan2(-(p.x-q.x),-(p.z-q.z))||discObj.rotation.y,0,"YXZ");
+    const ryaw=Math.atan2(-(p.x-q.x),-(p.z-q.z))||discObj.rotation.y, rb=RP.info.fromThrow?flightBank(pts,i,ryaw,RP.pt,RP.T,RP.info.rel,RP.info.dir,RP.info.style):0;
+    RP.bank=RP.bank==null?rb:RP.bank+(rb-RP.bank)*(1-Math.exp(-dt*9));
+    discObj.position.copy(pos); discObj.userData.spin.rotation.y-=dt*14*(RP.info.dir||1); discObj.rotation.set(.1,ryaw,RP.bank,"YXZ");
     const prog=clamp(RP.pt/RP.T,0,1), e=prog*prog*(3-2*prog);
     const base=new THREE.Vector3(f.x-ux*3.4+uz*-.4,gy+1.95,f.z-uz*3.4+ux*.4), dolly=Math.max(0,L-6)*.45;   // drift down the fairway on long ones
     camera.position.lerp(base.addScaledVector(new THREE.Vector3(ux,0,uz),dolly*e),1-Math.exp(-dt*5));
@@ -1830,7 +1854,7 @@ function doThrow(power){
   W=null; $("throw").disabled=true; G.state="flight";
   const d=bag()[G.disc]; const sim=simulate(d,power,G.aim,G.rel,G.dir,{style:G.style});
   Object.assign(discObj.userData,{bank:G.relDeg*G.dir*Math.PI/180,pitch:.12+G.loft*.18,lp:null,sv:12,yaw:null});
-  fl={sim,d,t:0,trail:[],style:G.style,power,ft:distPinFt(),from:{...G.lie}}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole; sfx.whoosh(clamp(power,.4,1.1));
+  fl={sim,d,t:0,trail:[],style:G.style,power,ft:distPinFt(),from:{...G.lie},rel:G.relDeg,dir:G.dir}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole; sfx.whoosh(clamp(power,.4,1.1));
   const pct=Math.round(power*100); say(`${pct}%`,G.style==="air"?`${d[0]} · ${relText().toLowerCase()} ${G.dir>0?"backhand":"forehand"}`:`${d[0]} · ${G.style} ${G.dir>0?"backhand":"forehand"}`,900);
 }
 function doPutt(made,dft){ const pw=meter.v, dname=bag()[G.disc][0]; G.lastPuttFt=dft;
@@ -1874,7 +1898,7 @@ function finishFlight(){
   const r=fl.sim.result, d=fl.d;
   G.trails.push(fl.sim.pts.map(p=>[p.x,p.z]));
   let lie={x:r.sx,z:r.sz}, note="";
-  if(r.type==="chains"){ if(fl.ft>33) startReplay(fl.sim.pts.slice(),fl.from,{fromThrow:true,ti:r.ti,disc:d[0],ft:fl.ft,power:fl.power,dir:fl.dir||G.dir}); else holeOut(true); return; }
+  if(r.type==="chains"){ if(fl.ft>33) startReplay(fl.sim.pts.slice(),fl.from,{fromThrow:true,ti:r.ti,disc:d[0],ft:fl.ft,power:fl.power,dir:fl.dir||G.dir,rel:fl.rel||0,style:fl.style||"air"}); else holeOut(true); return; }
   if(r.type==="trunk") note=["Tree kick!","Wood!","Right off the trunk.","Fir tree says no."][Math.floor(Math.random()*4)];
   if(r.type==="branches") note="Stuck in the branches… it drops.";
   if(r.type==="land"&&r.bent>.12) note="Clipped some branches";
@@ -2213,9 +2237,8 @@ function frame(now){
     const p=pts[i], q=pts[Math.max(0,i-1)], u=p.t>q.t?clamp((fl.t-q.t)/(p.t-q.t),0,1):1;
     const pos=new THREE.Vector3(lerp(q.x,p.x,u),lerp(q.y,p.y,u),lerp(q.z,p.z,u));
     const nx2=pts[Math.min(pts.length-1,i+1)], vx=(i>0?p.x-q.x:nx2.x-p.x), vz=(i>0?p.z-q.z:nx2.z-p.z), yaw0=Math.atan2(-vx,-vz), yaw=(p.m&&Math.hypot(vx,vz)<1e-3&&ob.userData.yaw!=null)?ob.userData.yaw:yaw0;
-    const n=pts[Math.min(pts.length-1,i+4)], slope=((n.x-p.x)*Math.cos(yaw)-(n.z-p.z)*Math.sin(yaw))/Math.max(.01,Math.hypot(n.x-p.x,n.z-p.z));
     const ud=ob.userData, st=fl.style||"air", fdir=fl.dir||G.dir, k2=1-Math.exp(-dt*9);
-    const tBank=p.m?p.bank:st==="grenade"?Math.PI+clamp(slope*1.2,-.5,.5):st==="roller"?fdir*1.1:clamp(-slope*1.8,-.8,.8), tPitch=p.m?0:.1;
+    const tBank=flightBank(pts,i,yaw,fl.t,T,fl.rel,fdir,st), tPitch=p.m?0:.1;
     ud.bank=ud.bank==null?tBank:ud.bank+(tBank-ud.bank)*(p.m==="fall"?1:k2); ud.pitch=ud.pitch==null?tPitch:ud.pitch+(tPitch-ud.pitch)*k2;
     if(p.m) ud.yaw=yaw;
     ob.position.copy(pos); ob.rotation.set(ud.pitch,yaw,ud.bank,"YXZ");
