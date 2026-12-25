@@ -153,7 +153,7 @@ async function importBag(who) {
     const html = await (await fetch(`${who}.html`, { cache: "no-cache" })).text(), m = html.match(/const BAG=(\{.*?\});\n/);
     if (!m) throw new Error("Couldn't read that bag.");
     const src = JSON.parse(m[1]), have = new Set(bag.map(d => d.mold.toLowerCase())); let n = 0, k = 0;
-    const todo = src.discs.filter(d => !have.has(String(d.n).toLowerCase()));
+    const todo = src.discs.filter(d => !d.off && !have.has(String(d.n).toLowerCase()));
     for (const d of todo) {
       msg.textContent = `Adding ${d.n} (${++k}/${todo.length})…`;
       let row = await api.addDisc({ player_id: me.id, mold: d.n, brand: null, category: CATS[d.type] || null, speed: +d.s, glide: +d.g, turn: +d.t, fade: +d.f, color: d.c || "#ff7a1a", sort: bag.length });

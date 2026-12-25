@@ -209,6 +209,12 @@
   #profile,.profbox{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;flex-wrap:wrap}
   #profile .lv,.profbox .lv{font-weight:900;font-size:1.1rem;color:#ffd23f} #profile .xp,.profbox .xp{flex:1;min-width:80px;height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden} #profile .xp i,.profbox .xp i{display:block;height:100%;background:linear-gradient(90deg,#8dff8a,#ffd23f)}
   #profile .meta,.profbox .meta{font-size:.72rem;color:var(--muted)} #profile .coins,.profbox .coins{font-weight:900}
+  .packbtn{width:100%;margin-top:10px;min-height:48px;border-radius:12px;border:1px solid #7fe3ff66;background:rgba(127,227,255,.1);color:var(--ink);font-weight:800;text-align:left;padding:8px 12px;display:flex;align-items:center;gap:10px}
+  .packbtn small{display:block;font-weight:600;color:var(--muted);font-size:.72rem} .packbtn .dots{margin-left:auto;display:flex;gap:2px;flex-wrap:wrap;max-width:44%;justify-content:flex-end} .packbtn .dots i{width:10px;height:10px;border-radius:50%;display:block}
+  .pk-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0} .pk{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 9px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);text-align:left}
+  .pk.on{border-color:#7fe3ff;background:rgba(127,227,255,.16)} .pk i{width:14px;height:14px;border-radius:50%;flex:none} .pk b{display:block;font-size:.84rem} .pk span{font-size:.68rem;color:var(--muted)} .pk .ck{margin-left:auto;font-weight:900;color:#7fe3ff}
+  .pk-bar{display:flex;align-items:center;gap:8px;position:sticky;top:0;padding:6px 0;background:inherit} .pk-bar b{font-size:1rem} .pk-bar button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-weight:800}
+  .pk-bar .go{margin-left:auto;background:#7fe3ff;color:#06222b;border-color:#7fe3ff} #pk-msg{font-size:.76rem;color:#ffb27a;min-height:1.1em}
   #modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px} #modes .wide{grid-column:1/-1;border-color:#ffd23f88;background:linear-gradient(180deg,rgba(255,210,63,.18),rgba(255,210,63,.05))}
   .lbtabs{display:flex;gap:6px;margin:6px 0 8px} .lbtabs button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font-weight:800} .lbtabs button.on{background:#ffd23f;color:#2a1f00;border-color:#ffd23f}
   .lb td.n{width:28px;font-weight:900;color:#ffd23f} .lb td .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle} .lb td.r{text-align:right;font-variant-numeric:tabular-nums} .lb td small{color:var(--muted)}
@@ -344,6 +350,7 @@
       <div class="slider" style="margin-top:10px"><span class="note" style="width:9.5em">Max distance <b id="arm-v"></b></span><input id="arm" type="range" min="150" max="500" step="10" value="300" aria-label="Max throwing distance"></div>
       <h2>Course</h2>
       <div class="grid" id="opt-course"></div>
+      <button id="pack" class="packbtn"></button>
       <h2>Weather</h2>
       <div class="grid" id="opt-weather"></div>
       <label id="guide-wrap" class="note"><input type="checkbox" id="guide" checked style="width:20px;height:20px;accent-color:#7fe3ff"> Show the guide line and suggested power (turn off for a harder game)</label>
@@ -394,7 +401,7 @@ const COURSES=[
  {id:"camas",name:"Camas Prairie",city:"Port Townsend",county:"Jefferson",holes:18,ft:4500,fol:"open",hills:1,lat:48.1164,lon:-122.7747,est:true,blurb:"Open prairie along a 9-hole golf course"},
 ];
 const BAGS={
- Shane:{arm:300,discs:[["Parachute",1,7,0,.5,"#2f7d5b"],["Warden",2,4,0,.5,"#3f9a6f"],["Aviar P&A",2,3,0,1,"#5bb08a"],["Luna",3,3,0,3,"#1f5c43"],["Meteor",5,5,-3,1,"#7a5aa6"],["Shark",4,4,0,2,"#2f6ea8"],["Yao",4,4,0,2,"#5a8fc4"],["Buzzz",5,4,-1,1,"#e0a020"],["Athena",7,5,0,2,"#d4b13c"],["Firebird",9,3,0,4,"#c2453b"],["Amphibian",10,6,-4,2,"#d9772b"],["Zeus",12,5,-1,3,"#3a5f9e"],["Crank",13,5,-2,1,"#b8902a"]]},
+ Shane:{arm:300,discs:[["Parachute",1,7,0,.5,"#2f7d5b"],["Warden",2,4,0,.5,"#3f9a6f"],["Luna",3,3,0,3,"#1f5c43"],["Yao",4,4,0,2,"#5a8fc4"],["Buzzz",5,4,-1,1,"#e0a020"],["Meteor",5,5,-3,1,"#7a5aa6"],["Firebird",9,3,0,4,"#c2453b"],["Valkyrie",9,4,-2,2,"#4a8f3c"],["Amphibian",10,6,-4,2,"#d9772b"],["Mamba",11,6,-5,1,"#2f9fb0"],["Wraith",11,5,-1,3,"#6b4a8f"],["Destroyer",12,5,-1,3,"#c23b6b"],["Zeus",12,5,-1,3,"#3a5f9e"]]},
  Tyler:{arm:300,discs:[["Glitch",1,7,0,0,"#bdbdb3"],["Shogun",2,4,0,2,"#4aa3c8"],["Aviar",2,3,0,1,"#9aa21a"],["Buzzz",5,4,-1,1,"#d6467a"],["Roc3",5,4,0,3,"#1fb3a7"],["Reactor",5,5,-.5,1.5,"#c25a2a"],["IT",7,6,-2,1,"#8e5ab8"],["Leopard3",7,5,-2,1,"#6e4d8f"],["TeeBird3",8,4,0,2,"#c8323a"],["Valkyrie",9,4,-2,2,"#1d7fa6"],["Trail",10,5,-1,1,"#6aa63b"],["Wraith",11,5,-1,3,"#a3612f"],["Flow",11,6,-.5,2,"#ef4b33"],["DD3",12,5,-1,3,"#a8aaa6"],["Boss",13,5,-1,3,"#e8743b"]]},
  Guest:{arm:250,discs:[["Aviar",2,3,0,1,"#e2d04a"],["Buzzz",5,4,-1,1,"#d6467a"],["Leopard3",7,5,-2,1,"#6e4d8f"]]},
 };
@@ -1293,13 +1300,24 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
 }
 
 /* ===================== UI: start screen ===================== */
-function bag(){ const own=prog().owned; return [...BAGS[G.player].discs,...SHOP.filter(d=>own.includes(d[0])).map(d=>d.slice(0,6)).filter(d=>!BAGS[G.player].discs.some(b=>b[0]===d[0]))]; }
+/* pack-out: up to 10 discs per player per course, saved on this device; falls back to that player's last pack, then an even spread */
+const PACK_MAX=10; let packMemo=null;
+function packAll(){ const P=store.get("dg-pack"); return P&&typeof P==="object"?P:{}; }
+function packNames(pl,cid){ const p=packAll()[pl]||{}; return p[cid]||p._last||null; }
+function autoPack(list){ if(list.length<=PACK_MAX) return list.slice(); const by=list.slice().sort((a,b)=>a[1]-b[1]), out=[]; for(let i=0;i<PACK_MAX;i++) out.push(by[Math.round(i*(by.length-1)/(PACK_MAX-1))]); return list.filter(d=>out.includes(d)); }
+function bag(){ const full=fullBag(), cid=G.course&&G.course.id, key=G.player+"|"+cid+"|"+full.length+"|"+(store.get("dg-pack-v")||0);
+  if(packMemo&&packMemo.key===key) return packMemo.list;
+  const names=packNames(G.player,cid); let sel=names?full.filter(d=>names.includes(d[0])):[]; if(!sel.length) sel=autoPack(full);
+  packMemo={key,list:sel.slice(0,PACK_MAX),auto:!names}; return packMemo.list; }
+function fullBag(){ const own=prog().owned; return [...BAGS[G.player].discs,...SHOP.filter(d=>own.includes(d[0])).map(d=>d.slice(0,6)).filter(d=>!BAGS[G.player].discs.some(b=>b[0]===d[0]))]; }
 function renderStart(){
   const op=$("opt-player"); op.innerHTML="";
   Object.keys(BAGS).forEach(n=>{ const b=document.createElement("button"); b.className="opt"+(G.player===n?" on":"");
     b.innerHTML=`<b></b><span>${BAGS[n].discs.length} discs</span>`; b.querySelector("b").textContent=n==="Guest"?"Guest (3-disc starter)":n+"'s bag";
     b.onclick=()=>{G.player=n; const saved=store.get("dg-arm-"+n); G.arm=saved||BAGS[n].arm; renderStart();}; op.appendChild(b); });
   $("arm").value=G.arm; $("arm-v").textContent=G.arm+" ft";
+  { const pk=bag(), full=fullBag(), esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    $("pack").innerHTML=`<span style="font-size:1.4rem">🎒</span><span>Pack-out for ${esc(G.course.name)}<small>${pk.length} of ${full.length} discs${packMemo&&packMemo.auto?" · auto pick, tap to choose":" · tap to change"}</small></span><span class="dots">${pk.map(d=>`<i style="background:${esc(d[5]||"#888")}"></i>`).join("")}</span>`; }
   const oc=$("opt-course"); oc.innerHTML="";
   ["Kitsap","Jefferson","Clallam"].forEach(cty=>{
     COURSES.filter(c=>c.county===cty).forEach(c=>{
@@ -1337,6 +1355,19 @@ async function lbLoad(course){ const D=window.DGAPI; if(!D||!D.ready) throw new 
 function lbView(el,rows,hiPlayer,lead){ let tab="score"; const draw=()=>{ const t=lbTables(rows,hiPlayer,tab);
     el.innerHTML=(lead||"")+`<div class="lbtabs"><button data-t="score" class="${tab==="score"?"on":""}">🏆 Best rounds</button><button data-t="throw" class="${tab==="throw"?"on":""}">🥏 Longest throws</button></div>`+t.html;
     el.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ tab=b.dataset.t; draw(); }); }; draw(); }
+$("pack").onclick=()=>{ const full=fullBag(), cid=G.course.id, esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const typ=s=>s<=3?"Putter":s<=5?"Mid":s<=9?"Fairway":"Driver";
+  let sel=new Set(bag().map(d=>d[0]));
+  const draw=()=>{ $("panel-b").innerHTML=`<div class="pk-bar"><b>${sel.size} / ${PACK_MAX}</b><button id="pk-auto">Auto pick</button><button id="pk-clear">Clear</button><button class="go" id="pk-save">Save</button></div>
+    <div id="pk-msg"></div><div class="pk-grid">${full.slice().sort((a,b)=>a[1]-b[1]).map(d=>`<button class="pk${sel.has(d[0])?" on":""}" data-n="${esc(d[0])}"><i style="background:${esc(d[5]||"#888")}"></i><span><b>${esc(d[0])}</b><span>${typ(d[1])} · ${d.slice(1,5).join(" / ")}</span></span><span class="ck">${sel.has(d[0])?"✓":""}</span></button>`).join("")}</div>
+    <p class="note">Saved on this device for ${esc(G.player)} at ${esc(G.course.name)}. Other courses start from this pack until you set one there.</p>`;
+    $("panel-b").querySelectorAll(".pk").forEach(b=>b.onclick=()=>{ const n=b.dataset.n; if(sel.has(n)) sel.delete(n); else if(sel.size>=PACK_MAX){ $("pk-msg").textContent=`Your bag holds ${PACK_MAX}. Take one out first.`; return; } else sel.add(n); draw(); });
+    $("pk-auto").onclick=()=>{ sel=new Set(autoPack(full).map(d=>d[0])); draw(); };
+    $("pk-clear").onclick=()=>{ sel=new Set(); draw(); };
+    $("pk-save").onclick=()=>{ if(!sel.size){ $("pk-msg").textContent="Pick at least one disc."; return; }
+      const P=packAll(), names=[...sel]; P[G.player]={...(P[G.player]||{}),[cid]:names,_last:names}; store.set("dg-pack",P); store.set("dg-pack-v",(store.get("dg-pack-v")||0)+1);
+      G.disc=0; $("panel").hidden=true; renderStart(); }; };
+  openPanel(`Pack-out · ${G.player}`,""); draw(); };
 $("m-lb").onclick=async()=>{ const c=G.course; openPanel(`Leaderboard · ${c.name}`,`<p>Loading…</p>`);
   try{ const rows=await lbLoad(c), me=await window.DGAPI.api.user().catch(()=>null), pid=me&&me.id;
     const t=lbTables(rows,pid,"score"), mine=t.list.findIndex(r=>r.player_id===pid);
