@@ -1371,24 +1371,30 @@ $("pack").onclick=()=>{ const full=fullBag(), cid=G.course.id, esc=t=>String(t).
 $("m-lb").onclick=async()=>{ const c=G.course; openPanel(`Leaderboard · ${c.name}`,`<p>Loading…</p>`);
   try{ const rows=await lbLoad(c), me=await window.DGAPI.api.user().catch(()=>null), pid=me&&me.id;
     const t=lbTables(rows,pid,"score"), mine=t.list.findIndex(r=>r.player_id===pid);
-    const lead=`<p>${c.holes} holes · ${c.ft.toLocaleString()} ft · best round per player. ${mine>=0?`<b>You're #${mine+1} of ${t.list.length}.</b>`:pid?"Finish a full round to get on the board.":`<a href="account.html" style="color:#ffd23f">Make an account</a> and play as your account player to post scores.`}</p>`;
+    const lead=`<p>${c.holes} holes · ${c.ft.toLocaleString()} ft · best round per player. ${mine>=0?`<b>You're #${mine+1} of ${t.list.length}.</b>`:pid?"Finish a full round to get on the board.":`<a href="account.html" style="color:#ffd23f">Sign in</a> on this device and your full rounds will post here.`}</p>`;
     lbView($("panel-b"),rows,pid,lead); }
-  catch(e){ $("panel-b").innerHTML=`<p>${e.message||e}</p>`; } };
+  catch(e){ $("panel-b").innerHTML=`<p>${lbErr(e)}</p>`; } };
 async function postRoundAndRank(){ const el=$("card-lb"); if(!el) return; const D=window.DGAPI;
   if(!D||!D.ready){ el.innerHTML=""; return; }
   el.innerHTML=`<h2>Leaderboard · ${G.course.name}</h2><p>Loading…</p>`;
   try{
     const me=await D.api.user().catch(()=>null), acct=BAGS[G.player]&&BAGS[G.player].id, full=G.mode!=="daily"&&G.holes.length===G.course.holes;
     let note="", posted=null;
-    if(full&&me&&acct===me.id){ const tot=G.strokes.reduce((a,b)=>a+b,0);
+    const prof=me?await D.api.player(me.id).catch(()=>null):null;   // signed in with a profile: your score posts whichever bag you threw
+    if(full&&me&&prof){ const tot=G.strokes.reduce((a,b)=>a+b,0);
       posted=await D.api.postRound({player_id:me.id,course_id:G.course.id,holes:G.holes.length,strokes:tot,to_par:toPar(),longest_throw_ft:Math.round((G.round&&G.round.longest)||0),longest_putt_ft:Math.round((G.round&&G.round.longPutt)||0),weather:G.wx.label}); }
-    else note=!full?"Only full rounds go on the leaderboard.":me&&acct!==me.id?`You're signed in, but this round was played as ${G.player}. Pick your own bag to post scores.`:`<a href="account.html" style="color:#ffd23f">Make an account</a> and play as your bag to post your scores here.`;
+    else note=!full?"Only full rounds go on the leaderboard.":me&&!prof?`Finish setting up your profile on the <a href="account.html" style="color:#ffd23f">account page</a> to post scores.`:`<a href="account.html" style="color:#ffd23f">Sign in</a> on this device to post your scores here.`;
     const rows=await lbLoad(G.course), pid=me&&me.id, s=lbTables(rows,pid,"score").list, t=lbTables(rows,pid,"throw").list;
     const rs=s.findIndex(r=>r.player_id===pid), rt=t.findIndex(r=>r.player_id===pid);
     const isPB=posted&&s[rs]&&s[rs].id===posted.id, isLT=posted&&t[rt]&&t[rt].id===posted.id;
     const lead=posted?`<div class="rankline">${rs>=0?`#${rs+1} of ${s.length} on ${G.course.name}${isPB?" · new best!":""}`:""}${rt>=0?`<br>Longest throw: #${rt+1} of ${t.length}${isLT?" · new record!":""}`:""}</div>`:`<p>${note}</p>`;
     lbView(el,rows,pid,`<h2>Leaderboard · ${G.course.name}</h2>`+lead);
-  }catch(e){ el.innerHTML=`<h2>Leaderboard</h2><p>Couldn't reach the leaderboard: ${e.message||e}</p>`; } }
+  }catch(e){ el.innerHTML=`<h2>Leaderboard</h2><p>${lbErr(e)}</p>`; } }
+function lbErr(e){ const m=String((e&&(e.message||e.details))||e), c=e&&e.code;
+  if(c==="42P01"||c==="PGRST205"||/rounds/.test(m)&&/(does not exist|could not find|schema cache)/i.test(m)) return "The leaderboard table isn't set up in Supabase yet. Run the rounds SQL in the Supabase SQL editor, then try again.";
+  if(c==="42501"||/permission denied|row-level security/i.test(m)) return "Supabase blocked this (permissions). Re-run the rounds SQL, including the grant lines, in the SQL editor.";
+  if(/fetch|network/i.test(m)) return "Couldn't reach the leaderboard. Check your connection and try again.";
+  return "Leaderboard error: "+m; }
 function confirmBox(t){ try{ return window.confirm(t); }catch(e){ return true; } }
 function openPanel(title,html){ $("panel-t").textContent=title; $("panel-b").innerHTML=html; $("panel").hidden=false; }
 $("panel-x").onclick=()=>{ $("panel").hidden=true; renderStart(); };
