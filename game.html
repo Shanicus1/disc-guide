@@ -262,6 +262,7 @@
   #ctl{padding:6px;gap:5px} .ctlrow>button{min-height:38px;height:38px;font-size:1.05rem;border-radius:10px}
   .dc{min-height:36px;padding:3px 8px;border-radius:9px}
   #throw{min-height:44px;font-size:1.02rem;border-radius:13px}
+  #puttsw{flex:none;min-height:44px;padding:0 12px;border-radius:13px;border:1px solid #8dff8a88;background:rgba(141,255,138,.14);color:#d8ffd6;font-weight:900;font-size:.86rem}
   #meter{height:11px}
   #hint{font-size:.64rem;-webkit-line-clamp:1}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -333,7 +334,7 @@
       <button class="iconbtn" id="aim-l" aria-label="Aim left">◀</button><button class="iconbtn" id="aim-u" aria-label="Aim higher">▲</button><button class="iconbtn" id="aim-d" aria-label="Aim lower">▼</button><button class="iconbtn" id="aim-r" aria-label="Aim right">▶</button>
     </div>
     <div id="meter"><div class="zone"></div><div class="over"></div><div class="fill"></div><div class="sug"></div><div class="tick"></div></div>
-    <button id="throw">THROW</button>
+    <div style="display:flex;gap:6px"><button id="throw">THROW</button><button id="puttsw" hidden>🥏 Putt it</button></div>
     <div id="hint">Drag sideways to aim, up or down for launch angle. Tap THROW to start the power meter, tap again to let it rip.</div>
   </div>
 
@@ -1636,7 +1637,8 @@ window.addEventListener("keydown",e=>{ if(e.key==="ArrowLeft") nudge(-1); if(e.k
 /* ===================== power meter / putting ===================== */
 const meter={on:false,t0:0,v:0,zone:null};
 const fillEl=document.querySelector("#meter .fill"), zoneEl=document.querySelector("#meter .zone"), tickEl=document.querySelector("#meter .tick"), overEl=document.querySelector("#meter .over");
-function puttMode(){ return distPinFt()<=33; }
+function puttMode(){ const d=distPinFt(); return d<=33||(G.forcePutt&&d<=66); }   // circle 2 (33-66 ft): your call, putt or throw
+$("puttsw").onclick=()=>{ if(!(G.state==="aim"||G.state==="putt")) return; G.forcePutt=G.state==="aim"; setupAimState(); };
 $("throw").onclick=()=>{
   if(G.state==="aim"){ G.state="meter"; meter.on=true; meter.t0=performance.now(); $("throw").textContent="RELEASE!"; return; }
   if(G.state==="meter"){ meter.on=false; doThrow(meter.v); return; }
@@ -1661,6 +1663,7 @@ function setupAimState(){
     suggestStart(); markGuide();
   }
   $("throw").disabled=false;
+  const dd=distPinFt(), sw=$("puttsw"); sw.hidden=!(dd>33&&dd<=66); sw.textContent=G.state==="putt"?"Throw instead":"🥏 Putt it";
 }
 
 /* ===================== sound (all synthesized, no files) ===================== */
@@ -2041,7 +2044,7 @@ function updateGuide(power,now){
 
 /* ===================== throwing ===================== */
 let fl=null; // active flight
-function doThrow(power){
+function doThrow(power){ G.forcePutt=false; $("puttsw").hidden=true;
   if(!W&&avatar.visible){ $("throw").disabled=true; G.state="windup"; W={t:0,T:G.runup?.95:.45,power,run:G.runup}; return; }
   W=null; $("throw").disabled=true; G.state="flight";
   const d=bag()[G.disc]; const sim=simulate(d,power,G.aim,G.rel,G.dir,{style:G.style});
@@ -2049,7 +2052,7 @@ function doThrow(power){
   fl={sim,d,t:0,trail:[],style:G.style,power,ft:distPinFt(),from:{...G.lie},rel:G.relDeg,dir:G.dir}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole; sfx.whoosh(clamp(power,.4,1.1));
   const pct=Math.round(power*100); say(`${pct}%`,G.style==="air"?`${d[0]} · ${relText().toLowerCase()} ${G.dir>0?"backhand":"forehand"}`:`${d[0]} · ${G.style} ${G.dir>0?"backhand":"forehand"}`,900);
 }
-function doPutt(made,dft){ const pw=meter.v, dname=bag()[G.disc][0]; G.lastPuttFt=dft;
+function doPutt(made,dft){ const pw=meter.v, dname=bag()[G.disc][0]; G.lastPuttFt=dft; G.forcePutt=false; $("puttsw").hidden=true;
   $("throw").disabled=true; G.state="puttanim"; G.strokesHole++; G.strokes[G.hi]=G.strokesHole;
   const dm=dft*FT; let p=made?clamp(1.02-dm*.03-G.wx.mph*.004-G.wx.rain*.04,.35,.99):.12;
   if(dft<=5) p=.995;
@@ -2148,7 +2151,7 @@ function holeOut(fromThrow){
     award(coins,xp,n===1?"ace!":rel<0?(rel===-1?"birdie":"under par"):rel===0?"par":"");
     if(rel<=-1){ achieve("birdie"); R2.streak++; R2.maxStreak=Math.max(R2.maxStreak||0,R2.streak); if(R2.streak>=3) achieve("streak"); if(R2.rolledHole) achieve("roller"); } else R2.streak=0;
     if(rel<=-2) achieve("eagle"); if(n===1) achieve("ace");
-    if(!fromThrow&&G.lastPuttFt>=50) achieve("longputt"); if(!fromThrow&&G.lastPuttFt>33) achieve("c2"); if(fromThrow&&fl&&fl.ft>=50) achieve("longputt");
+    if(!fromThrow&&G.lastPuttFt>=50) achieve("longputt"); if(!fromThrow&&G.lastPuttFt>33) achieve("c2"); if(fromThrow&&fl&&fl.ft>33) achieve("c2"); if(fromThrow&&fl&&fl.ft>=50) achieve("longputt");
     R2.rolledHole=false; }
   G.done[G.hi]=true;
   const name=G.strokesHole===1?"ACE!!!":(NAMES[rel]||`+${rel}`);
