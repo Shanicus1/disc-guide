@@ -400,7 +400,8 @@
 /* ===================== data ===================== */
 // Course facts from PDGA / UDisc listings (see start screen note). Holes are generated from them.
 const COURSES=[
- {id:"nad",name:"NAD Park",city:"Bremerton",county:"Kitsap",holes:18,ft:3671,fol:"woodsy",hills:3,lat:47.5793,lon:-122.6944,blurb:"Old-growth forest, tight wooded lines"},
+ {id:"nad",name:"NAD Park",city:"Bremerton",county:"Kitsap",holes:18,ft:3671,fol:"woodsy",hills:3,lat:47.5793,lon:-122.6944,blurb:"Old-growth forest, tight wooded lines",
+   custom:{1:{pond:{t:.6,side:1,r:7,off:7.6}}}},   // hole 1: OB pond guarding the right side short of the basket
  {id:"fair-red",name:"Kitsap Fairgrounds · Red",city:"Bremerton",county:"Kitsap",holes:18,ft:4063,fol:"corridor",hills:3,lat:47.6327,lon:-122.6688,blurb:"Technical wooded corridors"},
  {id:"fair-blue",name:"Kitsap Fairgrounds · Blue",city:"Bremerton",county:"Kitsap",holes:18,ft:5472,fol:"corridor",hills:3,lat:47.6327,lon:-122.6688,blurb:"Longer tees, same tight woods"},
  {id:"fred",name:"Fredericksen Wilderness Park",city:"Poulsbo",county:"Kitsap",holes:18,ft:3200,fol:"woodsy",hills:7,lat:47.7629,lon:-122.6380,blurb:"Short, thick woods, very hilly"},
@@ -680,7 +681,7 @@ function genHoles(c){
     const ft=Math.max(110,Math.round(v*k/5)*5), ob=r()<.38?(r()<.5?-1:1):0, mando=ft>260&&r()<.28?(r()<.5?-1:1):0;
     return {n:i+1,ft,ob,mando,par:ft<=330?3:ft<=560?4:5,shape:shapes[Math.floor(r()*shapes.length)],elev:(r()*2-1)*c.hills*1.3,heading:r()*360,seed:Math.floor(r()*1e9),
       water:!!c.water&&r()<.45};
-  });
+  }).map(h=>{ const o=c.custom&&c.custom[h.n]; if(o&&o.pond){ h.water=true; h.pondSpec=o.pond; } return h; });   // hand-placed features per hole
 }
 let H=null; // current built hole
 function segDist(px,pz,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz;let t=L2?((px-a[0])*dx+(pz-a[1])*dz)/L2:0;t=clamp(t,0,1);return Math.hypot(px-(a[0]+t*dx),pz-(a[1]+t*dz));}
@@ -698,9 +699,9 @@ function buildHole(h){
   const dPath=(x,z)=>{let m=1e9;for(let i=0;i<path.length-1;i++)m=Math.min(m,segDist(x,z,path[i],path[i+1]));return m;};
   // water (lake courses)
   let pond=null;
-  if(h.water){ const t=.35+r()*.4, i=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[i],b=path[i+1], side=r()<.5?-1:1, rad=9+r()*9;
-    const px=lerp(a[0],b[0],.5), pz=lerp(a[1],b[1],.5), len=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
-    pond={x:px+side*(halfW*.35+rad*.6)*(-(b[1]-a[1])/len), z:pz+side*(halfW*.35+rad*.6)*((b[0]-a[0])/len), r:rad}; }
+  if(h.water){ const P=h.pondSpec, t=P?P.t:.35+r()*.4, i=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[i],b=path[i+1], side=P?P.side:r()<.5?-1:1, rad=P?P.r:9+r()*9;
+    const px=lerp(a[0],b[0],.5), pz=lerp(a[1],b[1],.5), len=Math.hypot(b[0]-a[0],b[1]-a[1])||1, off=P&&P.off!=null?P.off:halfW*.35+rad*.6;
+    pond={x:px+side*off*(-(b[1]-a[1])/len), z:pz+side*off*((b[0]-a[0])/len), r:rad}; }
   // signed sideways offset from the fairway centreline (+ = right of the line of play)
   const latOff=(x,z)=>{ let best=1e9, sgn=1; for(let i=0;i<path.length-1;i++){ const a=path[i], b=path[i+1], dx=b[0]-a[0], dz=b[1]-a[1], L2=dx*dx+dz*dz;
       let t=L2?((x-a[0])*dx+(z-a[1])*dz)/L2:0; t=clamp(t,0,1); const cx=a[0]+t*dx, cz=a[1]+t*dz, d=Math.hypot(x-cx,z-cz);
@@ -764,7 +765,12 @@ function buildHole(h){
     const ring=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-8})); ring.renderOrder=2; holeGroup.add(ring); }
   if(G.wx&&G.wx.rain){ ground.material.color.setScalar(G.wx.rain===2?.72:.82); ground.material.roughness=.55; ground.material.metalness=.05; }   // wet grass
   if(pond){ const w=new THREE.Mesh(new THREE.CircleGeometry(pond.r+.6,40),new THREE.MeshStandardMaterial({color:0x2f5f7a,roughness:.15,metalness:.1,transparent:true,opacity:.92}));
-    w.rotation.x=-Math.PI/2; w.position.set(pond.x,pondY+.05,pond.z); holeGroup.add(w); }
+    w.rotation.x=-Math.PI/2; w.position.set(pond.x,pondY+.05,pond.z); holeGroup.add(w);
+    // the water is out of bounds: white stakes and a rope line around the edge
+    const sm=toon({color:0xffffff}), n=Math.max(10,Math.round(pond.r*2*Math.PI/2.4)), ring=[];
+    for(let k=0;k<n;k++){ const a=k/n*Math.PI*2, x=pond.x+Math.cos(a)*(pond.r+1.1), z=pond.z+Math.sin(a)*(pond.r+1.1), y=groundY(x,z);
+      const st=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.7,6),sm); st.position.set(x,y+.35,z); st.castShadow=true; holeGroup.add(st); ring.push(new THREE.Vector3(x,y+.55,z)); }
+    ring.push(ring[0].clone()); holeGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring),new THREE.LineBasicMaterial({color:0xffffff}))); }
   // trees
   const trees=[]; const pondHit=(x,z)=>pond&&Math.hypot(x-pond.x,z-pond.z)<pond.r+3;
   const okSpot=(x,z,minGap)=>Math.hypot(x,z)>7&&Math.hypot(x-B[0],z-B[1])>6&&!pondHit(x,z)&&dPath(x,z)>minGap;
@@ -1307,7 +1313,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
     }
     result.sx=sx; result.sz=sz;
   } else if(result.sx==null){ result.sx=result.x; result.sz=result.z; }
-  if(h.pond&&result.type!=="chains"&&Math.hypot(result.sx-h.pond.x,result.sz-h.pond.z)<h.pond.r){ result.water=true; }
+  if(h.pond&&result.type!=="chains"&&Math.hypot(result.sx-h.pond.x,result.sz-h.pond.z)<h.pond.r+1.1){ result.water=true; }
   return {pts,result,T:pts[pts.length-1].t,e};
 }
 
@@ -2012,7 +2018,7 @@ function aiLanded(){
   let lie={x:r.sx,z:r.sz}, note="";
   const pen=r.water?null:penaltyFor(fpts,ffrom,r,!AI.mandoDone);
   if(pen&&pen.kind==="mando-ok") AI.mandoDone=true; else if(pen){ AI.sh++; AI.strokes[G.hi]=AI.sh; lie=pen.lie; note=pen.kind==="ob"?" · OB, +1":" · missed mando, +1"; }
-  if(r.water){ AI.sh++; AI.strokes[G.hi]=AI.sh; const p=H.pond, a=Math.atan2(AI.lie.z-p.z,AI.lie.x-p.x); lie={x:p.x+Math.cos(a)*(p.r+2),z:p.z+Math.sin(a)*(p.r+2)}; note=" · splash, +1"; }
+  if(r.water){ AI.sh++; AI.strokes[G.hi]=AI.sh; lie=pondDrop(fpts,ffrom); note=" · splash, OB +1"; }
   if(r.type==="trunk") note=" · hit a tree";
   AI.lie=unstick(lie); aiPlace(!r.water&&Math.hypot(AI.lie.x-lie.x,AI.lie.z-lie.z)<.01); say(AI.name,`${Math.round(aiDistFt())} ft to go${note}`,1200); drawMini(); setTimeout(cb,1200);
 }
@@ -2181,6 +2187,9 @@ function doPutt(made,dft){ const pw=meter.v, dname=bag()[G.disc][0]; G.lastPuttF
   fl={putt:{start,end,ok,T:.55+dm*.06,ft:dft,power:dft<=5?null:pw,disc:dname},t:0};
   if(MP.started) mpSend({t:"putt",hole:G.hi,a:{x:+start.x.toFixed(2),y:+start.y.toFixed(2),z:+start.z.toFixed(2)},b:{x:+end.x.toFixed(2),y:+end.y.toFixed(2),z:+end.z.toFixed(2)},from:MP.me.id});
 }
+// water is OB: drop just outside the stakes where the disc last crossed into the pond
+function pondDrop(pts,from){ const p=H.pond; let i=pts.length-1; while(i>0&&Math.hypot(pts[i].x-p.x,pts[i].z-p.z)<p.r+1.1) i--;
+  const q=pts[i]||from; let a=Math.atan2(q.z-p.z,q.x-p.x); return {x:p.x+Math.cos(a)*(p.r+2.2),z:p.z+Math.sin(a)*(p.r+2.2)}; }
 /* penalties: out of bounds (play from where it crossed), missed mandatory (drop zone), water handled with the pond */
 function isOB(x,z){ return !!(H.obD&&H.obSide*H.latOff(x,z)>H.obD); }
 function penaltyFor(pts,from,res,useMando){
@@ -2224,9 +2233,8 @@ function finishFlight(){
   const pen=r.water?null:penaltyFor(fl.sim.pts,fl.from,r,!G.mandoDone);
   if(pen&&pen.kind==="mando-ok") G.mandoDone=true;
   else if(pen){ G.strokesHole++; G.strokes[G.hi]=G.strokesHole; note=pen.msg; lie=pen.lie; G.penalties=(G.penalties||0)+1; sfx.clank&&sfx.clank(.4,true); }
-  if(r.water){ G.strokesHole++; G.strokes[G.hi]=G.strokesHole; note="Splash! +1 penalty";
-    const p=H.pond, a=Math.atan2(G.lie.z-p.z,G.lie.x-p.x);   // drop zone: pond edge on the side you threw from
-    lie={x:p.x+Math.cos(a)*(p.r+2),z:p.z+Math.sin(a)*(p.r+2)}; }
+  if(r.water){ G.strokesHole++; G.strokes[G.hi]=G.strokesHole; note="Splash! OB +1, play from where it went in";
+    lie=pondDrop(fl.sim.pts,G.lie); }
   const prev=G.lie, flown=Math.hypot(lie.x-prev.x,lie.z-prev.z)/FT;
   G.lie=lie; if(r.water||(pen&&pen.lie)){ discObj.position.set(lie.x,H.groundY(lie.x,lie.z)+REST,lie.z); discObj.rotation.set(0,discObj.rotation.y,0,"YXZ"); }
   showThrowStats(fl,r);
@@ -2444,7 +2452,7 @@ function flyover(){
   const h=G.holes[G.hi]; showIntro(h);
   fly={t:0,T:Math.min(4.5,1.8+h.ft/180)};
 }
-function showIntro(h){ seedAmbient(); const el=$("intro"), notes=[H.pond?"💧 Water in play":"",H.obD?`⚪ OB ${H.obSide>0?"right":"left"}`:"",H.mando?"🔴 Mando":"",G.wx.mph>=8?`💨 ${G.wx.mph} mph wind`:"",G.wx.rain?"🌧 Rain":""].filter(Boolean);
+function showIntro(h){ seedAmbient(); const el=$("intro"), notes=[H.pond?"💧 OB pond":"",H.obD?`⚪ OB ${H.obSide>0?"right":"left"}`:"",H.mando?"🔴 Mando":"",G.wx.mph>=8?`💨 ${G.wx.mph} mph wind`:"",G.wx.rain?"🌧 Rain":""].filter(Boolean);
   $("in-c").textContent=G.mode==="daily"?"Daily challenge · "+G.course.name:G.mode==="tour"?`${(TOURS.find(t=>t.id===(prog().tour||{}).id)||{name:G.course.name}).name} · round ${(prog().tour||{round:0}).round+1}`:G.course.name;
   $("in-h").textContent=`Hole ${h.n}`; $("in-p").innerHTML=`<b>Par ${h.par}</b><b>${h.ft} ft</b>`; $("in-n").textContent=notes.join("  ·  ")||"Clean look from the tee";
   el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("on"),3200); }
