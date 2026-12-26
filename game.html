@@ -995,7 +995,7 @@ function buildHole(h){
     const ngG=new THREE.BufferGeometry(); ngG.setAttribute("position",new THREE.Float32BufferAttribute(ng,3)); ngG.setIndex(ngi);
     holeGroup.add(new THREE.Mesh(ngG,new THREE.MeshBasicMaterial({color:0xff3b30,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-8}))); }
   // tee sign: hole number, par, distance and a little map of the hole
-  { const cv=document.createElement("canvas"); cv.width=256; cv.height=320; const g=cv.getContext("2d");
+  if(false){ const cv=document.createElement("canvas"); cv.width=256; cv.height=320; const g=cv.getContext("2d");
     g.fillStyle="#1f3d2b"; g.fillRect(0,0,256,320); g.strokeStyle="#f2c230"; g.lineWidth=8; g.strokeRect(6,6,244,308);
     g.fillStyle="#fff"; g.font="900 64px sans-serif"; g.textAlign="center"; g.fillText(h.n,128,72); g.font="800 26px sans-serif"; g.fillText(`PAR ${h.par}`,128,108);
     g.font="700 22px sans-serif"; g.fillStyle="#f2c230"; g.fillText(`${h.ft} FT`,128,136);
