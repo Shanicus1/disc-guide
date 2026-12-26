@@ -221,6 +221,8 @@
   .pk-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0} .pk{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 9px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);text-align:left}
   .pk.on{border-color:#7fe3ff;background:rgba(127,227,255,.16)} .pk i{width:14px;height:14px;border-radius:50%;flex:none} .pk b{display:block;font-size:.84rem} .pk span{font-size:.68rem;color:var(--muted)} .pk .ck{margin-left:auto;font-weight:900;color:#7fe3ff}
   .pk .gl{margin-left:auto;font-size:1rem;opacity:.28;filter:grayscale(1);padding:4px} .pk .gl.on{opacity:1;filter:none;text-shadow:0 0 8px #ffe27a} .pk .gl+.ck{margin-left:4px}
+  .st-f{display:flex;gap:5px;margin:6px 0} .st-f button{flex:1;min-height:34px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font-weight:800;font-size:.76rem} .st-f button.on{background:#ffd23f;color:#2a1f00}
+  #st-q{width:100%;min-height:42px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;padding:0 12px;margin-top:6px}
   .si.fest small{display:block;font-size:.66rem;color:#ffe9a3;margin-top:2px}
   #festhud{position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 190px);padding:4px 9px;font-weight:900;font-size:.78rem;pointer-events:none}
   .pk-bar{display:flex;align-items:center;gap:8px;position:sticky;top:0;padding:6px 0;background:inherit} .pk-bar b{font-size:1rem} .pk-bar button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-weight:800}
@@ -372,6 +374,8 @@
       <button id="pack" class="packbtn"></button>
       <h2>Weather</h2>
       <div class="grid" id="opt-weather"></div>
+      <div class="note" style="display:flex;align-items:center;gap:8px">Graphics <select id="gfx" style="min-height:36px;border-radius:9px;background:rgba(255,255,255,.08);color:var(--ink);border:1px solid var(--line);padding:0 8px">
+        <option value="auto">Auto (steps down if it lags)</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (smoothest)</option></select></div>
       <label id="guide-wrap" class="note"><input type="checkbox" id="guide" checked style="width:20px;height:20px;accent-color:#7fe3ff"> Show the guide line and suggested power (turn off for a harder game)</label>
       <label id="phys-wrap" class="note"><input type="checkbox" id="phys" checked style="width:20px;height:20px;accent-color:#7fe3ff"> Real disc physics: lift, drag and spin decide every flight (turn off for the classic arcade flight)</label>
       <button class="big-go" id="go">Tee off</button>
@@ -455,6 +459,11 @@ const FEST_SHOP=[
  ["Phantom",12,6,-3,2,"#cfd6ff",160,"ghost","Ghost disc: slips through leaves and branches without slowing"],
  ["Midnight",5,4,0,1,"#2a2f7a",120,"sparkle","Firework trail: every sky ring is worth double"]];
 const traitOf=d=>d&&d[7]||null;
+/* the big disc store: real molds by brand (built in), plus the full DiscIt catalogue when it loads */
+const STORE_BUILTIN=`Innova|Aviar|2|3|0|1;Innova|Pig|3|1|0|3.5;Innova|Rhyno|2|1|0|3;Innova|Dart|3|4|0|0;Innova|Animal|2|1|0|1;Innova|Mako3|5|5|0|0;Innova|Roc3|5|4|0|3;Innova|Roc|4|4|0|3;Innova|Shark|4|4|0|2;Innova|Gator3|5|2|0|4;Innova|Toro|5|4|0|3;Innova|Rat|4|2|0|3;Innova|Wombat3|5|6|-1|0;Innova|Leopard3|7|5|-2|1;Innova|Leopard|6|5|-2|1;Innova|Teebird3|7|5|0|2;Innova|Teebird|7|5|0|2;Innova|TL3|7|5|-1|1;Innova|Eagle|7|4|-1|3;Innova|Firebird|9|3|0|4;Innova|Thunderbird|9|5|0|2;Innova|Roadrunner|9|5|-4|1;Innova|Valkyrie|9|4|-2|2;Innova|Sidewinder|9|5|-3|1;Innova|Wraith|11|5|-1|3;Innova|Mamba|11|6|-5|1;Innova|Destroyer|12|5|-1|3;Innova|Tern|12|6|-3|2;Innova|Katana|13|5|-2|3;Innova|Shryke|13|6|-2|2;Innova|Boss|13|5|-1|3;Innova|Daedalus|13|6|-3|2;Innova|Charger|13|5|0|3;Innova|Corvette|14|6|-1|2;Innova|Invictus|14|5|0|3;Discraft|Luna|3|3|0|3;Discraft|Zone|4|3|0|3;Discraft|Challenger|2|3|0|2;Discraft|Fierce|3|4|-2|0;Discraft|Roach|2|4|0|1;Discraft|Banger GT|2|3|0|1;Discraft|Buzzz|5|4|-1|1;Discraft|Buzzz SS|5|4|-2|1;Discraft|Meteor|5|5|-3|1;Discraft|Comet|4|5|-2|1;Discraft|Wasp|5|3|0|2;Discraft|Malta|5|4|1|3;Discraft|Athena|7|5|0|2;Discraft|Stalker|7|5|-1|2;Discraft|Undertaker|9|5|-1|2;Discraft|Heat|9|6|-3|1;Discraft|Predator|9|4|0|3;Discraft|Raptor|9|4|0|3;Discraft|Avenger SS|10|5|-3|1;Discraft|Vulture|10|5|0|2;Discraft|Anax|10|6|0|3;Discraft|Scorch|11|6|-2|2;Discraft|Force|12|5|0|3;Discraft|Hades|12|6|-3|2;Discraft|Thrasher|12|5|-3|2;Discraft|Zeus|12|5|-1|3;Discraft|Nuke|13|5|-1|3;Discraft|Crank|13|5|-2|1;Discmania|P2|2|3|0|1;Discmania|Logic|3|3|0|1;Discmania|Origin|5|4|0|2;Discmania|MD3|5|5|0|1;Discmania|MD4|5|3|0|3;Discmania|FD|7|6|0|1;Discmania|Essence|8|6|-2|1;Discmania|Instinct|7|5|0|2;Discmania|CD1|9|5|-1|1;Discmania|PD|10|4|0|3;Discmania|DD3|12|5|-1|2;Discmania|Method|5|5|0|2;Dynamic Discs|Judge|2|4|0|1;Dynamic Discs|Warden|2|4|0|0.5;Dynamic Discs|Deputy|3|4|-1.5|0;Dynamic Discs|Suspect|4|2|0|3;Dynamic Discs|Truth|5|5|0|2;Dynamic Discs|EMAC Truth|5|5|0|2;Dynamic Discs|Verdict|5|4|0|3;Dynamic Discs|Evidence|5|5|-1|0.5;Dynamic Discs|Escape|9|5|-1|2;Dynamic Discs|Getaway|9|5|-0.5|2;Dynamic Discs|Felon|9|3|0.5|4;Dynamic Discs|Trespass|12|5|-0.5|3;Dynamic Discs|Raider|13|5|-1|2;Dynamic Discs|Sheriff|13|5|-1|2;Dynamic Discs|Defender|13|5|0|3;Latitude 64|Gauntlet|2|3|0|0.5;Latitude 64|Pure|3|3|-1|1;Latitude 64|Compass|5|5|0|1;Latitude 64|Fuse|5|6|-1|0;Latitude 64|River|7|7|-1|1;Latitude 64|Explorer|7|5|0|2;Latitude 64|Diamond|8|6|-3|1;Latitude 64|Saint|9|7|-1|2;Latitude 64|Grace|11|6|-2|2;Latitude 64|Ballista Pro|14|4|0|3;Westside|Shield|3|3|0|1;Westside|Harp|4|3|0|3;Westside|Tursas|5|5|-2|1;Westside|Stag|8|4|-1|2;Westside|Hatchet|9|6|-2|1;Westside|Sword|12|5|-0.5|2;Westside|World|14|6|-2|1;MVP|Ion|2.5|3|0|1.5;MVP|Atom|3|3|-1|1;MVP|Hex|5|5|-1|1;MVP|Servo|6.5|5|-1|1;MVP|Volt|8|5|-0.5|2;MVP|Tesla|9|5|0|2;MVP|Inertia|9|5|-2|2;MVP|Photon|11|5|-1|2.5;MVP|Wave|11|5|-2|2;Axiom|Envy|3|3|0|2;Axiom|Proxy|3|3|-1|0.5;Axiom|Crave|6.5|5|-1|1;Axiom|Insanity|9|5|-2|1.5;Axiom|Virus|9|5|-3.5|1;Streamline|Pilot|2|5|-1|1;Streamline|Drift|7|5|-2|1;Streamline|Trace|11|5|-1|2.5;Kastaplast|Berg|1|1|0|2;Kastaplast|Reko|3|3|0|1;Kastaplast|Svea|5|6|-1|0;Kastaplast|Kaxe|6|4|0|2;Kastaplast|Stig|8|6|-2|1;Kastaplast|Lots|9|5|-1|2;Kastaplast|Grym|12|5|-1|2;Prodigy|PA-3|3|3|0|1;Prodigy|M4|5|5|-1|1;Prodigy|F7|7|5|-3|1;Prodigy|D2|12|5|-1|2.5;Prodigy|X3|12|4|0|4;Gateway|Wizard|2|3|0|2;Gateway|Spirit|4|5|0|1;Thought Space|Votum|3|3|0|1;Thought Space|Mantra|5|5|-1|1;Thought Space|Pathfinder|5|5|0|1.5;Mint|Bobcat|5|4|-1|1;Mint|Lobster|5|5|-3|1;Mint|Freetail|11|5|-1|3`.split(";").filter(Boolean).map(x=>{ const [b,n,s2,g,t,f]=x.split("|"); return {b,n,s:+s2,g:+g,t:+t,f:+f}; });
+const discPrice=d=>Math.round((60+d.s*13+(d.g>=6?15:0))/5)*5;
+const discColor=d=>d.c&&/^#?[0-9a-f]{6}$/i.test(d.c)?(d.c[0]==="#"?d.c:"#"+d.c):"hsl("+(hashStr(d.b+d.n)%360)+",62%,52%)";
+const discType=s2=>s2<=3?"Putter":s2<=5.5?"Mid":s2<=9?"Fairway":"Driver";
 function festPts(){ return prog().fest||0; }
 function prog(){ const k="dg-prog-"+G.player; let p=store.get(k);
   if(!p){ p={coins:100,xp:0,owned:[],ach:{},unlocked:[],played:[],dailyDone:null,dailyCount:0,tour:null};
@@ -481,6 +490,18 @@ const renderer=new THREE.WebGLRenderer({antialias:true});
 if(THREE.ColorManagement) THREE.ColorManagement.legacyMode=false;
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+/* graphics quality: auto starts a notch lower on phones and steps down by itself if frames get slow */
+const QUAL={high:{pr:1.75,shadow:true,soft:true,grass:1,outline:true,snow:1},medium:{pr:1.3,shadow:true,soft:false,grass:.7,outline:true,snow:.7},low:{pr:1,shadow:false,soft:false,grass:.4,outline:false,snow:.4}};
+const PERF={mode:(()=>{ try{ return JSON.parse(localStorage.getItem("dg-gfx"))||"auto"; }catch(e){ return "auto"; } })(),level:null,acc:0,n:0,slow:0,at:0};
+function applyQuality(lv){ if(PERF.level===lv) return; PERF.level=lv; const q=QUAL[lv];
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,q.pr)); try{ resize(); }catch(e){}
+  const shadowChange=renderer.shadowMap.enabled!==q.shadow||(q.shadow&&(renderer.shadowMap.type===THREE.PCFSoftShadowMap)!==q.soft);
+  renderer.shadowMap.enabled=q.shadow; renderer.shadowMap.type=q.soft?THREE.PCFSoftShadowMap:THREE.PCFShadowMap; try{ sun.castShadow=q.shadow; }catch(e){}
+  if(shadowChange) try{ scene.traverse(o=>{ if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); } }); }catch(e){} }
+applyQuality(PERF.mode!=="auto"?PERF.mode:(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)||innerWidth<700?"medium":"high"));
+function perfTick(dt){ if(PERF.mode!=="auto"||document.hidden) return; PERF.acc+=dt; PERF.n++;
+  if(PERF.acc>=2){ const avg=PERF.acc/PERF.n; PERF.acc=0; PERF.n=0;
+    if(avg>1/32){ PERF.slow++; if(PERF.slow>=2){ PERF.slow=0; if(PERF.level==="high") applyQuality("medium"); else if(PERF.level==="medium") applyQuality("low"); } } else PERF.slow=0; } }
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 view.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
@@ -775,7 +796,9 @@ let PROC=procCourse(store.get("dg-proc-seed")||1234567);
 let H=null; // current built hole
 function segDist(px,pz,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz;let t=L2?((px-a[0])*dx+(pz-a[1])*dz)/L2:0;t=clamp(t,0,1);return Math.hypot(px-(a[0]+t*dx),pz-(a[1]+t*dz));}
 function buildHole(h){
-  while(holeGroup.children.length){const o=holeGroup.children.pop(); o.traverse&&o.traverse(m=>{if(m.geometry)m.geometry.dispose();});}
+  // free the last hole's GPU memory: geometry, materials and their one-off textures (shared textures stay)
+  const keep=new Set([_fairTex,_snowTex,_sandTex,_strataTex,_glowTex,toonGrad].filter(Boolean));
+  while(holeGroup.children.length){const o=holeGroup.children.pop(); o.traverse&&o.traverse(m=>{ if(m.geometry) m.geometry.dispose(); if(m.material){ (Array.isArray(m.material)?m.material:[m.material]).forEach(mt=>{ ["map","emissiveMap"].forEach(k=>{ const t=mt[k]; if(t&&!keep.has(t)) t.dispose(); }); mt.dispose(); }); } });}
   const c=G.course, hf=h.fol||c.fol, f=FOL[hf], r=rng(h.seed), L=h.ft*FT;
   // centerline (tee at origin, forward = -z)
   let path;
@@ -1055,7 +1078,7 @@ function buildGroundCover(o){
   const rx=()=>lerp(minX,maxX,r()), rz=()=>lerp(minZ,maxZ,r());
   const lam=(o2)=>new THREE.MeshLambertMaterial(Object.assign({vertexColors:true,side:THREE.DoubleSide},o2));
   // grass tufts: dense in open fields and fairways, sparse in the woods
-  const nGrass=c.look==="canyon"?900:woods?1600:c.fol==="mixed"?3200:4600;
+  const nGrass=Math.round((c.look==="canyon"?900:woods?1600:c.fol==="mixed"?3200:4600)*QUAL[PERF.level||"high"].grass);
   const grass=new THREE.InstancedMesh(clumpGeo(10,.35,.16,.42),swayPatch(lam({}),4),nGrass); let k=0;
   for(let i=0;i<nGrass*3&&k<nGrass;i++){ const x=rx(), z=rz(), d=dPath(x,z); if(inPond(x,z)) continue;
     if(woods&&d>halfW+3&&r()>.12) continue; if(!woods&&d>halfW+30&&r()>.5) continue;
@@ -1767,7 +1790,7 @@ function bag(){ const full=fullBag(), cid=G.course&&G.course.id, key=G.player+"|
   if(packMemo&&packMemo.key===key) return packMemo.list;
   const names=packNames(G.player,cid); let sel=names?full.filter(d=>names.includes(d[0])):[]; if(!sel.length) sel=autoPack(full);
   packMemo={key,list:sel.slice(0,PACK_MAX),auto:!names}; return packMemo.list; }
-function fullBag(){ const own=prog().owned; return [...BAGS[G.player].discs,...SHOP.filter(d=>own.includes(d[0])).map(d=>d.slice(0,6)).filter(d=>!BAGS[G.player].discs.some(b=>b[0]===d[0])),
+function fullBag(){ const P0=prog(), own=P0.owned; return [...BAGS[G.player].discs,...(P0.cat||[]).filter(d=>!BAGS[G.player].discs.some(b=>b[0]===d.n)).map(d=>[d.n,d.s,d.g,d.t,d.f,discColor(d)]),...SHOP.filter(d=>own.includes(d[0])).map(d=>d.slice(0,6)).filter(d=>!BAGS[G.player].discs.some(b=>b[0]===d[0])),
   ...FEST_SHOP.filter(d=>own.includes(d[0])).map(d=>[d[0],d[1],d[2],d[3],d[4],d[5],null,d[7]])]; }
 /* players: a search box instead of one long list. Shows your pick plus recent players when empty, matches as you type */
 function renderPlayers(){ const op=$("opt-player"), q=($("p-q").value||"").trim().toLowerCase(), all=Object.keys(BAGS), recent=store.get("dg-recent-players")||[];
@@ -1826,6 +1849,7 @@ function renderStart(){
 }
 $("guide").addEventListener("change",e=>{ G.guide=e.target.checked; });
 G.physics=store.get("dg-phys")!==false; $("phys").checked=G.physics;
+$("gfx").value=PERF.mode; $("gfx").onchange=e=>{ PERF.mode=e.target.value; store.set("dg-gfx",PERF.mode); applyQuality(PERF.mode==="auto"?"medium":PERF.mode); toast(`Graphics: ${PERF.mode} <span>takes full effect on the next hole</span>`); };
 $("phys").addEventListener("change",e=>{ G.physics=e.target.checked; store.set("dg-phys",G.physics); });
 /* ---- course leaderboards: best rounds and longest throws, from everyone with an account ---- */
 const fmtPar=v=>v>0?"+"+v:v===0?"E":String(v);
@@ -1885,6 +1909,10 @@ function lbErr(e){ const m=String((e&&(e.message||e.details))||e), c=e&&e.code;
 function confirmBox(t){ try{ return window.confirm(t); }catch(e){ return true; } }
 function openPanel(title,html){ $("panel-t").textContent=title; $("panel-b").innerHTML=html; $("panel").hidden=false; }
 $("panel-x").onclick=()=>{ $("panel").hidden=true; renderStart(); };
+let STORE=[...STORE_BUILTIN,...SHOP.filter(d=>!STORE_BUILTIN.some(x=>x.n===d[0])).map(d=>({b:"Classic",n:d[0],s:d[1],g:d[2],t:d[3],f:d[4],c:d[5]}))], STORE_LIVE=false; const STQ={q:"",ty:"All"};
+let storeP=null; function loadStore(){ return storeP||(storeP=loadStore0()); }
+async function loadStore0(){ try{ const D=window.DGAPI; if(!D||!D.catalog) return; const L=await D.catalog(); if(!L||L.length<200) return; const seen=new Set(STORE.map(d=>(d.b+"|"+d.n).toLowerCase()));
+    L.forEach(d=>{ const k=((d.brand||"")+"|"+d.name).toLowerCase(); if(seen.has(k)||!isFinite(d.speed)) return; seen.add(k); STORE.push({b:d.brand||"",n:d.name,s:+d.speed,g:+d.glide,t:+d.turn,f:+d.fade,c:d.color||""}); }); STORE_LIVE=true; }catch(e){ console.warn("catalogue",e); } }
 $("m-shop").onclick=()=>{ let tab="coins"; const draw=()=>{ const P=prog(), mine=BAGS[G.player].discs.map(d=>d[0]);
     if(tab==="fest"){ openPanel(`Festival discs · 🎁 ${P.fest||0}`,`<div class="lbtabs"><button data-tab="coins">🪙 Disc shop</button><button data-tab="fest" class="on">🎁 Festival</button></div>
       <p>Holiday special editions with their own traits. Earn 🎁 by flying your disc through the sky rings on holiday maps.</p><div class="shop">`+FEST_SHOP.map(d=>{ const own=P.owned.includes(d[0]);
@@ -1892,10 +1920,19 @@ $("m-shop").onclick=()=>{ let tab="coins"; const draw=()=>{ const P=prog(), mine
       $("panel-b").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; draw(); });
       $("panel-b").querySelectorAll("button[data-f]").forEach(b=>b.onclick=()=>{ const P2=prog(), d=FEST_SHOP.find(x=>x[0]===b.dataset.f); if((P2.fest||0)<d[6]) return;
         P2.fest-=d[6]; P2.owned.push(d[0]); saveProg(P2); toast(`<b>${d[0]}</b> <span>joined your bag ✨</span>`,"gold"); draw(); }); return; }
-    openPanel(`Disc shop · 🪙 ${P.coins}`,`<div class="lbtabs"><button data-tab="coins" class="on">🪙 Disc shop</button><button data-tab="fest">🎁 Festival (${P.fest||0})</button></div><p>Buy extra molds; they join ${G.player==="Guest"?"the guest":G.player+"'s"} bag for every round.</p><div class="shop">`+SHOP.map(d=>{ const own=P.owned.includes(d[0])||mine.includes(d[0]);
-      return `<div class="si"><i style="background:${d[5]}"></i><div><b>${d[0]}</b><span>${d[1]} | ${d[2]} | ${d[3]} | ${d[4]}</span></div>${own?`<em>In bag</em>`:`<button data-d="${d[0]}" ${P.coins<d[6]?"disabled":""}>${d[6]} 🪙</button>`}</div>`; }).join("")+`</div>`);
-    $("panel-b").querySelectorAll("button[data-d]").forEach(b=>b.onclick=()=>{ const P2=prog(), d=SHOP.find(x=>x[0]===b.dataset.d); if(P2.coins<d[6]) return;
-      P2.coins-=d[6]; P2.owned.push(d[0]); saveProg(P2); toast(`<b>${d[0]}</b> <span>added to your bag</span>`); draw(); });
+    openPanel(`Disc shop · 🪙 ${P.coins}`,`<div class="lbtabs"><button data-tab="coins" class="on">🪙 Disc shop</button><button data-tab="fest">🎁 Festival (${P.fest||0})</button></div>
+      <input type="search" id="st-q" placeholder="Search ${STORE.length} discs or brands" autocomplete="off" value="${STQ.q.replace(/"/g,"")}"><div class="st-f">${["All","Putter","Mid","Fairway","Driver"].map(t=>`<button data-ty="${t}" class="${STQ.ty===t?"on":""}">${t}</button>`).join("")}</div>
+      <div id="st-note" class="note">${STORE_LIVE?"Full catalogue loaded.":"Loading the full catalogue…"}</div><div class="shop" id="st-list"></div><button class="big-go alt" id="st-more" hidden>Show more</button>`);
+    const mineSet=new Set([...mine,...(P.cat||[]).map(d=>d.n),...P.owned]); let lim=30;
+    const list=()=>{ const q=STQ.q.trim().toLowerCase(); let L=STORE.filter(d=>(STQ.ty==="All"||discType(d.s)===STQ.ty)&&(!q||(d.n+" "+d.b).toLowerCase().includes(q)));
+      L.sort((a,b)=>q?((a.n.toLowerCase().startsWith(q)?0:1)-(b.n.toLowerCase().startsWith(q)?0:1))||a.s-b.s:a.s-b.s||a.n.localeCompare(b.n));
+      $("st-list").innerHTML=L.slice(0,lim).map((d,i)=>{ const own=mineSet.has(d.n), pr=discPrice(d); return `<div class="si"><i style="background:${discColor(d)}"></i><div><b>${d.n.replace(/</g,"")}</b><span>${d.b.replace(/</g,"")} · ${d.s} | ${d.g} | ${d.t} | ${d.f}</span></div>${own?`<em>In bag</em>`:`<button data-i="${STORE.indexOf(d)}" ${P.coins<pr?"disabled":""}>${pr} 🪙</button>`}</div>`; }).join("")||`<p class="note">No discs match.</p>`;
+      $("st-more").hidden=L.length<=lim; $("st-more").textContent=`Show more (${L.length-lim} left)`;
+      $("st-list").querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{ const d=STORE[+b.dataset.i], pr=discPrice(d), P2=prog(); if(P2.coins<pr) return;
+        P2.coins-=pr; P2.cat=[...(P2.cat||[]),{n:d.n,b:d.b,s:d.s,g:d.g,t:d.t,f:d.f,c:d.c||""}]; saveProg(P2); toast(`<b>${d.n.replace(/</g,"")}</b> <span>added to your bag</span>`); draw(); }); };
+    $("st-q").oninput=e=>{ STQ.q=e.target.value; lim=30; list(); }; $("panel-b").querySelectorAll("[data-ty]").forEach(b=>b.onclick=()=>{ STQ.ty=b.dataset.ty; draw(); });
+    $("st-more").onclick=()=>{ lim+=30; list(); }; list();
+    if(!STORE_LIVE) loadStore().then(()=>{ if(!$("panel").hidden&&$("st-list")) draw(); });
     $("panel-b").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; draw(); }); }; draw(); };
 $("m-ach").onclick=()=>{ const P=prog(); openPanel(`Achievements · ${Object.keys(P.ach).length}/${Object.keys(ACH).length}`,
   `<div class="achs">`+Object.entries(ACH).map(([k,[t,h]])=>`<div class="ai ${P.ach[k]?"got":""}"><b>${P.ach[k]?"🏅":"🔒"} ${t}</b><span>${h}</span></div>`).join("")+`</div>`); };
@@ -2044,7 +2081,7 @@ function applyWeatherLook(){
   rain.visible=rl>0; rain.geometry.instanceCount=rl===2?RAIN_MAX:rl===1?3000:0;
   rainMat.uniforms.uSpeed.value=rl===2?13:10; rainMat.uniforms.uLen.value=rl===2?.95:.7; rainMat.uniforms.uOpacity.value=rl===2?.55:.42;
   // holiday looks: snowfall, and night skies with stars and a moon
-  const C=G.course||{}; snow.visible=C.season==="snow"; snow.geometry.instanceCount=C.id==="hol-newyear"?1800:4500;
+  const C=G.course||{}; snow.visible=C.season==="snow"; snow.geometry.instanceCount=Math.round((C.id==="hol-newyear"?1800:4500)*QUAL[PERF.level||"high"].snow);
   if(C.season==="snow"){ rain.visible=false; }
   stars.visible=moon.visible=!!C.night;
   const LK=LOOKS[C.look]; if(LK&&!C.night&&!rl){ scene.background=new THREE.Color(LK.sky[0]); skyU.hor.value.set(LK.sky[0]); skyU.top.value.set(LK.sky[1]); scene.fog.color.set(LK.fog[0]); scene.fog.near=LK.fog[1]; scene.fog.far=LK.fog[2]; if(LK.sun) sun.color.set(LK.sun); }
@@ -2993,7 +3030,7 @@ const OUT_MAX=24000, outGeo=new THREE.BufferGeometry(); outGeo.setAttribute("pos
 const outline=new THREE.LineSegments(outGeo,new THREE.LineBasicMaterial({color:0xf2fdff,transparent:true,opacity:.8,depthWrite:false,fog:true}));
 outline.frustumCulled=false; outline.renderOrder=4; scene.add(outline);
 const _oc=new THREE.Vector3(),_oy=new THREE.Vector3(),_ox=new THREE.Vector3(),_od=new THREE.Vector3(),_op=new THREE.Vector3(),_ov=new THREE.Vector3();
-function drawOutlines(cam){
+function drawOutlines(cam){ if(!QUAL[PERF.level||"high"].outline){ outline.visible=false; return; }
   const a=outGeo.attributes.position.array; let n=0;
   const seg=(x1,y1,z1,x2,y2,z2)=>{ if(n>=OUT_MAX) return; const o=n*6; a[o]=x1;a[o+1]=y1;a[o+2]=z1;a[o+3]=x2;a[o+4]=y2;a[o+5]=z2; n++; };
   const ring=(cx,cy,cz,r,ux,uy,uz,vx,vy,vz,N)=>{ let px=cx+ux*r,py=cy+uy*r,pz=cz+uz*r; for(let i=1;i<=N;i++){ const t=i/N*6.2832,c=Math.cos(t),s2=Math.sin(t);
@@ -3147,7 +3184,7 @@ function frame(now){
     { const th=G.aim*Math.PI/180, gy=H.groundY(G.lie.x,G.lie.z); updateFade(camera.position,{x:G.lie.x+Math.sin(th)*6,y:gy+1.4,z:G.lie.z-Math.cos(th)*6},now,false); }
     const gy=H.groundY(G.lie.x,G.lie.z); sun.position.set(G.lie.x+8,gy+20,G.lie.z+6); sun.target.position.set(G.lie.x,gy,G.lie.z);
   }
-  ambientStep(dt,now); if(H&&H.anims) for(const f of H.anims) f(dt,now);
+  perfTick(dt); ambientStep(dt,now); if(H&&H.anims) for(const f of H.anims) f(dt,now);
   if(H&&H.rings) for(const rg of H.rings){ rg.g.rotation.z+=dt*.6; rg.halo.material.opacity=rg.got?Math.max(0,rg.halo.material.opacity-dt*.6):.18+.1*Math.sin(now/300+rg.x);
     if(rg.got){ rg.ring.material.color.lerp(new THREE.Color(0x555555),dt*2); rg.tw.visible=false; } }
   if(stars.visible){ stars.position.copy(camera.position); moon.position.set(camera.position.x-110,camera.position.y+140,camera.position.z-210); }
@@ -3176,8 +3213,8 @@ requestAnimationFrame(frame);
 </script>
 <script src="config.js"></script>
 <script type="module">
-import { api, ready, ranked, realtime } from "./accounts.js?v=6";
-window.DGAPI = { api, ranked, ready, realtime };
+import { api, ready, ranked, realtime, catalog } from "./accounts.js?v=6";
+window.DGAPI = { api, ranked, ready, realtime, catalog };
 if (ready) api.allBags().then(list => window.__addOnlinePlayers(list, new URLSearchParams(location.search).get("player"))).catch(e => console.warn("online bags", e));
 </script>
 </body>
