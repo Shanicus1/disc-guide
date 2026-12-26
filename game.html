@@ -792,6 +792,7 @@ function buildHole(h){
     const dx=(b[0]-a[0])/l, dz=(b[1]-a[1])/l, px=lerp(a[0],b[0],u), pz=lerp(a[1],b[1],u), off=-h.mando*halfW*.55;   // post sits off-centre; you pass on the open side
     mando={x:px+(-dz)*off,z:pz+dx*off,dx,dz,side:h.mando,dz2:{x:px-dx*9,z:pz-dz*9}}; }
   // landmarks: rocks, standing stones, shelter, cabin, logs, flowers, fence, a giant tree, and a creek with a footbridge
+  BUILD={walls:[],slabs:[],surfs:[]};
   const LM=[]; let creek=null; const MK=h.marks||[];
   const dPath0=(x,z)=>{ let b=1e9; for(let i=0;i<path.length-1;i++) b=Math.min(b,segDist(x,z,path[i],path[i+1])); return b; };
   const at=(t,lat)=>{ const i=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[i], b=path[i+1], u=t*(path.length-1)-i, l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, dx=(b[0]-a[0])/l, dz=(b[1]-a[1])/l, px=lerp(a[0],b[0],u), pz=lerp(a[1],b[1],u); return {x:px+(-dz)*lat,z:pz+dx*lat,dx,dz}; };
@@ -878,7 +879,9 @@ function buildHole(h){
       for(const [x,z] of [[-W/2+.05,L/2-.05],[W/2-.05,L/2-.05],[-W/2+.05,-L/2+.05],[W/2-.05,-L/2+.05],[-W/2+.05,0],[W/2-.05,0],[0,L/2-.05]]){ const bp=new THREE.Mesh(new THREE.BoxGeometry(.1,1,.1),dark); bp.position.set(x,.5,z); bp.castShadow=true; dg.add(bp); }
       const bench=new THREE.Mesh(new THREE.BoxGeometry(1.8,.08,.4),wood); bench.position.set(0,.45,L/2-.45); dg.add(bench);
       for(const x of [-.7,.7]){ const lg=new THREE.Mesh(new THREE.BoxGeometry(.08,.45,.35),dark); lg.position.set(x,.22,L/2-.45); dg.add(lg); }
-      dg.position.set(D.x,top,D.z); dg.rotation.y=D.yaw; holeGroup.add(dg); } }
+      dg.position.set(D.x,top,D.z); dg.rotation.y=D.yaw; holeGroup.add(dg);
+      surface(D.x,D.z,D.yaw,W/2,L/2,top+.04); { const c=Math.cos(D.yaw), s2=Math.sin(D.yaw), wp=(x,z)=>[D.x+x*c+z*s2,D.z-x*s2+z*c], a=wp(-W/2,L/2), b=wp(W/2,L/2), e=wp(-W/2,-L/2), f2=wp(W/2,-L/2);
+        wallSeg(a[0],a[1],b[0],b[1],top,top+1,"wood",.08); wallSeg(a[0],a[1],e[0],e[1],top,top+1,"wood",.08); wallSeg(b[0],b[1],f2[0],f2[1],top,top+1,"wood",.08); } } }
   // trees
   const trees=[]; const pondHit=(x,z)=>pond&&(Math.hypot(x-pond.x,z-pond.z)<pond.r+3||(pond.deck&&Math.hypot(x-pond.deck.x,z-pond.deck.z)<5.5));
   const okSpot=(x,z,minGap)=>Math.hypot(x,z)>7&&Math.hypot(x-B[0],z-B[1])>6&&!pondHit(x,z)&&!markHit(x,z)&&dPath(x,z)>minGap;
@@ -932,7 +935,7 @@ function buildHole(h){
   // windsock ~11 m out, on the fairway's edge: in view while you line up
   const sock=makeWindsock(); { let i=0, acc=0; while(i<path.length-2&&acc<11){ acc+=Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]); i++; }
     const a=path[Math.max(0,i-1)], b=path[i], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, side=h.ob===1?-1:1, nx=-(b[1]-a[1])/l*side, nz=(b[0]-a[0])/l*side, off=halfW*.82;
-    const sx=b[0]+nx*off, sz=b[1]+nz*off; sock.position.set(sx,groundY(sx,sz),sz); holeGroup.add(sock); }
+    const sx=b[0]+nx*off, sz=b[1]+nz*off; sock.position.set(sx,groundY(sx,sz),sz); holeGroup.add(sock); obstacle(trees,sx,sz,groundY(sx,sz),.07,4.2,"metal"); }
   // tee pad: a big light concrete pad lined up with the fairway, timber frame, painted number and a bright front line
   const tee=new THREE.Group(); { const ty=Math.atan2(-(path[1][0]-path[0][0]),-(path[1][1]-path[0][1]));
     const cv=document.createElement("canvas"); cv.width=256; cv.height=512; const g=cv.getContext("2d");
@@ -954,7 +957,8 @@ function buildHole(h){
     const fc=document.createElement("canvas"); fc.width=128; fc.height=96; const fg=fc.getContext("2d"); fg.fillStyle="#ff7a1a"; fg.beginPath(); fg.moveTo(0,0); fg.lineTo(128,48); fg.lineTo(0,96); fg.closePath(); fg.fill();
     fg.fillStyle="#fff"; fg.font="900 54px sans-serif"; fg.textBaseline="middle"; fg.fillText(h.n,8,50);
     const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.82),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(fc),side:THREE.DoubleSide,transparent:true})); flag.position.set(-W/2-.55+.56,3.15,-.7); flag.rotation.y=0; tee.add(flag); tee.userData.flag=flag;
-    tee.position.set(0,teeY,0); tee.rotation.y=ty; holeGroup.add(tee); }
+    tee.position.set(0,teeY,0); tee.rotation.y=ty; holeGroup.add(tee);
+    { const c=Math.cos(ty), s2=Math.sin(ty), fx=(-W/2-.55)*c+(-.7)*s2, fz=-(-W/2-.55)*s2+(-.7)*c; obstacle(trees,fx,fz,teeY,.05,3.6,"metal"); } }
   const basket=makeBasket(); const by=groundY(B[0],B[1]); basket.position.set(B[0],by,B[1]); holeGroup.add(basket);
   const flag=new THREE.Group(); const pole=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,3,6),new THREE.MeshStandardMaterial({color:0xdddddd})); pole.position.y=1.5; flag.add(pole);
   const cloth=new THREE.Mesh(new THREE.PlaneGeometry(1,.55),new THREE.MeshStandardMaterial({color:0xff7a1a,side:THREE.DoubleSide})); cloth.geometry.translate(.5,0,0); cloth.position.y=2.7; flag.add(cloth);
@@ -1010,7 +1014,7 @@ function buildHole(h){
     const sg=new THREE.Group(), board=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.05),[toon({color:0x4a3524}),toon({color:0x4a3524}),toon({color:0x4a3524}),toon({color:0x4a3524}),new THREE.MeshBasicMaterial({map:tx}),toon({color:0x4a3524})]);
     board.position.y=1.25; sg.add(board); for(const sx of [-.32,.32]){ const post=new THREE.Mesh(new THREE.BoxGeometry(.07,1.3,.07),toon({color:0x5b4130})); post.position.set(sx,.65,-.04); sg.add(post); }
     sg.position.set(-2.3,groundY(-2.3,-6.5),-6.5); sg.scale.setScalar(1.35); sg.rotation.y=.3; holeGroup.add(sg); }   // beside the tee pad, facing you as you line up
-  H={anims,creek,creekD:creek?creekD:null,sock,h,path,basket,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,pen,aimLine,liftLine,bounds:{minX,maxX,minZ,maxZ},teeY,latOff,obD,obSide:h.ob,mando,
+  H={walls:BUILD.walls,slabs:BUILD.slabs,surfs:BUILD.surfs,anims,creek,creekD:creek?creekD:null,sock,h,path,basket,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,pen,aimLine,liftLine,bounds:{minX,maxX,minZ,maxZ},teeY,latOff,obD,obSide:h.ob,mando,
      meshes,fmeshes,faded:[],FMAX};
 }
 /* ===================== ground cover: grass, ferns, shrubs, roots, logs ===================== */
@@ -1272,54 +1276,74 @@ const DiscPhys=(()=>{
   return {coef,fly,armMph,MPH};
 })();
 /* landmark meshes. Solid ones (boulders, standing stones, cabin) join the tree list so discs bounce off them */
-function obstacle(trees,x,z,y,rad,top){ trees.push({x,z,y,h:top,r:rad,tr:rad,trunkTop:top,parts:[],cones:[],blobs:[],rock:true,kind:"rock",hue:0}); }
+/* what things are made of decides how a disc comes off them: k = how far it rebounds, stick = chance it just drops, f = the sound */
+const MATS={bark:{k:1,stick:0,f:140,n:"tree"},rock:{k:1.55,stick:0,f:420,n:"rock"},wood:{k:.95,stick:.03,f:240,n:"wood"},metal:{k:1.3,stick:0,f:900,n:"metal"},
+  cactus:{k:.2,stick:.45,f:120,n:"cactus"},snow:{k:.25,stick:.3,f:80,n:"snow"},soft:{k:.4,stick:.15,f:110,n:"soft"},ice:{k:1.7,stick:0,f:700,n:"ice"}};
+function obstacle(trees,x,z,y,rad,top,mat){ trees.push({x,z,y,h:top,r:rad,tr:rad,trunkTop:top,parts:[],cones:[],blobs:[],rock:true,kind:"rock",hue:0,mat:mat||"rock"}); }
+// walls (thin vertical faces) and slabs (overhead boxes) for things that aren't round
+let BUILD=null;   // the hole being built: {walls,slabs,surfs}
+function wallSeg(ax,az,bx,bz,y0,y1,mat,th){ BUILD.walls.push({ax,az,bx,bz,y0,y1,mat,th:th||.12,mx:(ax+bx)/2,mz:(az+bz)/2,hl:Math.hypot(bx-ax,bz-az)/2}); }
+function boxWalls(cx,cz,yaw,hw,hl,y0,y1,mat){ const c=Math.cos(yaw), s=Math.sin(yaw), P=[[-hw,-hl],[hw,-hl],[hw,hl],[-hw,hl]].map(([x,z])=>[cx+x*c+z*s,cz-x*s+z*c]);
+  for(let i=0;i<4;i++){ const a=P[i], b=P[(i+1)%4]; wallSeg(a[0],a[1],b[0],b[1],y0,y1,mat); } }
+function slab(cx,cz,yaw,hw,hl,y0,y1,mat){ BUILD.slabs.push({cx,cz,c:Math.cos(yaw),s:Math.sin(yaw),hw,hl,y0,y1,mat}); }
+function surface(cx,cz,yaw,hw,hl,y){ BUILD.surfs.push({cx,cz,c:Math.cos(yaw),s:Math.sin(yaw),hw,hl,y}); }
+const inRect=(o,x,z)=>{ const dx=x-o.cx, dz=z-o.cz, lx=dx*o.c-dz*o.s, lz=dx*o.s+dz*o.c; return Math.abs(lx)<=o.hw&&Math.abs(lz)<=o.hl; };
 function buildMark(m,groundY,r,trees){ const g=new THREE.Group(), y0=groundY(m.x,m.z); g.position.set(m.x,y0,m.z); g.rotation.y=m.yaw||0;
   const wood=toon({color:0x8a5a33}), dark=toon({color:0x5e3d22}), stone=c=>toon({color:c}), add=(geo,mat,x,y,z,rx,ry,rz)=>{ const o=new THREE.Mesh(geo,mat); o.position.set(x,y,z); o.rotation.set(rx||0,ry||0,rz||0); o.castShadow=o.receiveShadow=true; g.add(o); return o; };
   if(m.k==="rocks"){ for(let i=0;i<m.n;i++){ const s=m.s*(i?.55+r()*.5:1), ox=i?(r()-.5)*m.s*3:0, oz=i?(r()-.5)*m.s*3:0, col=[0x8d8f8a,0x9a9686,0x7c807d,0xa29d8e][i%4];
       const o=add(new THREE.IcosahedronGeometry(s,0),stone(col),ox,s*.45,oz,r()*3,r()*3,0); o.scale.set(1+r()*.4,.6+r()*.35,1+r()*.3);
       const mo=add(new THREE.SphereGeometry(s*.5,8,6),toon({color:0x5f8a3a}),ox,s*.82,oz); mo.scale.set(1.1,.25,1);   // moss cap
-      const ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); obstacle(trees,m.x+ox*ca+oz*sa,m.z-ox*sa+oz*ca,y0,s*1.05,s*1.1); } }
+      const ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); obstacle(trees,m.x+ox*ca+oz*sa,m.z-ox*sa+oz*ca,y0,s*1.05,s*1.1,"rock"); } }
   else if(m.k==="stones"){ const n=7, R=3.6; for(let i=0;i<n;i++){ const a=i/n*Math.PI*2, h=1.6+r()*1.2; add(new THREE.BoxGeometry(.75,h,.5),stone(0x8e908c),Math.cos(a)*R,h/2-.1,Math.sin(a)*R,(r()-.5)*.12,-a,(r()-.5)*.12);
-      obstacle(trees,m.x+Math.cos(a)*R,m.z+Math.sin(a)*R,y0,.5,h); }
-    add(new THREE.CylinderGeometry(.9,1,.35,10),stone(0x9a9a94),0,.15,0); obstacle(trees,m.x,m.z,y0,1,.35); }
+      obstacle(trees,m.x+Math.cos(a)*R,m.z+Math.sin(a)*R,y0,.5,h,"rock"); }
+    add(new THREE.CylinderGeometry(.9,1,.35,10),stone(0x9a9a94),0,.15,0); obstacle(trees,m.x,m.z,y0,1,.35,"rock"); }
   else if(m.k==="shelter"){ for(const [x,z] of [[-2,-1.6],[2,-1.6],[-2,1.6],[2,1.6]]) add(new THREE.CylinderGeometry(.1,.12,2.6,8),dark,x,1.3,z);
     const roofM=toon({color:0x3d6b4f}); add(new THREE.BoxGeometry(5,.08,2.3),roofM,0,2.95,-.95,.42); add(new THREE.BoxGeometry(5,.08,2.3),roofM,0,2.95,.95,-.42);
     add(new THREE.BoxGeometry(2.2,.08,.9),wood,0,.78,0); for(const z of [-.75,.75]) add(new THREE.BoxGeometry(2.2,.06,.3),wood,0,.45,z); for(const x of [-.9,.9]) add(new THREE.BoxGeometry(.08,.76,.9),dark,x,.38,0);
-    const sg=add(new THREE.BoxGeometry(.9,.5,.05),toon({color:0x2f5a3a}),2.6,1.2,-1.8); add(new THREE.CylinderGeometry(.04,.04,1.2,6),dark,2.6,.6,-1.8); }
+    const sg=add(new THREE.BoxGeometry(.9,.5,.05),toon({color:0x2f5a3a}),2.6,1.2,-1.8); add(new THREE.CylinderGeometry(.04,.04,1.2,6),dark,2.6,.6,-1.8);
+    const ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0), wp=(x,z)=>[m.x+x*ca+z*sa,m.z-x*sa+z*ca];
+    for(const [x,z] of [[-2,-1.6],[2,-1.6],[-2,1.6],[2,1.6]]){ const q=wp(x,z); obstacle(trees,q[0],q[1],y0,.12,2.6,"wood"); }
+    const tq=wp(0,0); obstacle(trees,tq[0],tq[1],y0,.75,.82,"wood"); slab(m.x,m.z,m.yaw||0,2.6,2.4,y0+2.55,y0+3.5,"wood"); }
   else if(m.k==="cabin"){ const logM=toon({color:0x7a4f2c}); add(new THREE.BoxGeometry(4.2,2.4,3.4),logM,0,1.2,0);
     for(let i=0;i<6;i++) add(new THREE.CylinderGeometry(.13,.13,4.4,8),dark,0,.25+i*.4,1.72,0,0,Math.PI/2);
     const roof=new THREE.Mesh(new THREE.CylinderGeometry(.01,2.9,1.6,4,1),toon({color:0x5a3b2a})); roof.rotation.y=Math.PI/4; roof.scale.set(1.15,1,.95); roof.position.y=3.2; roof.castShadow=true; g.add(roof);
     add(new THREE.BoxGeometry(.9,1.6,.08),toon({color:0x3b2616}),.8,.8,1.74); add(new THREE.BoxGeometry(.8,.7,.08),toon({color:0xffe7a3}),-1.1,1.4,1.74);
-    add(new THREE.BoxGeometry(.5,1.4,.5),stone(0x8f8a80),-1.4,3.4,-.6); obstacle(trees,m.x,m.z,y0,2.6,3.2); }
+    add(new THREE.BoxGeometry(.5,1.4,.5),stone(0x8f8a80),-1.4,3.4,-.6); boxWalls(m.x,m.z,m.yaw||0,2.15,1.75,y0-1,y0+3.9,"wood"); }
   else if(m.k==="logs"){ for(let i=0;i<2+Math.floor(r()*2);i++){ const l=3+r()*4, rr=.25+r()*.2, o=add(new THREE.CylinderGeometry(rr,rr*1.1,l,9),toon({color:[0x6b4a2e,0x7a5634][i%2]}),(r()-.5)*4,rr,(r()-.5)*4,0,r()*3,Math.PI/2);
+      { const wr=new THREE.Vector3(); o.updateMatrixWorld(); g.updateMatrixWorld(true); const ax=new THREE.Vector3(0,1,0).applyQuaternion(new THREE.Quaternion().setFromEuler(o.rotation)).applyAxisAngle(new THREE.Vector3(0,1,0),m.yaw||0);
+        const cx=m.x+(o.position.x*Math.cos(m.yaw||0)+o.position.z*Math.sin(m.yaw||0)), cz=m.z+(-o.position.x*Math.sin(m.yaw||0)+o.position.z*Math.cos(m.yaw||0));
+        wallSeg(cx-ax.x*l/2,cz-ax.z*l/2,cx+ax.x*l/2,cz+ax.z*l/2,y0-.2,y0+rr*2,"wood",rr); }
       const ms=add(new THREE.SphereGeometry(rr*1.05,8,5),toon({color:0x5f8a3a}),o.position.x,rr*1.6,o.position.z); ms.scale.set(l*.35,.25,1); ms.rotation.y=o.rotation.y; } }
   else if(m.k==="flowers"){ const cols=[0xff6fae,0xffd23f,0xb48cff,0xffffff,0xff7a4a], n=140, geo=new THREE.SphereGeometry(.09,6,4), im=new THREE.InstancedMesh(geo,toon({}),n), M=new THREE.Matrix4(), C=new THREE.Color();
     for(let i=0;i<n;i++){ const a=r()*6.28, d=Math.sqrt(r())*3.2, x=Math.cos(a)*d, z=Math.sin(a)*d*1.5; M.makeTranslation(x,groundY(m.x+x,m.z+z)-y0+.25+r()*.2,z); im.setMatrixAt(i,M); im.setColorAt(i,C.set(cols[i%cols.length])); }
     im.instanceColor.needsUpdate=true; g.add(im); }
-  else if(m.k==="cactus"){ for(let i=0;i<2+Math.floor(r()*3);i++){ const ox=(r()-.5)*5, oz=(r()-.5)*5, ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); const gc=saguaro(r); gc.position.set(ox,0,oz); g.add(gc); obstacle(trees,m.x+ox*ca+oz*sa,m.z-ox*sa+oz*ca,y0,.38,gc.userData.h); } }
+  else if(m.k==="cactus"){ for(let i=0;i<2+Math.floor(r()*3);i++){ const ox=(r()-.5)*5, oz=(r()-.5)*5, ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); const gc=saguaro(r); gc.position.set(ox,0,oz); g.add(gc); obstacle(trees,m.x+ox*ca+oz*sa,m.z-ox*sa+oz*ca,y0,.38,gc.userData.h,"cactus"); } }
   else if(m.k==="hoodoo"){ const cols=[0xb85a32,0xd88a52,0xa44a2a,0xe0a86a]; for(let i=0;i<2+Math.floor(r()*3);i++){ const ox=(r()-.5)*7, oz=(r()-.5)*7, H0=4+r()*6; let y=0, rr=.9+r()*.6;
       for(let k=0;k<4;k++){ const hh=H0/4*(.8+r()*.4), seg=add(new THREE.CylinderGeometry(rr*(.75+r()*.2),rr,hh,7),toon({color:cols[(i+k)%4]}),ox,y+hh/2,oz,0,r()*3,0); y+=hh; rr*=.82+r()*.12; }
       add(new THREE.CylinderGeometry(rr*1.9,rr*1.5,.5,7),toon({color:0x7a3a20}),ox,y+.2,oz);   // the cap rock
-      const ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); obstacle(trees,m.x+ox*ca+oz*sa,m.z-ox*sa+oz*ca,y0,1.1,y+.4); } }
+      const ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); obstacle(trees,m.x+ox*ca+oz*sa,m.z-ox*sa+oz*ca,y0,1.1,y+.4,"rock"); } }
   else if(m.k==="arch"){ const rock=toon({color:0xc0643a}), band=toon({color:0xd9925a}), span=7+r()*4, H0=6+r()*3;
     for(const sd of [-1,1]){ add(new THREE.BoxGeometry(2,H0,2.4),rock,sd*span/2,H0/2,0,0,0,sd*.05); add(new THREE.BoxGeometry(2.2,.6,2.6),band,sd*span/2,H0*.45,0); }
     const top=new THREE.Mesh(new THREE.TorusGeometry(span/2,1.1,8,16,Math.PI),rock); top.position.set(0,H0,0); top.scale.z=1.2; top.castShadow=true; g.add(top);
-    const ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); for(const sd of [-1,1]) obstacle(trees,m.x+sd*span/2*ca,m.z-sd*span/2*sa,y0,1.3,H0); }
+    const ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); for(const sd of [-1,1]) obstacle(trees,m.x+sd*span/2*ca,m.z-sd*span/2*sa,y0,1.3,H0,"rock");
+    slab(m.x,m.z,m.yaw||0,span/2+1.2,1.5,y0+H0-1.1,y0+H0+1.3,"rock"); }   // the span overhead: thread the gap underneath
   else if(m.k==="snowman"){ const wm=toon({color:0xf7fbff}); add(new THREE.SphereGeometry(.55,14,10),wm,0,.5,0); add(new THREE.SphereGeometry(.4,14,10),wm,0,1.25,0); add(new THREE.SphereGeometry(.28,12,9),wm,0,1.8,0);
     const nose=add(new THREE.ConeGeometry(.05,.3,8),toon({color:0xff7a1a}),0,1.8,.36,Math.PI/2); const blk=toon({color:0x1d1d1d}); for(const x of [-.1,.1]) add(new THREE.SphereGeometry(.035,6,5),blk,x,1.9,.25);
     add(new THREE.CylinderGeometry(.2,.22,.32,12),blk,0,2.15,0); add(new THREE.CylinderGeometry(.3,.3,.03,14),blk,0,2,0); add(new THREE.TorusGeometry(.3,.06,6,14),toon({color:0xc8202c}),0,1.52,0,Math.PI/2);
-    for(const sd of [-1,1]) add(new THREE.CylinderGeometry(.02,.025,.8,5),toon({color:0x5e3d22}),sd*.55,1.35,0,0,0,sd*1.0); obstacle(trees,m.x,m.z,y0,.6,2.2); }
+    for(const sd of [-1,1]) add(new THREE.CylinderGeometry(.02,.025,.8,5),toon({color:0x5e3d22}),sd*.55,1.35,0,0,0,sd*1.0); obstacle(trees,m.x,m.z,y0,.6,2.2,"snow"); }
   else if(m.k==="presents"){ const cols=[0xc8202c,0x1f7a3d,0x2f6ea8,0xffd23f,0x9b4dd6]; for(let i=0;i<5;i++){ const w=.35+r()*.35, h=.3+r()*.35, x=(r()-.5)*2.2, z=(r()-.5)*1.6, col=cols[i%5];
-      add(new THREE.BoxGeometry(w,h,w),toon({color:col}),x,h/2,z,0,r()*3,0); const rb=toon({color:col===0xffd23f?0xc8202c:0xffd23f}); add(new THREE.BoxGeometry(w+.01,h+.01,.06),rb,x,h/2,z); add(new THREE.BoxGeometry(.06,h+.01,w+.01),rb,x,h/2,z); add(new THREE.TorusGeometry(.08,.025,6,10),rb,x,h+.05,z,Math.PI/2); } }
+      add(new THREE.BoxGeometry(w,h,w),toon({color:col}),x,h/2,z,0,r()*3,0); { const ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); obstacle(trees,m.x+x*ca+z*sa,m.z-x*sa+z*ca,y0,w*.6,h+.08,"soft"); } const rb=toon({color:col===0xffd23f?0xc8202c:0xffd23f}); add(new THREE.BoxGeometry(w+.01,h+.01,.06),rb,x,h/2,z); add(new THREE.BoxGeometry(.06,h+.01,w+.01),rb,x,h/2,z); add(new THREE.TorusGeometry(.08,.025,6,10),rb,x,h+.05,z,Math.PI/2); } }
   else if(m.k==="graves"){ const gm=toon({color:0x8b8a92}), n=5+Math.floor(r()*4); for(let i=0;i<n;i++){ const x=(i%3-1)*1.6+(r()-.5)*.4, z=Math.floor(i/3)*1.8+(r()-.5)*.4, h=.8+r()*.5, tilt=(r()-.5)*.25;
       const st=add(new THREE.BoxGeometry(.6,h,.16),gm,x,h/2,z,tilt*.5,0,tilt); add(new THREE.CylinderGeometry(.3,.3,.16,12,1,false,0,Math.PI),gm,x,h,z,Math.PI/2,0,tilt);
-      const ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); obstacle(trees,m.x+x*ca+z*sa,m.z-x*sa+z*ca,y0,.35,h+.2); } }
+      const ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); obstacle(trees,m.x+x*ca+z*sa,m.z-x*sa+z*ca,y0,.35,h+.2,"rock"); } }
   else if(m.k==="sign"){ const cv=document.createElement("canvas"); cv.width=512; cv.height=192; const gx=cv.getContext("2d"), yr=new Date().getMonth()===0?new Date().getFullYear():new Date().getFullYear()+1;
     gx.font="900 150px sans-serif"; gx.textAlign="center"; gx.textBaseline="middle"; gx.shadowColor="#ffd23f"; gx.shadowBlur=30; gx.fillStyle="#fff6c8"; gx.fillText(String(yr),256,100);
     const pl=new THREE.Mesh(new THREE.PlaneGeometry(4.2,1.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,side:THREE.DoubleSide,fog:false})); pl.position.set(0,2.4,0); pl.rotation.y=Math.PI; g.add(pl);
-    for(const x of [-1.9,1.9]) add(new THREE.CylinderGeometry(.06,.07,1.8,6),dark,x,.9,0); }
+    for(const x of [-1.9,1.9]) add(new THREE.CylinderGeometry(.06,.07,1.8,6),dark,x,.9,0);
+    const ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); wallSeg(m.x-1.95*ca,m.z+1.95*sa,m.x+1.95*ca,m.z-1.95*sa,y0,y0+3.3,"wood",.08); }
   else if(m.k==="fence"){ const L=14, step=2.3; for(let x=-L/2;x<=L/2+.01;x+=step){ add(new THREE.CylinderGeometry(.07,.08,1.15,6),dark,0,.55,x); }
-    for(const y of [.45,.9]) add(new THREE.BoxGeometry(.07,.08,L),wood,0,y,0); }
+    for(const y of [.45,.9]) add(new THREE.BoxGeometry(.07,.08,L),wood,0,y,0);
+    const ca=Math.cos(m.yaw||0), sa=Math.sin(m.yaw||0); wallSeg(m.x-L/2*sa,m.z-L/2*ca,m.x+L/2*sa,m.z+L/2*ca,y0-.2,y0+1.12,"wood",.1); }
   holeGroup.add(g); }
 /* seasonal dressing: Christmas tree farm rows with lights (and the odd falling tree), lamp posts, jack-o'-lanterns, lanterns, basket lights, fireworks */
 let _glowTex=null; function glowTex(){ if(_glowTex) return _glowTex; const cv=document.createElement("canvas"); cv.width=cv.height=64; const g=cv.getContext("2d"), gr=g.createRadialGradient(32,32,1,32,32,32);
@@ -1342,7 +1366,7 @@ function buildSeason(o){ const {c,path,halfW,groundY,dPath,B,trees,r,anims}=o, n
       put(km,i,.25,S.set(1,1,1)); for(let k=0;k<3;k++){ const ly=.45+t.h*(.18+k*.27), rr=(.95-k*.25)*t.h*.42; put(tm,i*3+k,ly,S.set(rr,t.h*.42,rr)); }
       if(bm) for(let k=0;k<bulbsPer;k++){ const ang=k*2.4+i, hh=.5+t.h*(k/bulbsPer)*.85, rr=(1-(k/bulbsPer)*.8)*t.h*.4+.06; P.set(Math.cos(ang)*rr,hh,Math.sin(ang)*rr).applyQuaternion(Q).add(base); BP.set([P.x,P.y,P.z],(i*bulbsPer+k)*3); } };
     for(let i=0;i<n;i++){ pose(i); for(let k=0;k<3;k++){ C.setHSL(.33+r()*.05,.5,.18+k*.04+r()*.04); if(c.season==="snow"&&k===2) C.lerp(new THREE.Color(0xf4f8fc),.55); tm.setColorAt(i*3+k,C); }
-      if(bm) for(let k=0;k<bulbsPer;k++){ C.set(LC[(i+k)%LC.length]); BC.set([C.r,C.g,C.b],(i*bulbsPer+k)*3); } obstacle(trees,spots[i].x,spots[i].z,groundY(spots[i].x,spots[i].z),.55,spots[i].h); spots[i].ob=trees[trees.length-1]; }
+      if(bm) for(let k=0;k<bulbsPer;k++){ C.set(LC[(i+k)%LC.length]); BC.set([C.r,C.g,C.b],(i*bulbsPer+k)*3); } obstacle(trees,spots[i].x,spots[i].z,groundY(spots[i].x,spots[i].z),.55,spots[i].h,"soft"); spots[i].ob=trees[trees.length-1]; }
     tm.instanceColor.needsUpdate=true; tm.castShadow=true; holeGroup.add(tm,km); if(bm) holeGroup.add(bm);
     if(bm){ let tw=0, ph=0; anims.push((dt)=>{ tw+=dt; if(tw<.55) return; tw=0; ph++; for(let i=0;i<n;i++) for(let k=0;k<bulbsPer;k++){ const on=((i+k+ph)%3)!==0; C.set(on?LC[(i+k+ph)%LC.length]:0x000000); BC.set([C.r,C.g,C.b],(i*bulbsPer+k)*3); } bm.geometry.attributes.color.needsUpdate=true; }); }
     if(c.falling){ let nextAt=4+r()*5, falling=null; const T=1.6;
@@ -1352,7 +1376,7 @@ function buildSeason(o){ const {c,path,halfW,groundY,dPath,B,trees,r,anims}=o, n
           if(u>=1){ const t=spots[falling.i]; t.down=true; if(t.ob){ t.ob.trunkTop=.45; t.ob.h=.45; } if(SND.ctx&&SND.on) tone(60,.35,.12,"triangle",0); falling=null; } } }); } }
   // 2. lamp posts along the fairway for night rounds
   if(c.lamps){ const post=new THREE.CylinderGeometry(.05,.06,2.6,6), pm=toon({color:0x2a2a2e}), bulb=new THREE.SphereGeometry(.14,10,8), bmat=new THREE.MeshBasicMaterial({color:c.season==="spooky"?0xffb24a:0xfff1c4,fog:false});
-    along(16,halfW+1.3,(x,z,dx,dz,sd,d)=>{ if((Math.round(d/16)+(sd>0?0:1))%2) return; if(nearEnds(x,z,5)) return; const y=groundY(x,z), p=new THREE.Mesh(post,pm); p.position.set(x,y+1.3,z); holeGroup.add(p);
+    along(16,halfW+1.3,(x,z,dx,dz,sd,d)=>{ if((Math.round(d/16)+(sd>0?0:1))%2) return; if(nearEnds(x,z,5)) return; const y=groundY(x,z), p=new THREE.Mesh(post,pm); p.position.set(x,y+1.3,z); holeGroup.add(p); obstacle(trees,x,z,y,.07,2.8,"metal");
       const b=new THREE.Mesh(bulb,bmat); b.position.set(x,y+2.65,z); holeGroup.add(b); const gs=glowSprite(bmat.color.getHex(),3.4,.55); gs.position.copy(b.position); holeGroup.add(gs);
       const pool=new THREE.Mesh(new THREE.CircleGeometry(2.6,20),new THREE.MeshBasicMaterial({color:bmat.color.getHex(),transparent:true,opacity:.13,depthWrite:false,fog:false})); pool.rotation.x=-Math.PI/2; pool.position.set(x,y+.06,z); pool.renderOrder=2; holeGroup.add(pool); }); }
   // 3. jack-o'-lanterns lining the fairway
@@ -1361,11 +1385,11 @@ function buildSeason(o){ const {c,path,halfW,groundY,dPath,B,trees,r,anims}=o, n
     g.beginPath(); g.moveTo(26,74); for(let i=0;i<=6;i++) g.lineTo(26+i*12.7,i%2?88:74); g.lineTo(102,92); g.quadraticCurveTo(64,112,26,92); g.closePath(); g.fill();
     const face=new THREE.CanvasTexture(cv), pm=new THREE.MeshStandardMaterial({map:face,emissive:0xff8a20,emissiveMap:face,emissiveIntensity:.9,roughness:.7}), stem=toon({color:0x4a5a20});
     along(9,halfW+.6,(x,z,dx,dz,sd)=>{ if(nearEnds(x,z,5)) return; const y=groundY(x,z), s2=.32+r()*.18, pk=new THREE.Mesh(new THREE.SphereGeometry(s2,14,10),pm); pk.scale.set(1.15,.85,1.15); pk.position.set(x,y+s2*.8,z);
-      pk.rotation.y=Math.atan2(-(-dz)*sd,-(dx)*sd)+Math.PI; holeGroup.add(pk); const st=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,.16,6),stem); st.position.set(x,y+s2*1.55,z); holeGroup.add(st);
+      pk.rotation.y=Math.atan2(-(-dz)*sd,-(dx)*sd)+Math.PI; holeGroup.add(pk); obstacle(trees,x,z,y,s2*1.1,s2*1.6,"soft"); const st=new THREE.Mesh(new THREE.CylinderGeometry(.04,.06,.16,6),stem); st.position.set(x,y+s2*1.55,z); holeGroup.add(st);
       const gs=glowSprite(0xff8a20,1.6,.5); gs.position.set(x,y+s2,z); holeGroup.add(gs); }); }
   // 4. New Year's: warm lanterns strung along the fairway, and fireworks overhead
   if(c.lanterns){ const pm=toon({color:0x3b2a1a}), cols=[0xffd23f,0xff7a1a,0xff3b6b,0xfff1c4];
-    along(10,halfW+1,(x,z,dx,dz,sd,d)=>{ if(nearEnds(x,z,4)) return; const y=groundY(x,z), p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,2.3,6),pm); p.position.set(x,y+1.15,z); holeGroup.add(p);
+    along(10,halfW+1,(x,z,dx,dz,sd,d)=>{ if(nearEnds(x,z,4)) return; const y=groundY(x,z), p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,2.3,6),pm); p.position.set(x,y+1.15,z); holeGroup.add(p); obstacle(trees,x,z,y,.06,2.35,"wood");
       const col=cols[Math.floor(d/10)%cols.length], l=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.32,10),new THREE.MeshBasicMaterial({color:col,fog:false})); l.position.set(x,y+2.15,z); holeGroup.add(l);
       const gs=glowSprite(col,2.2,.6); gs.position.copy(l.position); holeGroup.add(gs); }); }
   if(c.fireworks){ let next=1.5; anims.push(dt=>{ next-=dt; if(next>0) return; next=1.6+Math.random()*3.2; const t=Math.random(), i=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[i];
@@ -1402,13 +1426,14 @@ function buildLook(o){ const {c,path,halfW,groundY,dPath,B,trees,r,anims,minX,ma
       samp.forEach((q,i)=>{ if(i) acc+=Math.hypot(q[0]-samp[i-1][0],q[1]-samp[i-1][1]); const nx=-q[3]*sd, nz=q[2]*sd, wob=Math.sin(acc*.11+sd*3)*4+Math.sin(acc*.37)*1.5, o2=off+wob, hh=26+Math.sin(acc*.06+sd)*8+Math.abs(Math.sin(acc*.23))*10;
         const x0=q[0]+nx*o2, z0=q[1]+nz*o2, y0=groundY(x0,z0)-1, x1=x0+nx*(3+hh*.12), z1=z0+nz*(3+hh*.12), y1=y0+hh, x2=x1+nx*30, z2=z1+nz*30;
         pos.push(x0,y0,z0, x1,y1,z1, x2,y1+.5,z2); uv.push(acc/18,0, acc/18,hh/22, acc/18+.4,hh/22+.1);
+        if(i){ const pv=pos.length/3-6; wallSeg(pos[pv*3],pos[pv*3+2],x0,z0,-50,y1,"rock",1.2); }   // the cliff face is solid
         if(i){ const a=(i-1)*3, b=i*3; idx.push(a,b,a+1, b,b+1,a+1, a+1,b+1,a+2, b+1,b+2,a+2); } n++; });
       const gg=new THREE.BufferGeometry(); gg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); gg.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2)); gg.setIndex(idx); gg.computeVertexNormals();
       const wall=new THREE.Mesh(gg,toon({map:st,side:THREE.DoubleSide})); wall.receiveShadow=true; holeGroup.add(wall); }
     // mesas and buttes on the skyline
     for(let i=0;i<5;i++){ const a=r()*6.283, d=110+r()*90, cx=(path[0][0]+B[0])/2+Math.cos(a)*d, cz=(path[0][1]+B[1])/2+Math.sin(a)*d, rr=10+r()*22, hh=18+r()*26;
       const geo=new THREE.CylinderGeometry(rr*(.82+r()*.1),rr,hh,9,1); const u=geo.attributes.uv; for(let k=0;k<u.count;k++) u.setXY(k,u.getX(k)*3,u.getY(k)*hh/22);
-      const me=new THREE.Mesh(geo,toon({map:st})); me.position.set(cx,groundY(cx,cz)+hh/2-2,cz); holeGroup.add(me); }
+      const me=new THREE.Mesh(geo,toon({map:st})); me.position.set(cx,groundY(cx,cz)+hh/2-2,cz); holeGroup.add(me); obstacle(trees,cx,cz,groundY(cx,cz)-2,rr,hh,"rock"); }
     // desert floor: sagebrush, prickly pear and scattered saguaros
     const sage=new THREE.InstancedMesh(new THREE.SphereGeometry(.45,7,5),toon({}),340); let k=0;
     for(let i=0;i<1400&&k<340;i++){ const x=rx(), z=rz(); if(!clear(x,z,halfW*.9)) continue; const s2=.5+r()*.9; M.compose(P.set(x,groundY(x,z)+s2*.18,z),Q.identity(),S.set(s2,s2*.55,s2)); sage.setMatrixAt(k,M); sage.setColorAt(k,C.setHSL(.2+r()*.06,.18+r()*.1,.42+r()*.1)); k++; }
@@ -1416,7 +1441,7 @@ function buildLook(o){ const {c,path,halfW,groundY,dPath,B,trees,r,anims,minX,ma
     const pad=new THREE.InstancedMesh(new THREE.SphereGeometry(.28,7,5),toon({color:0x6f9a4a}),260); k=0;
     for(let i=0;i<60&&k<250;i++){ const x=rx(), z=rz(); if(!clear(x,z,halfW+1)) continue; for(let j=0;j<5+Math.floor(r()*4);j++){ E.set(r()*.6,r()*6.28,(r()-.5)*.8); Q.setFromEuler(E); M.compose(P.set(x+(r()-.5)*.9,groundY(x,z)+.3+j*.12,z+(r()-.5)*.9),Q,S.set(1,1.1,.3)); pad.setMatrixAt(k++,M); } }
     pad.count=k; holeGroup.add(pad);
-    for(let i=0;i<40;i++){ const x=rx(), z=rz(); if(!clear(x,z,halfW+2)) continue; const sg=saguaro(r), y=groundY(x,z); sg.position.set(x,y,z); sg.rotation.y=r()*6; holeGroup.add(sg); obstacle(trees,x,z,y,.38,sg.userData.h); }
+    for(let i=0;i<40;i++){ const x=rx(), z=rz(); if(!clear(x,z,halfW+2)) continue; const sg=saguaro(r), y=groundY(x,z); sg.position.set(x,y,z); sg.rotation.y=r()*6; holeGroup.add(sg); obstacle(trees,x,z,y,.38,sg.userData.h,"cactus"); }
     // a couple of skull-dry boulders and a dry wash colour streak are left to the landmarks
   }
   if(c.look==="highlands"){ const hm=new THREE.InstancedMesh(new THREE.SphereGeometry(.4,7,5),toon({}),520); let k=0;   // heather
@@ -1450,6 +1475,8 @@ function buildCreek(cr,baseY,groundY){ const P=cr.pts, pos=[], idx=[], hw=cr.w*.
   for(const x of [-.85,.85]){ for(let i=0;i<5;i++){ const u=i/4-.5, po=new THREE.Mesh(new THREE.BoxGeometry(.08,.9,.08),dark); po.position.set(x,Math.cos(u*Math.PI)*.35+.45,u*L); bg.add(po); }
     const rail=new THREE.Mesh(new THREE.BoxGeometry(.07,.07,L),wood); rail.position.set(x,1.05,0); bg.add(rail); }
   bg.position.set(bp.x,by,bp.z); bg.rotation.y=Math.atan2(-bp.dx,-bp.dz); holeGroup.add(bg);
+  { const yaw=bg.rotation.y; surface(bp.x,bp.z,yaw,.85,L/2,by+.36); const c=Math.cos(yaw), s2=Math.sin(yaw), wp=(x,z)=>[bp.x+x*c+z*s2,bp.z-x*s2+z*c];
+    for(const x of [-.85,.85]){ const a=wp(x,-L/2), b=wp(x,L/2); wallSeg(a[0],a[1],b[0],b[1],by+.3,by+1.1,"wood",.06); } }
   // OB stakes along both banks, every few metres
   const sw=toon({color:0xffffff}); for(let i=0;i<P.length;i+=2) for(const sd of [-1,1]){ const a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/l, nz=(b[0]-a[0])/l, x=P[i][0]+nx*(hw+.9)*sd, z=P[i][1]+nz*(hw+.9)*sd;
       if(Math.hypot(x-bp.x,z-bp.z)<2.4) continue; const st=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.7,6),sw); st.position.set(x,groundY(x,z)+.35,z); holeGroup.add(st); } }
@@ -1497,6 +1524,7 @@ function ribbonSamples(P,step){
   return out; }
 /* simulate a whole throw; returns time-stamped points and what happened */
 function simulate(d,power,aimDeg,rel,dir,opt={}){
+  const gY=(x,z)=>{ let g=H.groundY(x,z); if(H.surfs) for(const sf of H.surfs) if(inRect(sf,x,z)) g=Math.max(g,sf.y); return g; };   // ground, or a deck/footbridge you landed on
   const h=H, lie=opt.lie||G.lie, r=opt.det?()=>.5:Math.random;
   const mph=G.wx.mph+(G.wx.gust-G.wx.mph)*r()*.6, w=windLocal(h.h,mph);
   const th=aimDeg*Math.PI/180, A={x:Math.sin(th),z:-Math.cos(th)}, R={x:Math.cos(th),z:Math.sin(th)};
@@ -1513,7 +1541,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
   if(style==="roller"){ Dm*=.32; Hh=.35+Math.min(Hh,2)*.25; }            // roller: low, short air phase, then it rolls
   if(style==="grenade"){ Dm*=.6; Hh=Hh*1.6+2.5; }                          // grenade: tall overhead, flips and dives
   let T=2.2+Dm/26;
-  const g0=h.groundY(lie.x,lie.z), N=260, DR=.11;   // DR: disc radius (m)
+  const g0=gY(lie.x,lie.z), N=260, DR=.11;   // DR: disc radius (m)
   const gPh=r()*6.28, gAmp=opt.det?0:1;
   const windAt=t=>{ const m=G.wx.mph+(G.wx.gust-G.wx.mph)*(opt.det?.3:(.5+.5*Math.sin(t*1.3+gPh))*gAmp); const v=windLocal(h.h,m*.447); return v; };
   // real physics: the release (speed, angles, spin) and the air decide the path
@@ -1522,7 +1550,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
     const relDeg=clamp(rel,-1.8,1.8)*25+(opt.det?0:err*.8), aimP=th2*180/Math.PI;
     const mph=DiscPhys.armMph((opt.arm||G.arm)*(runup?1.1:1))*Math.sqrt(clamp(power,.02,1.12));   // sqrt keeps carry close to proportional to power, so short shots work
     const fp=DiscPhys.fly(d,{mph,spin:opt.spin??1,launch:opt.launch??(9+lf*7),nose:opt.nose??(-1+lf*3+(opt.det?0:err*.4)),hyzer:relDeg,dir,aim:aimP,wear:opt.wear||0,
-      wind:windAt,ground:(x,z)=>h.groundY(lie.x+x,lie.z+z),y0:1.4,dt:opt.noTrees&&opt.det?.016:.008,drag:1+.06*G.wx.rain,lift:1-.05*G.wx.rain});
+      wind:windAt,ground:(x,z)=>gY(lie.x+x,lie.z+z),y0:1.4,dt:opt.noTrees&&opt.det?.016:.008,drag:1+.06*G.wx.rain,lift:1-.05*G.wx.rain});
     const last=fp[fp.length-1]; T=Math.max(.3,last.t);
     PH=u=>{ const tt=u*T; let j=0; while(j<fp.length-1&&fp[j+1].t<tt) j++; const a=fp[j], b=fp[Math.min(fp.length-1,j+1)], f=b.t>a.t?clamp((tt-a.t)/(b.t-a.t),0,1):0;
       return {x:lerp(a.x,b.x,f),y:lerp(a.y,b.y,f)-g0,z:lerp(a.z,b.z,f),bank:lerp(a.bank,b.bank,f)}; };
@@ -1534,7 +1562,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
     const y=style==="grenade"?1.9*(1-p)+Hh*Math.sin(Math.PI*Math.pow(p,.75)):1.4*(1-p)+Hh*Math.sin(Math.PI*p)*(1+.3*p)/1.12;
     return {x:A2.x*fwd+R2.x*lat, y, z:A2.z*fwd+R2.z*lat}; };
   // follow the lie of the land: if the landing area is lower (or higher) than the tee, tilt the whole flight to meet it
-  const mEnd=model0(1), gEnd=h.groundY(lie.x+mEnd.x,lie.z+mEnd.z);
+  const mEnd=model0(1), gEnd=gY(lie.x+mEnd.x,lie.z+mEnd.z);
   const model=PH||(u=>{ const m=model0(u); m.y+=(gEnd-g0)*pf(u); return m; });
   // wind acts on every step: crosswind drifts the disc sideways, more as it slows; gusts come and go during the flight (physics flights have the wind in the air model)
   // step along the model's motion, so branches can bend and slow what's left of the flight
@@ -1562,20 +1590,27 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
       const rad=tRad+DR;
       const sx=nx-px, sz=nz-pz, L2=sx*sx+sz*sz||1e-9; let q=((tr.x-px)*sx+(tr.z-pz)*sz)/L2; q=clamp(q,0,1);
       const cx=px+sx*q, cz=pz+sz*q, dd=Math.hypot(cx-tr.x,cz-tr.z);
-      if(dd<rad&&q<best){best=q; hitT={tr,q,cx,cz,rad};}
+      if(dd<rad&&q<best){best=q; let nxn=cx-tr.x, nzn=cz-tr.z, nl=Math.hypot(nxn,nzn)||1; nxn/=nl; nzn/=nl; hitT={tr,q,ax:tr.x+nxn*rad,az:tr.z+nzn*rad,nxn,nzn,mat:tr.mat||"bark"};}
     }
+    // walls: fences, cabins, logs, deck rails, sign boards, canyon cliffs
+    if(!opt.noTrees&&h.walls) for(const w of h.walls){ if(Math.abs(nx-w.mx)>w.hl+3||Math.abs(nz-w.mz)>w.hl+3) continue;
+      const ex=w.bx-w.ax, ez=w.bz-w.az, L=Math.hypot(ex,ez)||1, wx=-ez/L, wz=ex/L, sp=(px-w.ax)*wx+(pz-w.az)*wz, sn2=(nx-w.ax)*wx+(nz-w.az)*wz, pad=w.th+DR;
+      if((sp>pad&&sn2>pad)||(sp<-pad&&sn2<-pad)) continue;
+      const side=sp>=0?1:-1, q=clamp((sp-side*pad)/((sp-sn2)||1e-9),0,1), cx=px+(nx-px)*q, cz=pz+(nz-pz)*q, along=((cx-w.ax)*ex+(cz-w.az)*ez)/L, hy=py+(ny-py)*q;
+      if(along<-DR||along>L+DR||hy<w.y0||hy>w.y1||q>=best) continue;
+      best=q; hitT={q,ax:cx,az:cz,nxn:wx*side,nzn:wz*side,mat:w.mat}; }
+    // overhead spans: arches, shelter roofs
+    if(!opt.noTrees&&h.slabs) for(const sb of h.slabs){ if(ny<sb.y0||ny>sb.y1||!inRect(sb,nx,nz)) continue; const l=Math.hypot(dx,dz)||1; if(best>.5){ best=.5; hitT={q:.5,ax:(px+nx)/2,az:(pz+nz)/2,nxn:-dx/l,nzn:-dz/l,mat:sb.mat}; } }
     if(hitT){
-      const {tr,cx,cz,rad}=hitT, hy=py+(ny-py)*hitT.q;
-      let nxn=cx-tr.x, nzn=cz-tr.z, nl=Math.hypot(nxn,nzn)||1; nxn/=nl; nzn/=nl;
-      const ax=tr.x+nxn*rad, az=tr.z+nzn*rad;                      // contact point on the bark
+      const {ax,az,nxn,nzn,mat}=hitT, tr=hitT.tr||null, M=MATS[mat]||MATS.bark, hy=py+(ny-py)*hitT.q;
       const vx=dx, vz=dz, vd=vx*nxn+vz*nzn, rx=vx-2*vd*nxn, rz=vz-2*vd*nzn, rl=Math.hypot(rx,rz)||1;
       const glance=1-Math.abs(vd)/(Math.hypot(vx,vz)||1);           // glancing hits carry on further
-      const go=(.4+r()*1.2)+glance*3;
+      const stuck=r()<M.stick*(1-glance*.6), go=stuck?.25+r()*.3:((.4+r()*1.2)+glance*3)*M.k*(.85+r()*.3);   // rock and metal ping it away, cactus and snow swallow it
       let ex=ax+rx/rl*go, ez=az+rz/rl*go;
       pts.push({x:ax,y:hy,z:az,t});
-      const steps=8; for(let s2=1;s2<=steps;s2++){ const f=s2/steps, gx=lerp(ax,ex,f), gz=lerp(az,ez,f);
-        pts.push({x:gx,z:gz,y:lerp(hy,h.groundY(gx,gz)+REST,f*f)+Math.sin(Math.PI*f)*.3,t:t+f*.6}); }
-      result={type:"trunk",x:ex,z:ez,tree:tr,ti:t}; break;
+      const steps=8, hop=stuck?.05:.3*M.k; for(let s2=1;s2<=steps;s2++){ const f=s2/steps, gx=lerp(ax,ex,f), gz=lerp(az,ez,f);
+        pts.push({x:gx,z:gz,y:lerp(hy,gY(gx,gz)+REST,f*f)+Math.sin(Math.PI*f)*hop,t:t+f*(stuck?.9:.6)}); }
+      result={type:"trunk",x:ex,z:ez,tree:tr,ti:t,mat,stuck}; break;
     }
     // canopy: needles and small branches nudge, slow and drop the disc (not the tree you're standing under, for the first few steps)
     if(!opt.noTrees) for(const tr of nearT){ if(under.has(tr)&&Math.hypot(nx-tr.x,nz-tr.z)<tr.r+.6) continue;
@@ -1585,11 +1620,11 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
     }
     if(k<.45){ // lost its speed in the branches: falls out of the tree
       pts.push({x:nx,y:ny,z:nz,t});
-      const gy=h.groundY(nx,nz); for(let s2=1;s2<=6;s2++) pts.push({x:nx+(r()-.5)*.3,z:nz+(r()-.5)*.3,y:lerp(ny,gy+.03,s2/6),t:t+s2*.12});
+      const gy=gY(nx,nz); for(let s2=1;s2<=6;s2++) pts.push({x:nx+(r()-.5)*.3,z:nz+(r()-.5)*.3,y:lerp(ny,gy+.03,s2/6),t:t+s2*.12});
       result={type:"branches",x:nx,z:nz,ti:t}; break;
     }
     // ground
-    if(ny<=h.groundY(nx,nz)+REST){ const vy=ny-py; ny=h.groundY(nx,nz)+REST; result={type:"land",x:nx,z:nz,vx:dx,vz:dz,vy,ti:t}; }
+    if(ny<=gY(nx,nz)+REST){ const vy=ny-py; ny=gY(nx,nz)+REST; result={type:"land",x:nx,z:nz,vx:dx,vz:dz,vy,ti:t}; }
     pts.push(pb!=null?{x:nx,y:ny,z:nz,t,pb}:{x:nx,y:ny,z:nz,t}); px=nx; py=ny; pz=nz;
   }
   if(!result){ const a=pts[pts.length-1]; result={type:"land",x:a.x,z:a.z,vx:0,vz:0}; }
@@ -1602,13 +1637,13 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
     let head=Math.atan2(result.vx,result.vz), sx=result.x, sz=result.z, t0s=t0, vS=v0;
     // skips: a disc coming in flatter than 20 degrees to the ground kicks back up and skips on; the flatter, the longer the skip.
     // it kicks toward its low edge (a hyzer skips left for a backhand), and slope steals or adds a bit
-    { const vh=Math.hypot(result.vx,result.vz), gs=(h.groundY(sx+Math.sin(head)*.5,sz+Math.cos(head)*.5)-h.groundY(sx,sz))/.5,
+    { const vh=Math.hypot(result.vx,result.vz), gs=(gY(sx+Math.sin(head)*.5,sz+Math.cos(head)*.5)-gY(sx,sz))/.5,
         ang=Math.atan2(Math.max(0,-(result.vy||0))+gs*vh,vh)*180/Math.PI;
       if(style==="air"&&vh>1e-4&&ang<20&&!(h.pond&&Math.hypot(sx-h.pond.x,sz-h.pond.z)<h.pond.r+1)){ const sk=(20-Math.max(0,ang))/20, lb=clamp((pts[pts.length-1].pb||0),-1,1), hops=sk>.55?2:1;
         for(let hp=0;hp<hops;hp++){ const L=vS*(.16+.6*sk)*(hp?.45:1)*(1-.35*G.wx.rain), Hh=(.1+.55*sk)*(hp?.45:1), T=clamp(L/Math.max(vS,1)*1.15,.15,.95);
           head+=lb*.32*sk; const x0=sx, z0=sz; let stop=false;
           for(let i2=1;i2<=12;i2++){ const f=i2/12, nx=x0+Math.sin(head)*L*f, nz=z0+Math.cos(head)*L*f; if(blocked(nx,nz)){ stop=true; break; }
-            sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+REST+Hh*4*f*(1-f),t:t0s+T*f,m:"skip",bank:lb*(1-f*.6)}); }
+            sx=nx; sz=nz; pts.push({x:sx,z:sz,y:gY(sx,sz)+REST+Hh*4*f*(1-f),t:t0s+T*f,m:"skip",bank:lb*(1-f*.6)}); }
           t0s+=T; vS*=.55; if(stop) break; }
         result.x=sx; result.z=sz; result.skipped=Math.round(sk*100); } }
     const curlRaw=-(d[2]+d[3]*.6)+(rel<0?-rel*1.5:0), rollChance=opt.det?0:clamp((-e.t-.25*e.f-(rel<0?rel*.9:0)-.7)*.2,0,.28);
@@ -1620,26 +1655,26 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
       let prevS=0;
       for(let i2=1;i2<=n;i2++){ const f=i2/n, sNow=L*(1-(1-f)*(1-f)), ds=sNow-prevS; prevS=sNow;
         // curls as it slows; leans and drifts downhill on slopes
-        const gx=h.groundY(sx+.5,sz)-h.groundY(sx-.5,sz), gz=h.groundY(sx,sz+.5)-h.groundY(sx,sz-.5);
+        const gx=gY(sx+.5,sz)-gY(sx-.5,sz), gz=gY(sx,sz+.5)-gY(sx,sz-.5);
         head-=dir*curl*.06*(.2+f*1.6)/n*6 + (gx*Math.cos(head)-gz*Math.sin(head))*.25;   // +head turns left
         const nx=sx+Math.sin(head)*ds, nz=sz+Math.cos(head)*ds;
         if(blocked(nx,nz)) break;
-        sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+DISC_R*Math.sin(Math.abs(lean))+.08,t:t0s+Tr*f,m:"roll",bank:lean});
+        sx=nx; sz=nz; pts.push({x:sx,z:sz,y:gY(sx,sz)+DISC_R*Math.sin(Math.abs(lean))+.08,t:t0s+Tr*f,m:"roll",bank:lean});
         if(h.pond&&Math.hypot(sx-h.pond.x,sz-h.pond.z)<h.pond.r) break;
       }
       const flip=!opt.det&&r()<.45, end=flip?Math.sign(lean)*Math.PI:0, tl=pts[pts.length-1].t;
       for(let i2=1;i2<=6;i2++){ const f=i2/6, b=lerp(lean,end,f*f); sx+=Math.sin(head)*.03; sz+=Math.cos(head)*.03;
-        pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+DISC_R*Math.abs(Math.sin(b))+REST,t:tl+f*.45,m:"fall",bank:b}); }
+        pts.push({x:sx,z:sz,y:gY(sx,sz)+DISC_R*Math.abs(Math.sin(b))+REST,t:tl+f*.45,m:"fall",bank:b}); }
       result.pose=end; result.rolled=true;
     } else {
       const S=(style==="grenade"?.15:(.8+Math.min(d[1],e.P)*.22)*(1-.35*G.wx.rain)*(.6+r()*.8)*k*(1+1.2*Math.min(1.5,Math.max(0,-lf))))*(result.skipped?.6:1), Ts=clamp(2*S/vS,.25,1.6);
       const bank=result.pose;
       for(let i2=1;i2<=14;i2++){ const f=i2/14, sNow=S*(1-(1-f)*(1-f)), nx=result.x+Math.sin(head)*sNow, nz=result.z+Math.cos(head)*sNow;
-        if(blocked(nx,nz)) break; sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+REST,t:t0s+Ts*f,m:"skid",bank}); }
+        if(blocked(nx,nz)) break; sx=nx; sz=nz; pts.push({x:sx,z:sz,y:gY(sx,sz)+REST,t:t0s+Ts*f,m:"skid",bank}); }
     }
     result.sx=sx; result.sz=sz;
   } else if(result.sx==null){ result.sx=result.x; result.sz=result.z; }
-  if(h.pond&&result.type!=="chains"&&Math.hypot(result.sx-h.pond.x,result.sz-h.pond.z)<h.pond.r+1.1){ result.water=true; }
+  if(h.pond&&result.type!=="chains"&&Math.hypot(result.sx-h.pond.x,result.sz-h.pond.z)<h.pond.r+1.1&&gY(result.sx,result.sz)<=h.groundY(result.sx,result.sz)+.01){ result.water=true; }
   return {pts,result,T:pts[pts.length-1].t,e};
 }
 
@@ -2167,6 +2202,8 @@ const sfx={
     noise(.55,["highpass",4200],.16*k,{attack:.005}); noise(.18,["bandpass",1800,900,2],.12*k); },
   clank:(k,lo)=>{ const b=lo?330:520; [1,2.41,3.89,5.3].forEach((m,i)=>tone(b*m*(1+Math.random()*.02),.5-i*.08,.16*k/(i+1),"sine")); noise(.08,["bandpass",2600],.15*k); },
   thock:()=>{ noise(.14,["lowpass",380],.55,{brown:true}); tone(140,.12,.18,"sine"); },
+  hit:m=>{ if(m==="metal"){ tone(880,.35,.1,"triangle"); tone(1320,.25,.05,"sine"); } else if(m==="rock"||m==="ice"){ noise(.06,["highpass",900],.5); tone(420,.07,.12,"square"); }
+    else if(m==="cactus"||m==="snow"||m==="soft"){ noise(.12,["lowpass",260],.4,{brown:true}); } else if(m==="wood"){ noise(.1,["bandpass",700],.4); tone(240,.1,.14,"sine"); } else sfx.thock(); },
   rustle:()=>{ noise(.4,["bandpass",2400,1400,.8],.22,{attack:.03}); },
   thud:(k)=>{ noise(.12,["lowpass",220],.35*k,{brown:true}); },
   splash:()=>{ noise(.7,["bandpass",900,400,.7],.4,{attack:.02}); noise(.35,["highpass",3000],.12); },
@@ -2179,7 +2216,7 @@ function impactSound(r){
   else if(r.type==="band"){ sfx.clank(1); sh(.5); }
   else if(r.type==="rim"){ sfx.clank(.7,true); sh(.3); }
   else if(r.type==="pole"){ sfx.clank(.5,true); }
-  else if(r.type==="trunk") sfx.thock();
+  else if(r.type==="trunk") sfx.hit(r.mat);
   else if(r.type==="branches") sfx.rustle();
   else sfx.thud(.8);
 }
@@ -2544,7 +2581,7 @@ function doPutt(made,dft){ const pw=meter.v, dname=bag()[G.disc][0]; G.lastPuttF
 function pondDrop(pts,from){ const p=H.pond; let i=pts.length-1; while(i>0&&Math.hypot(pts[i].x-p.x,pts[i].z-p.z)<p.r+1.1) i--;
   const q=pts[i]||from; let a=Math.atan2(q.z-p.z,q.x-p.x); return {x:p.x+Math.cos(a)*(p.r+2.2),z:p.z+Math.sin(a)*(p.r+2.2)}; }
 /* penalties: out of bounds (play from where it crossed), missed mandatory (drop zone), water handled with the pond */
-function isOB(x,z){ return !!(H.obD&&H.obSide*H.latOff(x,z)>H.obD)||!!(H.creek&&H.creekD(x,z)<H.creek.w*.5+.3); }   // a creek is OB too
+function isOB(x,z){ const onDeck=H.surfs&&H.surfs.some(sf=>inRect(sf,x,z)); return !!(H.obD&&H.obSide*H.latOff(x,z)>H.obD)||(!onDeck&&!!(H.creek&&H.creekD(x,z)<H.creek.w*.5+.3)); }   // a creek is OB too
 function penaltyFor(pts,from,res,useMando){
   const M=H.mando;
   if(M&&useMando){ const al=p=>(p.x-M.x)*M.dx+(p.z-M.z)*M.dz, lat=p=>((p.x-M.x)*(-M.dz)+(p.z-M.z)*M.dx);   // lat>0: right of the post
@@ -2574,7 +2611,7 @@ function finishFlight(){
   G.trails.push(fl.sim.pts.map(p=>[p.x,p.z]));
   let lie={x:r.sx,z:r.sz}, note="";
   if(r.type==="chains"){ if(fl.ft>33) startReplay(fl.sim.pts.slice(),fl.from,{fromThrow:true,ti:r.ti,disc:d[0],ft:fl.ft,power:fl.power,dir:fl.dir||G.dir,rel:fl.rel||0,style:fl.style||"air"}); else holeOut(true); return; }
-  if(r.type==="trunk") note=["Tree kick!","Wood!","Right off the trunk.","Fir tree says no."][Math.floor(Math.random()*4)];
+  if(r.type==="trunk") note=({rock:["Off the rocks!","Stone cold kick.","Clack! Right off the rock."],metal:["Ping!","Off the post."],cactus:["Stuck in a cactus!","Ouch, cactus.","The saguaro caught it."],snow:["Thwump, into the snow.","The snowman says hi."],soft:["Soft bounce.","Dropped like a sack."],wood:["Off the wood!","Knock knock."]}[r.mat]||["Tree kick!","Wood!","Right off the trunk.","Fir tree says no."]).sort(()=>Math.random()-.5)[0]+(r.stuck&&r.mat!=="cactus"?" It dropped right there.":"");
   if(r.type==="branches") note="Stuck in the branches… it drops.";
   if(r.type==="land"&&r.bent>.12) note="Clipped some branches";
   if(r.rolled) note=fl.style==="roller"?(r.pose?"Roller… and it flips over":"Roller!"):"Rolled away on edge!";
