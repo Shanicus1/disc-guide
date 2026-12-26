@@ -212,6 +212,7 @@
   #profile,.profbox{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;flex-wrap:wrap}
   #profile .lv,.profbox .lv{font-weight:900;font-size:1.1rem;color:#ffd23f} #profile .xp,.profbox .xp{flex:1;min-width:80px;height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden} #profile .xp i,.profbox .xp i{display:block;height:100%;background:linear-gradient(90deg,#8dff8a,#ffd23f)}
   #profile .meta,.profbox .meta{font-size:.72rem;color:var(--muted)} #profile .coins,.profbox .coins{font-weight:900}
+  .procopt{border-color:#c79bff88!important;background:linear-gradient(135deg,rgba(199,155,255,.18),rgba(127,227,255,.08))!important} .procopt .reroll{background:#c79bff;color:#1d0b33;font-weight:900}
   .packbtn{width:100%;margin-top:10px;min-height:48px;border-radius:12px;border:1px solid #7fe3ff66;background:rgba(127,227,255,.1);color:var(--ink);font-weight:800;text-align:left;padding:8px 12px;display:flex;align-items:center;gap:10px}
   .packbtn small{display:block;font-weight:600;color:var(--muted);font-size:.72rem} .packbtn .dots{margin-left:auto;display:flex;gap:2px;flex-wrap:wrap;max-width:44%;justify-content:flex-end} .packbtn .dots i{width:10px;height:10px;border-radius:50%;display:block}
   .pk-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0} .pk{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 9px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);text-align:left}
@@ -401,7 +402,7 @@
 // Course facts from PDGA / UDisc listings (see start screen note). Holes are generated from them.
 const COURSES=[
  {id:"nad",name:"NAD Park",city:"Bremerton",county:"Kitsap",holes:18,ft:3671,fol:"woodsy",hills:3,lat:47.5793,lon:-122.6944,blurb:"Old-growth forest, tight wooded lines",
-   custom:{1:{pond:{t:.6,side:1,r:7,off:7.6}}}},   // hole 1: OB pond guarding the right side short of the basket
+   custom:{1:{pond:{fromB:21,side:1,r:6,off:7.6,deck:true}}}},   // stakes ~50 ft short of the basket   // hole 1: OB pond guarding the right side short of the basket
  {id:"fair-red",name:"Kitsap Fairgrounds · Red",city:"Bremerton",county:"Kitsap",holes:18,ft:4063,fol:"corridor",hills:3,lat:47.6327,lon:-122.6688,blurb:"Technical wooded corridors"},
  {id:"fair-blue",name:"Kitsap Fairgrounds · Blue",city:"Bremerton",county:"Kitsap",holes:18,ft:5472,fol:"corridor",hills:3,lat:47.6327,lon:-122.6688,blurb:"Longer tees, same tight woods"},
  {id:"fred",name:"Fredericksen Wilderness Park",city:"Poulsbo",county:"Kitsap",holes:18,ft:3200,fol:"woodsy",hills:7,lat:47.7629,lon:-122.6380,blurb:"Short, thick woods, very hilly"},
@@ -681,13 +682,24 @@ function genHoles(c){
     const ft=Math.max(110,Math.round(v*k/5)*5), ob=r()<.38?(r()<.5?-1:1):0, mando=ft>260&&r()<.28?(r()<.5?-1:1):0;
     return {n:i+1,ft,ob,mando,par:ft<=330?3:ft<=560?4:5,shape:shapes[Math.floor(r()*shapes.length)],elev:(r()*2-1)*c.hills*1.3,heading:r()*360,seed:Math.floor(r()*1e9),
       water:!!c.water&&r()<.45};
-  }).map(h=>{ const o=c.custom&&c.custom[h.n]; if(o&&o.pond){ h.water=true; h.pondSpec=o.pond; } return h; });   // hand-placed features per hole
+  }).map(h=>{ const o=c.custom&&c.custom[h.n]; if(o&&o.pond){ h.water=true; h.pondSpec=o.pond; } if(o&&o.fol) h.fol=o.fol; if(o&&o.elev!=null) h.elev=o.elev; return h; });   // hand-placed features per hole
 }
+/* Wild Card: a procedurally generated course. Mixed woods and open holes, ponds (some with decks), OB, mandos and bigger hills, new every reroll */
+function procCourse(seed){ seed=seed>>>0; const r=rng(seed^0x5eed), fols=["woodsy","corridor","mixed","sparse","open","golf"], holes=[9,12,18][Math.floor(r()*3)], base=fols[Math.floor(r()*fols.length)], custom={};
+  for(let n=1;n<=holes;n++){ const o={}; if(r()<.5) o.fol=fols[Math.floor(r()*fols.length)];
+    if(r()<.34) o.pond={t:.3+r()*.45,side:r()<.5?-1:1,r:5+r()*8,deck:r()<.55};
+    if(r()<.3) o.elev=(r()*2-1)*9;   // a big uphill or downhill hole now and then
+    if(Object.keys(o).length) custom[n]=o; }
+  const W=["Wild Card","Mystery Woods","Random Ridge","Lucky Hollow","Chaos Creek","Dice Park"], code=(seed%9000+1000);
+  return {id:"proc-"+seed,name:`${W[seed%W.length]} #${code}`,city:"Somewhere new",county:"Fun",holes,ft:Math.round(holes*(220+r()*110)),fol:base,hills:2+r()*4,
+    lat:47.5793,lon:-122.6944,blurb:"Random every time: ponds and decks, OB, mandos, hills, woods and open meadows",proc:true,custom}; }
+function procNew(){ const sd=(Math.random()*4294967295)>>>0; store.set("dg-proc-seed",sd); return procCourse(sd); }
+let PROC=procCourse(store.get("dg-proc-seed")||1234567);
 let H=null; // current built hole
 function segDist(px,pz,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz;let t=L2?((px-a[0])*dx+(pz-a[1])*dz)/L2:0;t=clamp(t,0,1);return Math.hypot(px-(a[0]+t*dx),pz-(a[1]+t*dz));}
 function buildHole(h){
   while(holeGroup.children.length){const o=holeGroup.children.pop(); o.traverse&&o.traverse(m=>{if(m.geometry)m.geometry.dispose();});}
-  const c=G.course, f=FOL[c.fol], r=rng(h.seed), L=h.ft*FT;
+  const c=G.course, hf=h.fol||c.fol, f=FOL[hf], r=rng(h.seed), L=h.ft*FT;
   // centerline (tee at origin, forward = -z)
   let path;
   if(h.shape==="straight") path=[[0,0],[0,-L]];
@@ -699,9 +711,13 @@ function buildHole(h){
   const dPath=(x,z)=>{let m=1e9;for(let i=0;i<path.length-1;i++)m=Math.min(m,segDist(x,z,path[i],path[i+1]));return m;};
   // water (lake courses)
   let pond=null;
-  if(h.water){ const P=h.pondSpec, t=P?P.t:.35+r()*.4, i=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[i],b=path[i+1], side=P?P.side:r()<.5?-1:1, rad=P?P.r:9+r()*9;
+  if(h.water){ const P=h.pondSpec; let t=P&&P.t!=null?P.t:.35+r()*.4;
+    if(P&&P.fromB!=null){ const cum=[0]; for(let k=1;k<path.length;k++) cum.push(cum[k-1]+Math.hypot(path[k][0]-path[k-1][0],path[k][1]-path[k-1][1])); const want=Math.max(0,cum[cum.length-1]-P.fromB); let k=0; while(k<cum.length-2&&cum[k+1]<want) k++; t=(k+.5)/(path.length-1); }
+    const i=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[i],b=path[i+1], side=P?P.side:r()<.5?-1:1, rad=P?P.r:9+r()*9;
     const px=lerp(a[0],b[0],.5), pz=lerp(a[1],b[1],.5), len=Math.hypot(b[0]-a[0],b[1]-a[1])||1, off=P&&P.off!=null?P.off:halfW*.35+rad*.6;
-    pond={x:px+side*off*(-(b[1]-a[1])/len), z:pz+side*off*((b[0]-a[0])/len), r:rad}; }
+    pond={x:px+side*off*(-(b[1]-a[1])/len), z:pz+side*off*((b[0]-a[0])/len), r:rad};
+    if(P&&P.deck){ const B0=path[path.length-1], dx=pond.x-B0[0], dz=pond.z-B0[1], l=Math.hypot(dx,dz)||1;   // deck on the far side of the pond from the basket
+      pond.deck={x:pond.x+dx/l*(rad+1.2), z:pond.z+dz/l*(rad+1.2), yaw:Math.atan2(dx,dz)}; } }
   // signed sideways offset from the fairway centreline (+ = right of the line of play)
   const latOff=(x,z)=>{ let best=1e9, sgn=1; for(let i=0;i<path.length-1;i++){ const a=path[i], b=path[i+1], dx=b[0]-a[0], dz=b[1]-a[1], L2=dx*dx+dz*dz;
       let t=L2?((x-a[0])*dx+(z-a[1])*dz)/L2:0; t=clamp(t,0,1); const cx=a[0]+t*dx, cz=a[1]+t*dz, d=Math.hypot(x-cx,z-cz);
@@ -730,7 +746,7 @@ function buildHole(h){
   const gg=new THREE.PlaneGeometry(W,D,sx,sz); gg.rotateX(-Math.PI/2); gg.translate((minX+maxX)/2,0,(minZ+maxZ)/2);
   const gp=gg.attributes.position, col=new Float32Array(gp.count*3);
   const cFair=new THREE.Color(0x5f9a3e), cRough=new THREE.Color(0x355e27), cForest=new THREE.Color(0x3b3a24), cMud=new THREE.Color(0x5b5a3c), cDirt=new THREE.Color(0x6e5636), tmp=new THREE.Color();
-  const woods=c.fol==="woodsy"||c.fol==="corridor";
+  const woods=hf==="woodsy"||hf==="corridor";
   for(let i=0;i<gp.count;i++){
     const x=gp.getX(i), z=gp.getZ(i); gp.setY(i,groundY(x,z));
     const d=dPath(x,z), j=Math.sin(x*1.7)*Math.cos(z*1.3)*.5+.5;
@@ -769,10 +785,21 @@ function buildHole(h){
     // the water is out of bounds: white stakes and a rope line around the edge
     const sm=toon({color:0xffffff}), n=Math.max(10,Math.round(pond.r*2*Math.PI/2.4)), ring=[];
     for(let k=0;k<n;k++){ const a=k/n*Math.PI*2, x=pond.x+Math.cos(a)*(pond.r+1.1), z=pond.z+Math.sin(a)*(pond.r+1.1), y=groundY(x,z);
+      if(pond.deck&&Math.hypot(x-pond.deck.x,z-pond.deck.z)<2.6){ if(ring.length){ ring.push(ring[ring.length-1].clone()); } continue; }
       const st=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.7,6),sm); st.position.set(x,y+.35,z); st.castShadow=true; holeGroup.add(st); ring.push(new THREE.Vector3(x,y+.55,z)); }
-    ring.push(ring[0].clone()); holeGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring),new THREE.LineBasicMaterial({color:0xffffff}))); }
+    ring.push(ring[0].clone()); holeGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ring),new THREE.LineBasicMaterial({color:0xffffff})));
+    if(pond.deck){ const D=pond.deck, dg=new THREE.Group(), wood=toon({color:0x9a6b40}), dark=toon({color:0x6e4a2a}), W=4.2, L=3.6, top=Math.max(groundY(D.x,D.z),pondY)+.55;
+      // planked deck on posts, its front edge hanging out over the water, with a railing on three sides
+      for(let k=0;k<12;k++){ const pl=new THREE.Mesh(new THREE.BoxGeometry(W,.06,L/12-.03),k%3?wood:dark); pl.position.set(0,0,-L/2+(k+.5)*L/12); pl.castShadow=pl.receiveShadow=true; dg.add(pl); }
+      for(const [x,z] of [[-W/2+.15,-L/2+.15],[W/2-.15,-L/2+.15],[-W/2+.15,L/2-.15],[W/2-.15,L/2-.15],[0,-L/2+.15],[0,L/2-.15]]){ const po=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,2.4,8),dark); po.position.set(x,-1.2,z); dg.add(po); }
+      const rail=(w,x,z,ry)=>{ const r1=new THREE.Mesh(new THREE.BoxGeometry(w,.07,.07),wood); r1.position.set(x,.95,z); r1.rotation.y=ry; dg.add(r1); const r2=r1.clone(); r2.position.y=.5; dg.add(r2); };
+      rail(W,0,L/2-.05,0); rail(L,-W/2+.05,0,Math.PI/2); rail(L,W/2-.05,0,Math.PI/2);
+      for(const [x,z] of [[-W/2+.05,L/2-.05],[W/2-.05,L/2-.05],[-W/2+.05,-L/2+.05],[W/2-.05,-L/2+.05],[-W/2+.05,0],[W/2-.05,0],[0,L/2-.05]]){ const bp=new THREE.Mesh(new THREE.BoxGeometry(.1,1,.1),dark); bp.position.set(x,.5,z); bp.castShadow=true; dg.add(bp); }
+      const bench=new THREE.Mesh(new THREE.BoxGeometry(1.8,.08,.4),wood); bench.position.set(0,.45,L/2-.45); dg.add(bench);
+      for(const x of [-.7,.7]){ const lg=new THREE.Mesh(new THREE.BoxGeometry(.08,.45,.35),dark); lg.position.set(x,.22,L/2-.45); dg.add(lg); }
+      dg.position.set(D.x,top,D.z); dg.rotation.y=D.yaw; holeGroup.add(dg); } }
   // trees
-  const trees=[]; const pondHit=(x,z)=>pond&&Math.hypot(x-pond.x,z-pond.z)<pond.r+3;
+  const trees=[]; const pondHit=(x,z)=>pond&&(Math.hypot(x-pond.x,z-pond.z)<pond.r+3||(pond.deck&&Math.hypot(x-pond.deck.x,z-pond.deck.z)<5.5));
   const okSpot=(x,z,minGap)=>Math.hypot(x,z)>7&&Math.hypot(x-B[0],z-B[1])>6&&!pondHit(x,z)&&dPath(x,z)>minGap;
   for(let x=minX;x<=maxX;x+=f.sp) for(let z=minZ;z<=maxZ;z+=f.sp){
     const tx=x+(r()-.5)*f.sp*.9, tz=z+(r()-.5)*f.sp*.9, d=dPath(tx,tz);
@@ -808,7 +835,7 @@ function buildHole(h){
     const fmat=PARTS[k].m.clone(); if(k!=="bark") swayPatch(fmat,1,true); else clipPatch(fmat); fmat.transparent=true; fmat.opacity=k==="bark"?.42:.32; fmat.depthWrite=false;   // see-through: the same tree, just ghosted
     const fm=new THREE.InstancedMesh(PARTS[k].g,fmat,Math.min(L.length,FMAX*9)); fm.count=0; fm.renderOrder=2; holeGroup.add(fm); fmeshes[k]=fm;
   });
-  buildGroundCover({c,f,r,trees,groundY,dPath,halfW,pond,minX,maxX,minZ,maxZ,B,woods});
+  buildGroundCover({c:{...c,fol:hf},f,r,trees,groundY,dPath,halfW,pond,minX,maxX,minZ,maxZ,B,woods});
   // spatial grid for collisions
   const grid=new Map(), CS=8, key=(i,j)=>i+","+j;
   trees.forEach(t=>{const i=Math.floor(t.x/CS),j=Math.floor(t.z/CS); if(!grid.has(key(i,j)))grid.set(key(i,j),[]); grid.get(key(i,j)).push(t);});
@@ -1349,6 +1376,10 @@ function renderStart(){
   { const pk=bag(), full=fullBag(), esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
     $("pack").innerHTML=`<span style="font-size:1.4rem">🎒</span><span>Pack-out for ${esc(G.course.name)}<small>${pk.length} of ${full.length} discs${packMemo&&packMemo.auto?" · auto pick, tap to choose":" · tap to change"}</small></span><span class="dots">${pk.map(d=>`<i style="background:${esc(d[5]||"#888")}"></i>`).join("")}</span>`; }
   const oc=$("opt-course"); oc.innerHTML="";
+  { const c=PROC, b=document.createElement("button"); b.className="opt procopt"+(G.course===c?" on":"");
+    b.innerHTML=`<b></b><span></span><div><span class="tag">🎲 random</span><span class="tag">${c.holes} holes</span><span class="tag">~${c.ft.toLocaleString()} ft</span><span class="tag reroll">New map ↻</span></div>`;
+    b.querySelector("b").textContent=c.name; b.querySelector("span").textContent=c.blurb;
+    b.onclick=e=>{ if(e.target.closest(".reroll")||G.course===c){ PROC=procNew(); } G.course=PROC; renderStart(); }; oc.appendChild(b); }
   ["Kitsap","Jefferson","Clallam"].forEach(cty=>{
     COURSES.filter(c=>c.county===cty).forEach(c=>{
       const best=store.get(`dg-best-${c.id}-${G.player}`);
@@ -1362,7 +1393,7 @@ function renderStart(){
     });
   });
   const P=prog(), L=levelOf(P.xp);
-  if(!P.unlocked.includes(G.course.id)) G.course=COURSES.find(c=>P.unlocked.includes(c.id))||COURSES[0];
+  if(!G.course.proc&&!P.unlocked.includes(G.course.id)) G.course=COURSES.find(c=>P.unlocked.includes(c.id))||COURSES[0];
   $("profile").innerHTML=`<div class="lv">Lv ${L.lv}</div><div class="xp"><i style="width:${Math.round(L.into/L.need*100)}%"></i></div><div class="meta">${L.into}/${L.need} XP</div><div class="coins">🪙 ${P.coins}</div><div class="meta">🏅 ${Object.keys(P.ach).length}/${Object.keys(ACH).length}</div>`;
   $("m-lb").textContent=`📊 Leaderboard · ${G.course.name}`;
   const ow=$("opt-weather"); ow.innerHTML="";
@@ -1399,6 +1430,7 @@ $("pack").onclick=()=>{ const full=fullBag(), cid=G.course.id, esc=t=>String(t).
       G.disc=0; $("panel").hidden=true; renderStart(); }; };
   openPanel(`Pack-out · ${G.player}`,""); draw(); };
 $("m-lb").onclick=async()=>{ const c=G.course; openPanel(`Leaderboard · ${c.name}`,`<p>Loading…</p>`);
+  if(c.proc){ $("panel-b").innerHTML="<p>Random maps aren't ranked, since every one is different. Pick a real course to see its leaderboard, or play this one with friends.</p>"; return; }
   try{ const rows=await lbLoad(c), me=await window.DGAPI.api.user().catch(()=>null), pid=me&&me.id;
     const t=lbTables(rows,pid,"score"), mine=t.list.findIndex(r=>r.player_id===pid);
     const lead=`<p>${c.holes} holes · ${c.ft.toLocaleString()} ft · best round per player. ${mine>=0?`<b>You're #${mine+1} of ${t.list.length}.</b>`:pid?"Finish a full round to get on the board.":`<a href="account.html" style="color:#ffd23f">Sign in</a> on this device and your full rounds will post here.`}</p>`;
@@ -1408,6 +1440,7 @@ async function postRoundAndRank(){ const el=$("card-lb"); if(!el) return; const 
   if(!D||!D.ready){ el.innerHTML=""; return; }
   el.innerHTML=`<h2>Leaderboard · ${G.course.name}</h2><p>Loading…</p>`;
   try{
+    if(G.course.proc){ el.innerHTML=`<h2>Leaderboard</h2><p>Random maps don't go on the leaderboard, since nobody else will ever play this exact course. Share it in a friends match instead.</p>`; return; }
     const me=await D.api.user().catch(()=>null), acct=BAGS[G.player]&&BAGS[G.player].id, full=G.mode!=="daily"&&G.holes.length===G.course.holes;
     let note="", posted=null;
     const prof=me?await D.api.player(me.id).catch(()=>null):null;   // signed in with a profile: your score posts whichever bag you threw
@@ -1507,7 +1540,7 @@ function mpMsg(m,from){ if(!m) return;
     mpBoard(); mpMarks(); mpCard(); }
   else if(m.t==="throw"&&MP.started&&m.hole===G.hi&&H) mpGhost(m);
   else if(m.t==="putt"&&MP.started&&m.hole===G.hi&&H) mpGhostPutt(m); }
-function mpStart(m){ const c=COURSES.find(x=>x.id===m.course); if(!c) return;
+function mpStart(m){ const c=/^proc-\d+$/.test(m.course)?procCourse(+m.course.slice(5)):COURSES.find(x=>x.id===m.course); if(!c) return; if(c.proc) PROC=c;
   MP.started=true; MP.startMsg={t:"start",course:m.course,wx:m.wx}; G.course=c; G.wx=m.wx; G.mode="round"; G.mpFin=false; AI.on=false;
   $("panel").hidden=true; audioInit(); setSound(SND.on); startRound(); $("mpboard").hidden=false; mpBoard(); setTimeout(mpState,400); }
 function mpToPar(strokes,done,par){ let s=0,n=0; (done||[]).forEach((d,i)=>{ if(d){ s+=strokes[i]-par[i]; n++; } }); return {s,n}; }
