@@ -2552,7 +2552,7 @@ let fl=null; // active flight
 function doThrow(power){ G.forcePutt=false; $("puttsw").hidden=true;
   if(!W&&avatar.visible){ $("throw").disabled=true; G.state="windup"; W={t:0,T:G.runup?.95:.45,power,run:G.runup}; return; }
   W=null; $("throw").disabled=true; G.state="flight";
-  const d=bag()[G.disc]; const sim=simulate(d,power,G.aim,G.rel,G.dir,{style:G.style,det:true});   // no dice: the throw flies exactly the line the guide shows
+  const d=bag()[G.disc]; const sim=simulate(d,power,G.aim,G.rel,G.dir,{style:G.style});
   Object.assign(discObj.userData,{bank:G.relDeg*G.dir*Math.PI/180,pitch:.12+G.loft*.18,lp:null,sv:12,yaw:null});
   fl={sim,d,t:0,trail:[],style:G.style,power,ft:distPinFt(),from:{...G.lie},rel:G.relDeg,dir:G.dir}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole;
   if(MP.started){ const P=sim.pts, st=Math.max(1,Math.ceil(P.length/80)), out=P.filter((q,i)=>i%st===0||i===P.length-1).map(q=>[+q.x.toFixed(2),+q.y.toFixed(2),+q.z.toFixed(2),+q.t.toFixed(2)]); mpSend({t:"throw",hole:G.hi,pts:out,disc:d[0],from:MP.me.id}); } sfx.whoosh(clamp(power,.4,1.1));
@@ -2572,7 +2572,7 @@ function doPutt(made,dft){ const pw=meter.v, dname=bag()[G.disc][0]; G.lastPuttF
   if(ok){ const a=Math.atan2(start.z-B.z,start.x-B.x); end={x:B.x+Math.cos(a)*.12,z:B.z+Math.sin(a)*.12,y:B.y+.95}; }
   else { let along, lat;
     if(ae<=1){ along=-.3; lat=.5; }            // clanged off the cage, drops close
-    else { along=clamp(Math.sign(e)*(ae-1+.3)*(.3+dm*.04),-dm*.8,1.2+dm*.1); lat=cross*.04*(1+dm*.05); }
+    else { along=clamp(Math.sign(e)*Math.min(ae-1+.25,2)*(.22+dm*.03),-Math.min(dm*.6,.8+dm*.06),.8+dm*.06);   // a bad putt still finishes close: short or long, never way off lat=cross*.04*(1+dm*.05); }
     const ex=B.x+ux*along-uz*lat, ez=B.z+uz*along+ux*lat; end={x:ex,z:ez,y:H.groundY(ex,ez)+.03}; }
   fl={putt:{start,end,ok,T:.55+dm*.06,ft:dft,power:dft<=5?null:pw,disc:dname},t:0};
   if(MP.started) mpSend({t:"putt",hole:G.hi,a:{x:+start.x.toFixed(2),y:+start.y.toFixed(2),z:+start.z.toFixed(2)},b:{x:+end.x.toFixed(2),y:+end.y.toFixed(2),z:+end.z.toFixed(2)},from:MP.me.id});
