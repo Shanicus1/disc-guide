@@ -1389,7 +1389,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
       result={type:"branches",x:nx,z:nz,ti:t}; break;
     }
     // ground
-    if(ny<=h.groundY(nx,nz)+REST){ ny=h.groundY(nx,nz)+REST; result={type:"land",x:nx,z:nz,vx:dx,vz:dz,ti:t}; }
+    if(ny<=h.groundY(nx,nz)+REST){ const vy=ny-py; ny=h.groundY(nx,nz)+REST; result={type:"land",x:nx,z:nz,vx:dx,vz:dz,vy,ti:t}; }
     pts.push(pb!=null?{x:nx,y:ny,z:nz,t,pb}:{x:nx,y:ny,z:nz,t}); px=nx; py=ny; pz=nz;
   }
   if(!result){ const a=pts[pts.length-1]; result={type:"land",x:a.x,z:a.z,vx:0,vz:0}; }
@@ -1399,13 +1399,24 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
   if(result.type==="land"){
     const vl=Math.hypot(result.vx,result.vz)||1, v0=clamp(vl/dt,3,30), last=pts[pts.length-1], t0=last.t;
     const blocked=(x,z)=>h.near(x,z).some(t=>Math.hypot(x-t.x,z-t.z)<t.tr+DR)||Math.hypot(x-h.B.x,z-h.B.z)<.03+DR;
-    let head=Math.atan2(result.vx,result.vz), sx=result.x, sz=result.z;
+    let head=Math.atan2(result.vx,result.vz), sx=result.x, sz=result.z, t0s=t0, vS=v0;
+    // skips: a disc coming in flatter than 20 degrees to the ground kicks back up and skips on; the flatter, the longer the skip.
+    // it kicks toward its low edge (a hyzer skips left for a backhand), and slope steals or adds a bit
+    { const vh=Math.hypot(result.vx,result.vz), gs=(h.groundY(sx+Math.sin(head)*.5,sz+Math.cos(head)*.5)-h.groundY(sx,sz))/.5,
+        ang=Math.atan2(Math.max(0,-(result.vy||0))+gs*vh,vh)*180/Math.PI;
+      if(style==="air"&&vh>1e-4&&ang<20&&!(h.pond&&Math.hypot(sx-h.pond.x,sz-h.pond.z)<h.pond.r+1)){ const sk=(20-Math.max(0,ang))/20, lb=clamp((pts[pts.length-1].pb||0),-1,1), hops=sk>.55?2:1;
+        for(let hp=0;hp<hops;hp++){ const L=vS*(.16+.6*sk)*(hp?.45:1)*(1-.35*G.wx.rain), Hh=(.1+.55*sk)*(hp?.45:1), T=clamp(L/Math.max(vS,1)*1.15,.15,.95);
+          head+=lb*.32*sk; const x0=sx, z0=sz; let stop=false;
+          for(let i2=1;i2<=12;i2++){ const f=i2/12, nx=x0+Math.sin(head)*L*f, nz=z0+Math.cos(head)*L*f; if(blocked(nx,nz)){ stop=true; break; }
+            sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+REST+Hh*4*f*(1-f),t:t0s+T*f,m:"skip",bank:lb*(1-f*.6)}); }
+          t0s+=T; vS*=.55; if(stop) break; }
+        result.x=sx; result.z=sz; result.skipped=Math.round(sk*100); } }
     const curlRaw=-(d[2]+d[3]*.6)+(rel<0?-rel*1.5:0), rollChance=opt.det?0:clamp((-e.t-.25*e.f-(rel<0?rel*.9:0)-.7)*.2,0,.28);
     const rolls=style==="roller"||(style==="air"&&r()<rollChance);
     if(rolls){
       const curl=clamp(curlRaw,-4,4), lean=(curl*dir>=0?1:-1)*1.32;
       let L=style==="roller"?e.dist*FT*.8*clamp(1-.06*(d[2]+d[3]),.5,1.35):2+r()*7;
-      L*=(1-.3*G.wx.rain)*(.85+r()*.3); const v=v0*.75, Tr=clamp(2*L/v,1,7.5), n=Math.max(12,Math.round(L/.4));
+      L*=(1-.3*G.wx.rain)*(.85+r()*.3); const v=vS*.75, Tr=clamp(2*L/v,1,7.5), n=Math.max(12,Math.round(L/.4));
       let prevS=0;
       for(let i2=1;i2<=n;i2++){ const f=i2/n, sNow=L*(1-(1-f)*(1-f)), ds=sNow-prevS; prevS=sNow;
         // curls as it slows; leans and drifts downhill on slopes
@@ -1413,7 +1424,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
         head-=dir*curl*.06*(.2+f*1.6)/n*6 + (gx*Math.cos(head)-gz*Math.sin(head))*.25;   // +head turns left
         const nx=sx+Math.sin(head)*ds, nz=sz+Math.cos(head)*ds;
         if(blocked(nx,nz)) break;
-        sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+DISC_R*Math.sin(Math.abs(lean))+.08,t:t0+Tr*f,m:"roll",bank:lean});
+        sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+DISC_R*Math.sin(Math.abs(lean))+.08,t:t0s+Tr*f,m:"roll",bank:lean});
         if(h.pond&&Math.hypot(sx-h.pond.x,sz-h.pond.z)<h.pond.r) break;
       }
       const flip=!opt.det&&r()<.45, end=flip?Math.sign(lean)*Math.PI:0, tl=pts[pts.length-1].t;
@@ -1421,10 +1432,10 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
         pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+DISC_R*Math.abs(Math.sin(b))+REST,t:tl+f*.45,m:"fall",bank:b}); }
       result.pose=end; result.rolled=true;
     } else {
-      const S=(style==="grenade"?.15:(.8+Math.min(d[1],e.P)*.22)*(1-.35*G.wx.rain)*(.6+r()*.8)*k*(1+1.2*Math.min(1.5,Math.max(0,-lf)))), Ts=clamp(2*S/v0,.25,1.6);
+      const S=(style==="grenade"?.15:(.8+Math.min(d[1],e.P)*.22)*(1-.35*G.wx.rain)*(.6+r()*.8)*k*(1+1.2*Math.min(1.5,Math.max(0,-lf))))*(result.skipped?.6:1), Ts=clamp(2*S/vS,.25,1.6);
       const bank=result.pose;
       for(let i2=1;i2<=14;i2++){ const f=i2/14, sNow=S*(1-(1-f)*(1-f)), nx=result.x+Math.sin(head)*sNow, nz=result.z+Math.cos(head)*sNow;
-        if(blocked(nx,nz)) break; sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+REST,t:t0+Ts*f,m:"skid",bank}); }
+        if(blocked(nx,nz)) break; sx=nx; sz=nz; pts.push({x:sx,z:sz,y:h.groundY(sx,sz)+REST,t:t0s+Ts*f,m:"skid",bank}); }
     }
     result.sx=sx; result.sz=sz;
   } else if(result.sx==null){ result.sx=result.x; result.sz=result.z; }
@@ -2727,7 +2738,7 @@ function frame(now){
     ud.bank=ud.bank==null?tBank:ud.bank+(tBank-ud.bank)*(p.m==="fall"?1:k2); ud.pitch=ud.pitch==null?tPitch:ud.pitch+(tPitch-ud.pitch)*k2;
     if(p.m) ud.yaw=yaw;
     ob.position.copy(pos); ob.rotation.set(ud.pitch,yaw,ud.bank,"YXZ");
-    discGlow.visible=!p.m||p.m==="skid"; discGlow.position.copy(pos); discGlow.material.opacity=.55+.15*Math.sin(now/90);
+    discGlow.visible=!p.m||p.m==="skid"||p.m==="skip"; discGlow.position.copy(pos); discGlow.material.opacity=.55+.15*Math.sin(now/90);
     const moved=ud.lp?Math.hypot(pos.x-ud.lp.x,pos.z-ud.lp.z):0; ud.lp=pos.clone();
     if(p.m==="roll") ud.spin.rotation.y-=moved/DISC_R*Math.sign(p.bank||1);
     else if(p.m){ ud.sv=(ud.sv??12)*Math.exp(-dt*3.5); ud.spin.rotation.y-=fdir*dt*ud.sv; }
