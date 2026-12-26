@@ -193,7 +193,7 @@
   #hint{font-size:.75rem;color:var(--muted);text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   @media (max-height:740px){ #hint{-webkit-line-clamp:1} #ctl{gap:6px} }
   /* overlays */
-  .overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,22,17,.92),rgba(14,22,17,.97));overflow-y:auto;padding:max(18px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));touch-action:pan-y}
+  .overlay{position:absolute;inset:0;z-index:20;background:linear-gradient(180deg,rgba(14,22,17,.92),rgba(14,22,17,.97));overflow-y:auto;padding:max(18px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));touch-action:pan-y}
   .overlay[hidden]{display:none}
   .wrap{max-width:720px;margin:0 auto}
   .overlay h1{font-size:clamp(28px,7vw,42px);line-height:1.05;margin:6px 0 4px;letter-spacing:-.01em}
@@ -3182,11 +3182,12 @@ function frame(now){
   } else if(G.state==="aim"||G.state==="meter"||G.state==="putt"||G.state==="puttmeter"){
     aimCam(dt,false); discObj.userData.spin.rotation.y-=dt*.6; orientDisc(dt);
     if(AI.on&&!AI.holed) aiTag.visible=camera.position.distanceTo(aiTag.position)>7;
-    updateGuide(G.pull&&!G.pull.putt?G.pull.p:G.state==="meter"?meter.v:G.sugPower,now); placeGrip();
+    updateGuide(G.pull&&!G.pull.putt?G.pull.p:G.state==="meter"?meter.v:G.sugPower,now);
     placeAvatar(avatar,G.lie,G.aim,G.dir); poseAvatar(avatar,G.pull?G.pull.p*(G.pull.putt?.6:1):Math.sin(now/700)*.05+.05,0,0,G.dir,G.state==="putt"||G.state==="puttmeter");
     { const th=G.aim*Math.PI/180, gy=H.groundY(G.lie.x,G.lie.z); updateFade(camera.position,{x:G.lie.x+Math.sin(th)*6,y:gy+1.4,z:G.lie.z-Math.cos(th)*6},now,false); }
     const gy=H.groundY(G.lie.x,G.lie.z); sun.position.set(G.lie.x+8,gy+20,G.lie.z+6); sun.target.position.set(G.lie.x,gy,G.lie.z);
   }
+  placeGrip();   // every state, so the PULL ring also clears after a putt, not just after a throw
   perfTick(dt); ambientStep(dt,now); if(H&&H.anims) for(const f of H.anims) f(dt,now);
   if(H&&H.rings) for(const rg of H.rings){ rg.g.rotation.z+=dt*.6; rg.halo.material.opacity=rg.got?Math.max(0,rg.halo.material.opacity-dt*.6):.18+.1*Math.sin(now/300+rg.x);
     if(rg.got){ rg.ring.material.color.lerp(new THREE.Color(0x555555),dt*2); rg.tw.visible=false; } }
