@@ -421,6 +421,9 @@ const COURSES=[
  {id:"cka",name:"Chief Kitsap Academy",city:"Poulsbo",county:"Kitsap",holes:9,ft:1984,fol:"sparse",hills:2,lat:47.73,lon:-122.62,blurb:"Short nine, low hills, few trees"},
  {id:"horseshoe",name:"Horseshoe Lake · Lakeside",city:"Port Orchard",county:"Kitsap",holes:18,ft:9055,fol:"golf",hills:3,water:true,lat:47.4056,lon:-122.6728,blurb:"Long holes on a ball golf course, with water"},
  {id:"hjc",name:"HJ Carroll Park",city:"Chimacum",county:"Jefferson",holes:9,ft:2261,fol:"mixed",hills:1.5,lat:48.0188,lon:-122.7761,blurb:"Beginner-friendly nine"},
+ {id:"ftsteil-nw",name:"Fort Steilacoom NW",city:"Lakewood",county:"Pierce",holes:18,ft:6252,fol:"mixed",hills:1.6,lat:47.1833,lon:-122.5628,open:true,
+   blurb:"Est. 1986, home of the Fort Steilacoom Open: tight lines through big old-growth firs mixed with open holes, some OB, slight slope",
+   custom:{1:{elev:-6},2:{fol:"corridor"},3:{fol:"corridor"},5:{fol:"woodsy"},6:{fol:"corridor"},8:{fol:"corridor"},10:{fol:"woodsy"},11:{fol:"corridor"},13:{fol:"corridor"},15:{fol:"woodsy"},16:{fol:"corridor"}}},   // hole 1: the downhill shot from by the road
  {id:"rainshadow",name:"Rainshadow Disc Golf Park",city:"Sequim",county:"Clallam",holes:18,ft:4988,fol:"mixed",hills:4,lat:48.0457,lon:-122.9843,blurb:"Built just for disc golf: half hills, mixed woods, misses run on slopes"},
  {id:"camas",name:"Camas Prairie",city:"Port Townsend",county:"Jefferson",holes:18,ft:4500,fol:"open",hills:1,lat:48.1164,lon:-122.7747,est:true,blurb:"Open prairie along a 9-hole golf course"},
 ];
@@ -1826,10 +1829,10 @@ function renderStart(){
     b.className="opt holopt"+(G.course===c?" on":"");
     b.innerHTML=`<b></b><span></span><div><span class="tag">${c.icon} holiday</span>${inS?'<span class="tag insea">in season</span>':""}${c.night?'<span class="tag">🌙 night</span>':""}<span class="tag">${c.holes} holes</span>${best!=null?`<span class="tag">best ${best>0?"+"+best:best===0?"E":best}</span>`:""}</div>`;
     b.querySelector("b").textContent=c.name; b.querySelector("span").textContent=c.blurb; b.onclick=()=>{ G.course=c; renderStart(); }; oc.appendChild(b); }); }
-  ["Kitsap","Jefferson","Clallam"].forEach(cty=>{
+  ["Kitsap","Pierce","Jefferson","Clallam"].forEach(cty=>{
     COURSES.filter(c=>c.county===cty).forEach(c=>{
       const best=store.get(`dg-best-${c.id}-${G.player}`);
-      const P=prog(), locked=!P.unlocked.includes(c.id);
+      const P=prog(), locked=!c.open&&!P.unlocked.includes(c.id);
       const b=document.createElement("button"); b.className="opt"+(G.course===c?" on":"")+(locked?" locked":"");
       b.innerHTML=`<b></b><span></span><div><span class="tag">${c.county}</span><span class="tag">${c.holes} holes</span><span class="tag">${c.est?"~":""}${c.ft.toLocaleString()} ft</span>${best!=null?`<span class="tag">best ${best>0?"+"+best:best===0?"E":best}</span>`:""}</div>`;
       b.querySelector("b").textContent=c.name; b.querySelector("span").textContent=`${c.city} · ${c.blurb}`;
