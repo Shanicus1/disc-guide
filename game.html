@@ -221,6 +221,8 @@
   .pk-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0} .pk{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 9px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);text-align:left}
   .pk.on{border-color:#7fe3ff;background:rgba(127,227,255,.16)} .pk i{width:14px;height:14px;border-radius:50%;flex:none} .pk b{display:block;font-size:.84rem} .pk span{font-size:.68rem;color:var(--muted)} .pk .ck{margin-left:auto;font-weight:900;color:#7fe3ff}
   .pk .gl{margin-left:auto;font-size:1rem;opacity:.28;filter:grayscale(1);padding:4px} .pk .gl.on{opacity:1;filter:none;text-shadow:0 0 8px #ffe27a} .pk .gl+.ck{margin-left:4px}
+  .si.fest small{display:block;font-size:.66rem;color:#ffe9a3;margin-top:2px}
+  #festhud{position:absolute;right:10px;top:calc(max(10px,env(safe-area-inset-top)) + 190px);padding:4px 9px;font-weight:900;font-size:.78rem;pointer-events:none}
   .pk-bar{display:flex;align-items:center;gap:8px;position:sticky;top:0;padding:6px 0;background:inherit} .pk-bar b{font-size:1rem} .pk-bar button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-weight:800}
   .pk-bar .go{margin-left:auto;background:#7fe3ff;color:#06222b;border-color:#7fe3ff} #pk-msg{font-size:.76rem;color:#ffb27a;min-height:1.1em}
   #modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px} #modes .wide{grid-column:1/-1;border-color:#ffd23f88;background:linear-gradient(180deg,rgba(255,210,63,.18),rgba(255,210,63,.05))}
@@ -289,7 +291,7 @@
   <div id="hud">
     <div id="hole-box" class="glass"><div class="c" id="h-course">West Sound Disc Golf</div><div class="h" id="h-hole">Hole 1 · Par 3</div><div class="d" id="h-dist"><b>—</b> to pin</div></div>
     <div class="spacer"></div>
-    <div id="mpboard" class="glass" hidden></div>
+    <div id="mpboard" class="glass" hidden></div><div id="festhud" class="glass" hidden></div>
     <div id="wx" class="glass">
       <svg viewBox="-20 -20 40 40" aria-label="Wind direction relative to your aim"><circle r="18" fill="none" stroke="rgba(255,255,255,.25)"/><g id="wx-arrow"><path d="M0,-13 L6,4 L0,0 L-6,4 Z" fill="#9fd3ff"/><line x1="0" y1="0" x2="0" y2="12" stroke="#9fd3ff" stroke-width="2"/></g></svg>
       <div class="t"><b id="wx-wind">— mph</b><br><span id="wx-sky">—</span></div>
@@ -443,6 +445,17 @@ const ACH={ // id: [title, how]
  trees:["Tree Hugger","Hit five trees in one round"], slayer:["Giant Slayer","Beat a PRO opponent over a round"], rain:["Weatherproof","Finish a round in heavy rain"],
  explorer:["Explorer","Play five different courses"], daily:["Daily Grinder","Complete three daily challenges"], champ:["Champion","Win a tournament"],
  roller:["Rollin'","Get a birdie on a hole where you threw a roller"]};
+/* festival discs: holiday special editions bought with festival points (🎁) from the sky rings. [name,speed,glide,turn,fade,colour,price,trait,blurb] */
+const FEST_SHOP=[
+ ["Candy Cane",2,4,0,1,"#e8303a",60,"putt","Sweet spot: putting green zone counts 30% wider"],
+ ["Frosty",5,5,-1,1,"#9fe6ff",80,"skip","Ice skipper: skips about twice as far"],
+ ["Sleigh Bell",7,5,0,2,"#d4a017",100,"wind","Steady as a sleigh: wind pushes it half as much"],
+ ["Rudolph",11,5,-1,2,"#c81e2a",140,"night","Red-nosed: always glows, and flies about 6% faster at night"],
+ ["Jack-o'-Lantern",8,5,-2,1,"#ff7a1a",110,"glow","Always lit: glows in the dark from the moment you pick it up"],
+ ["Phantom",12,6,-3,2,"#cfd6ff",160,"ghost","Ghost disc: slips through leaves and branches without slowing"],
+ ["Midnight",5,4,0,1,"#2a2f7a",120,"sparkle","Firework trail: every sky ring is worth double"]];
+const traitOf=d=>d&&d[7]||null;
+function festPts(){ return prog().fest||0; }
 function prog(){ const k="dg-prog-"+G.player; let p=store.get(k);
   if(!p){ p={coins:100,xp:0,owned:[],ach:{},unlocked:[],played:[],dailyDone:null,dailyCount:0,tour:null};
     COURSES.forEach((c,i)=>{ if(i<4||store.get(`dg-best-${c.id}-${G.player}`)!=null) p.unlocked.push(c.id); }); store.set(k,p); }
@@ -501,7 +514,7 @@ const holeGroup=new THREE.Group(); scene.add(holeGroup);
 const DISC_R=.106, REST=.1;   // a resting disc sits this far above the ground, clear of the painted fairway
 // glow-in-the-dark: a per-disc setting, saved on this device for each player
 function glowMap(){ const v=store.get("dg-glow"); return v&&typeof v==="object"?v:{}; }
-function isGlow(name,pl){ const m=glowMap()[pl||G.player]||{}; return !!m[name]; }
+function isGlow(name,pl){ const f=FEST_SHOP.find(d=>d[0]===name); if(f&&(f[7]==="glow"||f[7]==="night")) return true; const m=glowMap()[pl||G.player]||{}; return !!m[name]; }
 function setGlow(name,on,pl){ const all=glowMap(), k=pl||G.player; all[k]={...(all[k]||{}),[name]:on}; if(!on) delete all[k][name]; store.set("dg-glow",all); }
 function discMesh(d,glow){
   const s=d[1], h=.05+(d[2]-4)*.006, w=s<=3?.10:s<=6?.13:s<=9?.18:.22, dep=s<=3?.16:s<=6?.13:s<=9?.11:.10;
@@ -744,13 +757,13 @@ const LOOKS={
   enchanted:{fair:0x4f9c72,rough:0x2e6c5c,forest:0x2a3d4c,sky:[0xbdb4e6,0x5656aa],fog:[0xaaa2d4,30,180],grass:[0x5fb08a,.3],tree:[0x2f5a6a,.25]}};
 /* holiday maps: fixed layouts (so they have leaderboards), with seasonal looks and landmarks */
 const HOLIDAYS=[
-  {id:"hol-xmas",name:"Evergreen Tree Farm",city:"Christmas",county:"Holiday",holes:9,ft:2350,fol:"farm",hills:1.4,season:"snow",farm:true,falling:true,lights:true,open:true,months:[11,12],icon:"🎄",
+  {id:"hol-xmas",xdeco:true,name:"Evergreen Tree Farm",city:"Christmas",county:"Holiday",holes:9,ft:2350,fol:"farm",hills:1.4,season:"snow",farm:true,falling:true,lights:true,open:true,months:[11,12],icon:"🎄",
    blurb:"Snowy Christmas tree farm: rows of firs strung with lights, snowmen and presents. Listen for TIMBER!",custom:{1:{marks:["presents","snowman"]},2:{marks:["snowman"]},4:{marks:["cabin"]},6:{marks:["snowman","presents"]},8:{marks:["shelter"]},9:{marks:["presents","snowman"]}}},
-  {id:"hol-glow",name:"Silent Night Glow",city:"Christmas · night",county:"Holiday",holes:9,ft:2500,fol:"farm",hills:2,season:"snow",night:true,farm:true,lights:true,lamps:true,open:true,months:[11,12,1],icon:"✨",
+  {id:"hol-glow",xdeco:true,name:"Silent Night Glow",city:"Christmas · night",county:"Holiday",holes:9,ft:2500,fol:"farm",hills:2,season:"snow",night:true,farm:true,lights:true,lamps:true,open:true,months:[11,12,1],icon:"✨",
    blurb:"A night round under the stars: glow-in-the-dark discs, lit trees and lamp-lined fairways",custom:{1:{marks:["snowman"]},3:{marks:["cabin"]},5:{marks:["presents"]},7:{marks:["snowman"]}}},
-  {id:"hol-halloween",name:"Hollow Grave Hills",city:"Halloween · night",county:"Holiday",holes:9,ft:2450,fol:"spooky",hills:3.5,season:"spooky",night:true,pumpkins:true,lamps:true,open:true,months:[9,10],icon:"🎃",
+  {id:"hol-halloween",ghosts:true,name:"Hollow Grave Hills",city:"Halloween · night",county:"Holiday",holes:9,ft:2450,fol:"spooky",hills:3.5,season:"spooky",night:true,pumpkins:true,lamps:true,open:true,months:[9,10],icon:"🎃",
    blurb:"Dead trees, gravestones and glowing jack-o'-lanterns in the purple fog. Glow discs recommended",custom:{1:{marks:["graves"]},2:{marks:["graves","logs"]},3:{marks:["cabin"]},4:{marks:["graves"]},5:{marks:["stones"]},6:{marks:["graves","graves"]},7:{marks:["logs"]},8:{marks:["graves"]},9:{marks:["graves","stones"]}}},
-  {id:"hol-newyear",name:"Midnight Countdown",city:"New Year's · night",county:"Holiday",holes:9,ft:2400,fol:"mixed",hills:2,season:"snow",night:true,lanterns:true,fireworks:true,open:true,months:[12,1],icon:"🎆",
+  {id:"hol-newyear",party:true,name:"Midnight Countdown",city:"New Year's · night",county:"Holiday",holes:9,ft:2400,fol:"mixed",hills:2,season:"snow",night:true,lanterns:true,fireworks:true,open:true,months:[12,1],icon:"🎆",
    blurb:"Ring in the new year: fireworks overhead, lantern-lined fairways and a light snowfall",custom:{1:{marks:["sign"]},3:{marks:["shelter"]},5:{marks:["sign"]},9:{marks:["sign"]}}}];
 const findCourse=id=>/^proc-\d+$/.test(id)?procCourse(+id.slice(5)):COURSES.find(x=>x.id===id)||HOLIDAYS.find(x=>x.id===id);
 function procNew(){ const sd=(Math.random()*4294967295)>>>0; store.set("dg-proc-seed",sd); return procCourse(sd); }
@@ -924,6 +937,7 @@ function buildHole(h){
   buildGroundCover({c:{...c,fol:hf},f,r,trees,groundY,dPath,halfW,pond,minX,maxX,minZ,maxZ,B,woods});
   LM.forEach(m=>buildMark(m,groundY,r,trees));
   const anims=[]; if(c.season||c.night) buildSeason({c,h,path,halfW,groundY,dPath:dPath0,B,trees,r,anims});
+  const rings=(c.season||c.night)?buildRings({path,halfW,groundY,r,c}):[];
   if(c.look) buildLook({c,h,path,halfW,groundY,dPath:dPath0,B,trees,r,anims,minX,maxX,minZ,maxZ,pond});
   if(creek) buildCreek(creek,baseY,groundY);
   // spatial grid for collisions
@@ -1014,7 +1028,7 @@ function buildHole(h){
     const sg=new THREE.Group(), board=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.05),[toon({color:0x4a3524}),toon({color:0x4a3524}),toon({color:0x4a3524}),toon({color:0x4a3524}),new THREE.MeshBasicMaterial({map:tx}),toon({color:0x4a3524})]);
     board.position.y=1.25; sg.add(board); for(const sx of [-.32,.32]){ const post=new THREE.Mesh(new THREE.BoxGeometry(.07,1.3,.07),toon({color:0x5b4130})); post.position.set(sx,.65,-.04); sg.add(post); }
     sg.position.set(-2.3,groundY(-2.3,-6.5),-6.5); sg.scale.setScalar(1.35); sg.rotation.y=.3; holeGroup.add(sg); }   // beside the tee pad, facing you as you line up
-  H={walls:BUILD.walls,slabs:BUILD.slabs,surfs:BUILD.surfs,anims,creek,creekD:creek?creekD:null,sock,h,path,basket,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,pen,aimLine,liftLine,bounds:{minX,maxX,minZ,maxZ},teeY,latOff,obD,obSide:h.ob,mando,
+  H={rings,walls:BUILD.walls,slabs:BUILD.slabs,surfs:BUILD.surfs,anims,creek,creekD:creek?creekD:null,sock,h,path,basket,B:{x:B[0],z:B[1],y:by},halfW,groundY,trees,near,pond,pondY,cloth,pen,aimLine,liftLine,bounds:{minX,maxX,minZ,maxZ},teeY,latOff,obD,obSide:h.ob,mando,
      meshes,fmeshes,faded:[],FMAX};
 }
 /* ===================== ground cover: grass, ferns, shrubs, roots, logs ===================== */
@@ -1392,9 +1406,52 @@ function buildSeason(o){ const {c,path,halfW,groundY,dPath,B,trees,r,anims}=o, n
     along(10,halfW+1,(x,z,dx,dz,sd,d)=>{ if(nearEnds(x,z,4)) return; const y=groundY(x,z), p=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,2.3,6),pm); p.position.set(x,y+1.15,z); holeGroup.add(p); obstacle(trees,x,z,y,.06,2.35,"wood");
       const col=cols[Math.floor(d/10)%cols.length], l=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.32,10),new THREE.MeshBasicMaterial({color:col,fog:false})); l.position.set(x,y+2.15,z); holeGroup.add(l);
       const gs=glowSprite(col,2.2,.6); gs.position.copy(l.position); holeGroup.add(gs); }); }
-  if(c.fireworks){ let next=1.5; anims.push(dt=>{ next-=dt; if(next>0) return; next=1.6+Math.random()*3.2; const t=Math.random(), i=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[i];
+  if(c.fireworks){ let next=1.5; anims.push(dt=>{ next-=dt; if(next>0) return; next=1+Math.random()*2.2; const t=Math.random(), i=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[i];
     const pal=[["#ffd23f","#ff7a1a","#fff"],["#7fe3ff","#ffffff","#c79bff"],["#ff3b6b","#ffd23f"],["#7fe38c","#ffffff","#ffd23f"]][Math.floor(Math.random()*4)];
     fireworks(new THREE.Vector3(a[0]+(Math.random()-.5)*40,groundY(a[0],a[1])+26+Math.random()*14,a[1]+(Math.random()-.5)*30),pal,120); }); }
+  const by0=groundY(B[0],B[1]);
+  // 6. Christmas: candy canes along the fairway, a giant decorated tree with a star, ornaments, and a wreath on the basket
+  if(c.xdeco){ const cv=document.createElement("canvas"); cv.width=32; cv.height=128; const g=cv.getContext("2d"); for(let y=0;y<128;y+=16){ g.fillStyle="#ffffff"; g.fillRect(0,y,32,8); g.fillStyle="#d81e2c"; g.fillRect(0,y+8,32,8); }
+    const ct=new THREE.CanvasTexture(cv); ct.wrapT=THREE.RepeatWrapping; ct.repeat.set(1,3); ct.encoding=THREE.sRGBEncoding; const cm=new THREE.MeshStandardMaterial({map:ct,roughness:.35,emissive:night?0x331010:0x000000});
+    along(12,halfW+.4,(x,z,dx,dz,sd)=>{ if(nearEnds(x,z,4)) return; const y=groundY(x,z), cg=new THREE.Group(); const st=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.6,10),cm); st.position.y=.8; cg.add(st);
+      const hk=new THREE.Mesh(new THREE.TorusGeometry(.22,.07,8,16,Math.PI),cm); hk.position.set(.22,1.6,0); cg.add(hk); cg.position.set(x,y,z); cg.rotation.y=Math.atan2(dx,dz)+(sd>0?0:Math.PI); holeGroup.add(cg); obstacle(trees,x,z,y,.1,1.8,"wood"); });
+    // the big tree beside the first stretch of fairway
+    const P0=path[0], P1=path[1], l=Math.hypot(P1[0]-P0[0],P1[1]-P0[1])||1, tx=P0[0]+(P1[0]-P0[0])/l*14+(-(P1[1]-P0[1])/l)*(halfW+5), tz=P0[1]+(P1[1]-P0[1])/l*14+((P1[0]-P0[0])/l)*(halfW+5), ty=groundY(tx,tz), big=new THREE.Group();
+    for(let k=0;k<5;k++){ const cn=new THREE.Mesh(new THREE.ConeGeometry(3.4-k*.6,2.4,12),toon({color:k%2?0x1d5a2a:0x22693a})); cn.position.y=1.4+k*1.5; cn.castShadow=true; big.add(cn); }
+    const om=new THREE.InstancedMesh(new THREE.SphereGeometry(.16,8,6),new THREE.MeshStandardMaterial({roughness:.2,metalness:.5,emissive:0x111111}),70), M=new THREE.Matrix4(), C=new THREE.Color(), OC=[0xd81e2c,0xffd23f,0x2f6ee8,0xd0d0e0,0xff6fd8];
+    for(let k=0;k<70;k++){ const hh=1.2+r()*7.2, rr=(1-(hh-1)/8.5)*3.1+.1, an=r()*6.283; M.makeTranslation(Math.cos(an)*rr,hh,Math.sin(an)*rr); om.setMatrixAt(k,M); om.setColorAt(k,C.set(OC[k%OC.length])); }
+    om.instanceColor.needsUpdate=true; big.add(om);
+    const star=new THREE.Mesh(new THREE.OctahedronGeometry(.55,0),new THREE.MeshBasicMaterial({color:0xffe066,fog:false})); star.position.y=9.6; star.scale.set(1,1.3,.4); big.add(star); const sg=glowSprite(0xffe066,4,.8); sg.position.y=9.6; big.add(sg);
+    const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.45,1.2,8),toon({color:0x5e3d22})); trunk.position.y=.4; big.add(trunk);
+    big.position.set(tx,ty,tz); holeGroup.add(big); obstacle(trees,tx,tz,ty,2.6,9,"soft"); anims.push(dt=>{ star.rotation.y+=dt*1.2; });
+    // wreath with a bow on the basket band
+    const wr=new THREE.Mesh(new THREE.TorusGeometry(.36,.07,8,24),toon({color:0x1f6a34})); wr.rotation.x=Math.PI/2; wr.position.set(B[0],by0+1.37,B[1]); holeGroup.add(wr);
+    const bow=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),toon({color:0xd81e2c})); bow.scale.set(2,1,.6); bow.position.set(B[0],by0+1.46,B[1]+.38); holeGroup.add(bow); }
+  // 7. Halloween: drifting ghosts, a witch hat on the basket, a bubbling cauldron by the tee
+  if(c.ghosts){ const gm=new THREE.MeshStandardMaterial({color:0xf4f4ff,transparent:true,opacity:.72,emissive:0x8888aa,emissiveIntensity:.6,side:THREE.DoubleSide}), eye=new THREE.MeshBasicMaterial({color:0x111111});
+    const prof=[[0,1.2],[.25,1.15],[.36,.95],[.4,.6],[.44,.2],[.52,0]].map(([x,y])=>new THREE.Vector2(x,y)), gg=new THREE.LatheGeometry(prof,14), ghosts=[];
+    for(let i=0;i<6;i++){ const t=(i+.5)/6, k=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[k], g=new THREE.Group(); g.add(new THREE.Mesh(gg,gm)); for(const ex of [-.12,.12]){ const e=new THREE.Mesh(new THREE.SphereGeometry(.05,6,4),eye); e.position.set(ex,.95,.33); g.add(e); }
+      g.add(glowSprite(0xb8b8ff,2.2,.25)); const bx=a[0]+(r()-.5)*halfW*2.4, bz=a[1]+(r()-.5)*8; g.position.set(bx,groundY(bx,bz)+2,bz); holeGroup.add(g); ghosts.push({g,bx,bz,ph:r()*6}); }
+    anims.push((dt,now)=>{ const t=now/1000; ghosts.forEach(q=>{ const x=q.bx+Math.sin(t*.3+q.ph)*4, z=q.bz+Math.cos(t*.23+q.ph)*3; q.g.position.set(x,groundY(x,z)+1.8+Math.sin(t*1.4+q.ph)*.5,z); q.g.rotation.y=t*.5+q.ph; }); });
+    const hat=new THREE.Group(), hm=toon({color:0x1a1424}); const brim=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.04,20),hm); hat.add(brim); const cone=new THREE.Mesh(new THREE.ConeGeometry(.3,.8,16),hm); cone.position.y=.42; cone.rotation.z=.18; hat.add(cone);
+    const band=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.08,16),toon({color:0x8a3fc0})); band.position.y=.08; hat.add(band); hat.position.set(B[0],by0+1.52,B[1]); holeGroup.add(hat);
+    const cx=-3, cz=2.5, cyy=groundY(cx,cz), caul=new THREE.Mesh(new THREE.SphereGeometry(.6,14,10,0,6.283,Math.PI*.3,Math.PI*.7),toon({color:0x222228})); caul.position.set(cx,cyy+.55,cz); holeGroup.add(caul);
+    const brew=new THREE.Mesh(new THREE.CircleGeometry(.5,16),new THREE.MeshBasicMaterial({color:0x7aff6a,fog:false})); brew.rotation.x=-Math.PI/2; brew.position.set(cx,cyy+.85,cz); holeGroup.add(brew);
+    const bg=glowSprite(0x7aff6a,2.6,.6); bg.position.set(cx,cyy+1.2,cz); holeGroup.add(bg); obstacle(trees,cx,cz,cyy,.65,1,"metal");
+    anims.push((dt,now)=>{ bg.material.opacity=.45+.25*Math.sin(now/180); }); }
+  // 8. New Year's: balloon bunches, drifting confetti, gold streamers and a party hat on the basket
+  if(c.party){ const bal=[]; const cols=[0xffd23f,0xe8e8f0,0xffb6d5,0x7fe3ff];
+    along(22,halfW+1.5,(x,z,dx,dz,sd,d)=>{ if(nearEnds(x,z,5)) return; const y=groundY(x,z), g=new THREE.Group(); for(let k=0;k<4;k++){ const b=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),new THREE.MeshStandardMaterial({color:cols[(k+Math.floor(d))%4],roughness:.2,metalness:.4,emissive:cols[(k+Math.floor(d))%4],emissiveIntensity:.25}));
+        b.scale.y=1.2; b.position.set((k%2-.5)*.5,2.4+Math.floor(k/2)*.5,(Math.floor(k/2)-.5)*.3); g.add(b); }
+      const str=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,2.2,3),new THREE.MeshBasicMaterial({color:0xdddddd})); str.position.y=1.2; g.add(str); g.position.set(x,y,z); holeGroup.add(g); bal.push({g,ph:Math.random()*6}); });
+    anims.push((dt,now)=>{ const t=now/1000; bal.forEach(q=>{ q.g.rotation.z=Math.sin(t*1.1+q.ph)*.08; q.g.rotation.x=Math.cos(t*.9+q.ph)*.06; }); });
+    const n=260, CP=new Float32Array(n*3), CC=new Float32Array(n*3), seed=[], C=new THREE.Color(), pal=[0xffd23f,0xff6fd8,0x7fe3ff,0xffffff,0x7fe38c];
+    for(let i=0;i<n;i++){ const t=Math.random(), k=Math.min(path.length-1,Math.floor(t*path.length)), a=path[k]; seed.push([a[0]+(Math.random()-.5)*30,a[1]+(Math.random()-.5)*20,Math.random()*14,Math.random()*6]); C.set(pal[i%5]); CC.set([C.r,C.g,C.b],i*3); }
+    const cg=new THREE.BufferGeometry(); cg.setAttribute("position",new THREE.BufferAttribute(CP,3)); cg.setAttribute("color",new THREE.BufferAttribute(CC,3));
+    const conf=new THREE.Points(cg,new THREE.PointsMaterial({size:.14,vertexColors:true,fog:false})); conf.frustumCulled=false; holeGroup.add(conf);
+    anims.push((dt,now)=>{ const t=now/1000; for(let i=0;i<n;i++){ const q=seed[i], y=14-((t*.9+q[2])%14); CP.set([q[0]+Math.sin(t+q[3])*.8,groundY(q[0],q[1])+y,q[1]+Math.cos(t*.8+q[3])*.8],i*3); } cg.attributes.position.needsUpdate=true; });
+    for(let k=0;k<8;k++){ const a=k/8*Math.PI*2, st=new THREE.Mesh(new THREE.BoxGeometry(.03,.9,.06),new THREE.MeshBasicMaterial({color:k%2?0xffd23f:0xe8e8f0})); st.position.set(B[0]+Math.cos(a)*.34,by0+.95,B[1]+Math.sin(a)*.34); holeGroup.add(st); }
+    const ph=new THREE.Mesh(new THREE.ConeGeometry(.22,.5,14),toon({color:0xffd23f})); ph.position.set(B[0],by0+1.72,B[1]); holeGroup.add(ph); const pp=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),toon({color:0xff6fd8})); pp.position.set(B[0],by0+1.99,B[1]); holeGroup.add(pp); }
   // 5. night: the basket gets a ring of lights so you can find it
   if(night){ const by=groundY(B[0],B[1]); for(let i=0;i<14;i++){ const a=i/14*Math.PI*2, b=new THREE.Mesh(new THREE.SphereGeometry(.035,6,4),new THREE.MeshBasicMaterial({color:c.season==="spooky"?0xff8a20:0x9fffe0,fog:false}));
       b.position.set(B[0]+Math.cos(a)*.31,by+1.37,B[1]+Math.sin(a)*.31); holeGroup.add(b); }
@@ -1461,6 +1518,28 @@ function buildLook(o){ const {c,path,halfW,groundY,dPath,B,trees,r,anims,minX,ma
     const fg=new THREE.BufferGeometry(); fg.setAttribute("position",new THREE.BufferAttribute(FP,3)); const fp=new THREE.Points(fg,new THREE.PointsMaterial({size:.35,map:glowTex(),color:0xd8ff7a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})); fp.frustumCulled=false; holeGroup.add(fp);
     anims.push((dt,now)=>{ const t=now/1000; for(let i=0;i<fN;i++){ const q=seed[i], x=q[0]+Math.sin(t*.4+q[2])*1.6, z=q[1]+Math.cos(t*.33+q[2]*1.3)*1.6; FP.set([x,groundY(x,z)+1+Math.sin(t*.9+q[2])*.6,z],i*3); } fg.attributes.position.needsUpdate=true; fp.material.opacity=.6+.4*Math.sin(t*2.3); }); }
 }
+/* sky rings: glowing hoops along the hole. Fly your disc through one for festival points */
+function buildRings(o){ const {path,halfW,groundY,r,c}=o, out=[], n=3+Math.floor(r()*2), cols={snow:[0xff4a5a,0x4aff8a,0xffd23f],spooky:[0xff8a20,0xb46cff,0x7aff6a]}[c.season]||[0xffd23f,0x7fe3ff,0xff6fd8];
+  for(let i=0;i<n;i++){ const t=(i+1)/(n+1)*.85+.05, k=Math.min(path.length-2,Math.floor(t*(path.length-1))), a=path[k], b=path[k+1], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, dx=(b[0]-a[0])/l, dz=(b[1]-a[1])/l, u=t*(path.length-1)-k;
+    const lat=(r()-.5)*halfW*1.1, x=lerp(a[0],b[0],u)+(-dz)*lat, z=lerp(a[1],b[1],u)+dx*lat, y=groundY(x,z)+3+r()*5, rad=1.6+r()*.6, col=cols[i%cols.length];
+    const g=new THREE.Group(); g.position.set(x,y,z); g.rotation.y=Math.atan2(dx,dz);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(rad,.11,10,40),new THREE.MeshBasicMaterial({color:col,fog:false})); g.add(ring);
+    const halo=new THREE.Mesh(new THREE.TorusGeometry(rad,.38,8,40),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); g.add(halo);
+    const P=[]; for(let q=0;q<10;q++){ const an=q/10*Math.PI*2; P.push(new THREE.Vector3(Math.cos(an)*rad,Math.sin(an)*rad,0)); }   // twinkles round the rim
+    const tw=new THREE.Points(new THREE.BufferGeometry().setFromPoints(P),new THREE.PointsMaterial({size:.5,map:glowTex(),color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); g.add(tw);
+    holeGroup.add(g); out.push({g,ring,halo,tw,x,y,z,rad,nx:dx,nz:dz,col,got:false}); }
+  return out; }
+// which rings a flight passes through, and when
+function ringHits(pts){ const hits=[]; if(!H||!H.rings) return hits; for(const rg of H.rings){ if(rg.got) continue;
+    for(let i=1;i<pts.length;i++){ const a=pts[i-1], b=pts[i], sa=(a.x-rg.x)*rg.nx+(a.z-rg.z)*rg.nz, sb=(b.x-rg.x)*rg.nx+(b.z-rg.z)*rg.nz; if(sa*sb>0||sa===sb) continue;
+      const f=sa/(sa-sb), x=lerp(a.x,b.x,f), y=lerp(a.y,b.y,f), z=lerp(a.z,b.z,f); if(Math.hypot(x-rg.x,y-rg.y,z-rg.z)<rg.rad-.05){ hits.push({rg,t:lerp(a.t,b.t,f)}); break; } } }
+  return hits; }
+function ringAward(rg,d){ if(rg.got) return; rg.got=true; const pts=10*(traitOf(d)==="sparkle"?2:1), P=prog(); P.fest=(P.fest||0)+pts;
+  const all=H.rings.every(x=>x.got), bonus=all?25:0; P.fest+=bonus; saveProg(P);
+  fireworks(new THREE.Vector3(rg.x,rg.y,rg.z),["#ffffff","#"+rg.col.toString(16).padStart(6,"0"),"#ffd23f"],60);
+  if(SND.ctx&&SND.on) [1046,1318,1568].forEach((f,i)=>tone(f,.18,.07,"triangle",i*.06));
+  toast(`🎁 +${pts}${bonus?` · all rings +${bonus}!`:""} <span>festival points</span>`,"gold"); updateFestHud(); }
+function updateFestHud(){ const el=$("festhud"); if(!el) return; const on=G.course&&(G.course.season||G.course.night); el.hidden=!on; if(on) el.textContent=`🎁 ${festPts()}`; }
 function buildCreek(cr,baseY,groundY){ const P=cr.pts, pos=[], idx=[], hw=cr.w*.5+.2;
   for(let i=0;i<P.length;i++){ const a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, nx=-(b[1]-a[1])/l, nz=(b[0]-a[0])/l;
     for(const sd of [-1,1]){ const x=P[i][0]+nx*hw*sd, z=P[i][1]+nz*hw*sd; pos.push(x,baseY(P[i][0],P[i][1])-.42,z); } if(i){ const k=i*2; idx.push(k-2,k-1,k, k-1,k+1,k); } }
@@ -1548,9 +1627,9 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
   let PH=null;
   if(style==="air"&&(opt.physics??G.physics)){
     const relDeg=clamp(rel,-1.8,1.8)*25+(opt.det?0:err*.8), aimP=th2*180/Math.PI;
-    const mph=DiscPhys.armMph((opt.arm||G.arm)*(runup?1.1:1))*Math.sqrt(clamp(power,.02,1.12));   // sqrt keeps carry close to proportional to power, so short shots work
+    const tr8=traitOf(d), mph=DiscPhys.armMph((opt.arm||G.arm)*(runup?1.1:1))*Math.sqrt(clamp(power,.02,1.12))*(tr8==="night"&&G.course&&G.course.night?1.06:1);   // sqrt keeps carry close to proportional to power, so short shots work
     const fp=DiscPhys.fly(d,{mph,spin:opt.spin??1,launch:opt.launch??(9+lf*7),nose:opt.nose??(-1+lf*3+(opt.det?0:err*.4)),hyzer:relDeg,dir,aim:aimP,wear:opt.wear||0,
-      wind:windAt,ground:(x,z)=>gY(lie.x+x,lie.z+z),y0:1.4,dt:opt.noTrees&&opt.det?.016:.008,drag:1+.06*G.wx.rain,lift:1-.05*G.wx.rain});
+      wind:traitOf(d)==="wind"?(t=>{ const w=windAt(t); return {x:w.x*.5,z:w.z*.5}; }):windAt,ground:(x,z)=>gY(lie.x+x,lie.z+z),y0:1.4,dt:opt.noTrees&&opt.det?.016:.008,drag:1+.06*G.wx.rain,lift:1-.05*G.wx.rain});
     const last=fp[fp.length-1]; T=Math.max(.3,last.t);
     PH=u=>{ const tt=u*T; let j=0; while(j<fp.length-1&&fp[j+1].t<tt) j++; const a=fp[j], b=fp[Math.min(fp.length-1,j+1)], f=b.t>a.t?clamp((tt-a.t)/(b.t-a.t),0,1):0;
       return {x:lerp(a.x,b.x,f),y:lerp(a.y,b.y,f)-g0,z:lerp(a.z,b.z,f),bank:lerp(a.bank,b.bank,f)}; };
@@ -1575,7 +1654,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
     else { dm={x:dm.x*.995,y:Math.min(dm.y,-.02)*1.01,z:dm.z*.995}; }   // past the model's end: carry on along the same glide path
     const c=Math.cos(phi), sn=Math.sin(phi);
     let dx=(dm.x*c-dm.z*sn)*k, dz=(dm.x*sn+dm.z*c)*k, dy=dm.y>0?dm.y*k:dm.y;
-    if(!PH){ const tw=windAt(i*dt), cr=tw.x*R2.x+tw.z*R2.z, al=tw.x*A2.x+tw.z*A2.z, slow=.55+.45*Math.min(u,1);
+    if(!PH){ const tw0=windAt(i*dt), wk=traitOf(d)==="wind"?.5:1, tw={x:tw0.x*wk,z:tw0.z*wk}, cr=tw.x*R2.x+tw.z*R2.z, al=tw.x*A2.x+tw.z*A2.z, slow=.55+.45*Math.min(u,1);
       dx+=(R2.x*cr*.2+A2.x*al*.05)*dt*slow; dz+=(R2.z*cr*.2+A2.z*al*.05)*dt*slow; }
     let nx=px+dx, ny=py+dy, nz=pz+dz;
     const t=pts[pts.length-1].t+dt;
@@ -1613,7 +1692,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
       result={type:"trunk",x:ex,z:ez,tree:tr,ti:t,mat,stuck}; break;
     }
     // canopy: needles and small branches nudge, slow and drop the disc (not the tree you're standing under, for the first few steps)
-    if(!opt.noTrees) for(const tr of nearT){ if(under.has(tr)&&Math.hypot(nx-tr.x,nz-tr.z)<tr.r+.6) continue;
+    if(!opt.noTrees&&traitOf(d)!=="ghost") for(const tr of nearT){ if(under.has(tr)&&Math.hypot(nx-tr.x,nz-tr.z)<tr.r+.6) continue;
       const depth=canopyDepth(tr,nx,ny,nz); if(!depth) continue;
       const esc=clamp(Math.hypot(nx-lie.x,nz-lie.z)/9,.35,1);      // the first few metres out of the woods: you can thread a punch shot through
       phi+=(r()-.5)*.08*(.35+depth)*esc; k*=1-.011*(.5+depth)*esc; ny-=.025*depth*esc; brushed++;
@@ -1639,7 +1718,7 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
     // it kicks toward its low edge (a hyzer skips left for a backhand), and slope steals or adds a bit
     { const vh=Math.hypot(result.vx,result.vz), gs=(gY(sx+Math.sin(head)*.5,sz+Math.cos(head)*.5)-gY(sx,sz))/.5,
         ang=Math.atan2(Math.max(0,-(result.vy||0))+gs*vh,vh)*180/Math.PI;
-      if(style==="air"&&vh>1e-4&&ang<20&&!(h.pond&&Math.hypot(sx-h.pond.x,sz-h.pond.z)<h.pond.r+1)){ const sk=(20-Math.max(0,ang))/20, lb=clamp((pts[pts.length-1].pb||0),-1,1), hops=sk>.55?2:1;
+      if(style==="air"&&vh>1e-4&&ang<20&&!(h.pond&&Math.hypot(sx-h.pond.x,sz-h.pond.z)<h.pond.r+1)){ const sk=(20-Math.max(0,ang))/20*(traitOf(d)==="skip"?1.8:1), lb=clamp((pts[pts.length-1].pb||0),-1,1), hops=sk>.55?2:1;
         for(let hp=0;hp<hops;hp++){ const L=vS*(.16+.6*sk)*(hp?.45:1)*(1-.35*G.wx.rain), Hh=(.1+.55*sk)*(hp?.45:1), T=clamp(L/Math.max(vS,1)*1.15,.15,.95);
           head+=lb*.32*sk; const x0=sx, z0=sz; let stop=false;
           for(let i2=1;i2<=12;i2++){ const f=i2/12, nx=x0+Math.sin(head)*L*f, nz=z0+Math.cos(head)*L*f; if(blocked(nx,nz)){ stop=true; break; }
@@ -1688,7 +1767,8 @@ function bag(){ const full=fullBag(), cid=G.course&&G.course.id, key=G.player+"|
   if(packMemo&&packMemo.key===key) return packMemo.list;
   const names=packNames(G.player,cid); let sel=names?full.filter(d=>names.includes(d[0])):[]; if(!sel.length) sel=autoPack(full);
   packMemo={key,list:sel.slice(0,PACK_MAX),auto:!names}; return packMemo.list; }
-function fullBag(){ const own=prog().owned; return [...BAGS[G.player].discs,...SHOP.filter(d=>own.includes(d[0])).map(d=>d.slice(0,6)).filter(d=>!BAGS[G.player].discs.some(b=>b[0]===d[0]))]; }
+function fullBag(){ const own=prog().owned; return [...BAGS[G.player].discs,...SHOP.filter(d=>own.includes(d[0])).map(d=>d.slice(0,6)).filter(d=>!BAGS[G.player].discs.some(b=>b[0]===d[0])),
+  ...FEST_SHOP.filter(d=>own.includes(d[0])).map(d=>[d[0],d[1],d[2],d[3],d[4],d[5],null,d[7]])]; }
 /* players: a search box instead of one long list. Shows your pick plus recent players when empty, matches as you type */
 function renderPlayers(){ const op=$("opt-player"), q=($("p-q").value||"").trim().toLowerCase(), all=Object.keys(BAGS), recent=store.get("dg-recent-players")||[];
   const label=n=>n==="Guest"?"Guest (3-disc starter)":n+"'s bag", score=n=>{ const l=n.toLowerCase(); return l.startsWith(q)?0:l.split(/\s+/).some(w=>w.startsWith(q))?1:l.includes(q)?2:9; };
@@ -1805,11 +1885,18 @@ function lbErr(e){ const m=String((e&&(e.message||e.details))||e), c=e&&e.code;
 function confirmBox(t){ try{ return window.confirm(t); }catch(e){ return true; } }
 function openPanel(title,html){ $("panel-t").textContent=title; $("panel-b").innerHTML=html; $("panel").hidden=false; }
 $("panel-x").onclick=()=>{ $("panel").hidden=true; renderStart(); };
-$("m-shop").onclick=()=>{ const draw=()=>{ const P=prog(), mine=BAGS[G.player].discs.map(d=>d[0]);
-    openPanel(`Disc shop · 🪙 ${P.coins}`,`<p>Buy extra molds; they join ${G.player==="Guest"?"the guest":G.player+"'s"} bag for every round.</p><div class="shop">`+SHOP.map(d=>{ const own=P.owned.includes(d[0])||mine.includes(d[0]);
+$("m-shop").onclick=()=>{ let tab="coins"; const draw=()=>{ const P=prog(), mine=BAGS[G.player].discs.map(d=>d[0]);
+    if(tab==="fest"){ openPanel(`Festival discs · 🎁 ${P.fest||0}`,`<div class="lbtabs"><button data-tab="coins">🪙 Disc shop</button><button data-tab="fest" class="on">🎁 Festival</button></div>
+      <p>Holiday special editions with their own traits. Earn 🎁 by flying your disc through the sky rings on holiday maps.</p><div class="shop">`+FEST_SHOP.map(d=>{ const own=P.owned.includes(d[0]);
+        return `<div class="si fest"><i style="background:${d[5]};box-shadow:0 0 10px ${d[5]}"></i><div><b>${d[0]}</b><span>${d[1]} | ${d[2]} | ${d[3]} | ${d[4]}</span><small>✨ ${d[8]}</small></div>${own?`<em>In bag</em>`:`<button data-f="${d[0]}" ${(P.fest||0)<d[6]?"disabled":""}>${d[6]} 🎁</button>`}</div>`; }).join("")+`</div>`);
+      $("panel-b").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; draw(); });
+      $("panel-b").querySelectorAll("button[data-f]").forEach(b=>b.onclick=()=>{ const P2=prog(), d=FEST_SHOP.find(x=>x[0]===b.dataset.f); if((P2.fest||0)<d[6]) return;
+        P2.fest-=d[6]; P2.owned.push(d[0]); saveProg(P2); toast(`<b>${d[0]}</b> <span>joined your bag ✨</span>`,"gold"); draw(); }); return; }
+    openPanel(`Disc shop · 🪙 ${P.coins}`,`<div class="lbtabs"><button data-tab="coins" class="on">🪙 Disc shop</button><button data-tab="fest">🎁 Festival (${P.fest||0})</button></div><p>Buy extra molds; they join ${G.player==="Guest"?"the guest":G.player+"'s"} bag for every round.</p><div class="shop">`+SHOP.map(d=>{ const own=P.owned.includes(d[0])||mine.includes(d[0]);
       return `<div class="si"><i style="background:${d[5]}"></i><div><b>${d[0]}</b><span>${d[1]} | ${d[2]} | ${d[3]} | ${d[4]}</span></div>${own?`<em>In bag</em>`:`<button data-d="${d[0]}" ${P.coins<d[6]?"disabled":""}>${d[6]} 🪙</button>`}</div>`; }).join("")+`</div>`);
     $("panel-b").querySelectorAll("button[data-d]").forEach(b=>b.onclick=()=>{ const P2=prog(), d=SHOP.find(x=>x[0]===b.dataset.d); if(P2.coins<d[6]) return;
-      P2.coins-=d[6]; P2.owned.push(d[0]); saveProg(P2); toast(`<b>${d[0]}</b> <span>added to your bag</span>`); draw(); }); }; draw(); };
+      P2.coins-=d[6]; P2.owned.push(d[0]); saveProg(P2); toast(`<b>${d[0]}</b> <span>added to your bag</span>`); draw(); });
+    $("panel-b").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; draw(); }); }; draw(); };
 $("m-ach").onclick=()=>{ const P=prog(); openPanel(`Achievements · ${Object.keys(P.ach).length}/${Object.keys(ACH).length}`,
   `<div class="achs">`+Object.entries(ACH).map(([k,[t,h]])=>`<div class="ai ${P.ach[k]?"got":""}"><b>${P.ach[k]?"🏅":"🔒"} ${t}</b><span>${h}</span></div>`).join("")+`</div>`); };
 
@@ -1975,6 +2062,7 @@ function startHole(){
   avatar.visible=false; aiAvatar.visible=false; G.lie={x:0,z:0}; G.stepOrigin=null; G.mandoDone=false; ghost.visible=false; G.aim=aimToPin(); G.loft=0; G.strokesHole=0; G.disc=defaultDisc("drive"); renderDiscs(); setDiscObj(); placeDiscAtLie();
   aiResetHole(); updateHud(); drawMini();
   if(MP.started){ mpClearScene(); mpState(); mpMarks(); }
+  updateFestHud();
   flyover();
 }
 function aimToPin(){ return Math.atan2(H.B.x-G.lie.x,-(H.B.z-G.lie.z))*180/Math.PI; }
@@ -2554,7 +2642,7 @@ function doThrow(power){ G.forcePutt=false; $("puttsw").hidden=true;
   W=null; $("throw").disabled=true; G.state="flight";
   const d=bag()[G.disc]; const sim=simulate(d,power,G.aim,G.rel,G.dir,{style:G.style});
   Object.assign(discObj.userData,{bank:G.relDeg*G.dir*Math.PI/180,pitch:.12+G.loft*.18,lp:null,sv:12,yaw:null});
-  fl={sim,d,t:0,trail:[],style:G.style,power,ft:distPinFt(),from:{...G.lie},rel:G.relDeg,dir:G.dir}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole;
+  fl={sim,d,t:0,trail:[],style:G.style,power,ft:distPinFt(),from:{...G.lie},rel:G.relDeg,dir:G.dir,rings:ringHits(sim.pts)}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole;
   if(MP.started){ const P=sim.pts, st=Math.max(1,Math.ceil(P.length/80)), out=P.filter((q,i)=>i%st===0||i===P.length-1).map(q=>[+q.x.toFixed(2),+q.y.toFixed(2),+q.z.toFixed(2),+q.t.toFixed(2)]); mpSend({t:"throw",hole:G.hi,pts:out,disc:d[0],from:MP.me.id}); } sfx.whoosh(clamp(power,.4,1.1));
   const pct=Math.round(power*100); say(`${pct}%`,G.style==="air"?`${d[0]} · ${relText().toLowerCase()} ${G.dir>0?"backhand":"forehand"}`:`${d[0]} · ${G.style} ${G.dir>0?"backhand":"forehand"}`,900);
 }
@@ -2562,7 +2650,7 @@ function doPutt(made,dft){ const pw=meter.v, dname=bag()[G.disc][0]; G.lastPuttF
   $("throw").disabled=true; G.state="puttanim"; G.strokesHole++; G.strokes[G.hi]=G.strokesHole;
   // putting is read off the meter: inside the green zone it's a good putt (most go in, misses are spit-outs near the pole);
   // outside it the error is distance along the line (short or long), with only a little sideways drift
-  const dm=dft*FT, z=meter.zone||[.4,.6], zc=(z[0]+z[1])/2, half=Math.max(.02,(z[1]-z[0])/2), e=dft<=5?0:(pw-zc)/half, ae=Math.abs(e);
+  const dm=dft*FT, z=meter.zone||[.4,.6], zc=(z[0]+z[1])/2, half=Math.max(.02,(z[1]-z[0])/2)*(traitOf(bag()[G.disc])==="putt"?1.3:1), e=dft<=5?0:(pw-zc)/half, ae=Math.abs(e);
   let p=ae<=1?clamp(.995-Math.max(0,dm-4.5)*.012-G.wx.mph*.002-G.wx.rain*.02-ae*.04,.6,.995):Math.max(0,(dm<4.6?.65:.25)-(ae-1)*(dm<4.6?.35:.5));   // inside 15 ft the zone is near automatic, and near-misses of the zone can still drop
   if(dft<=5) p=.995;
   const ok=p>=.5; if(G.round) G.round.putts.push({ft:dft,ok}); if(ok&&G.round) G.round.longPutt=Math.max(G.round.longPutt||0,dft);
@@ -2982,6 +3070,7 @@ function frame(now){
     if(!fl.uiOff){ fl.uiOff=true; $("grip").classList.remove("on"); $("pullsvg").innerHTML=""; }   // clear the aiming overlays so nothing sits over the disc
     const R0=fl.sim.result, sinking=R0.type==="chains"&&R0.ti!=null&&fl.t>=R0.ti-.45;
     fl.t+=sinking?dt*.45:dt; const pts=fl.sim.pts, T=fl.sim.T;
+    if(fl.rings&&fl.rings.length) fl.rings=fl.rings.filter(h=>{ if(fl.t>=h.t){ ringAward(h.rg,fl.d); return false; } return true; });
     let i=pts.findIndex(p=>p.t>=fl.t); if(i<0) i=pts.length-1;
     const p=pts[i], q=pts[Math.max(0,i-1)], u=p.t>q.t?clamp((fl.t-q.t)/(p.t-q.t),0,1):1;
     const pos=new THREE.Vector3(lerp(q.x,p.x,u),lerp(q.y,p.y,u),lerp(q.z,p.z,u));
@@ -3059,6 +3148,8 @@ function frame(now){
     const gy=H.groundY(G.lie.x,G.lie.z); sun.position.set(G.lie.x+8,gy+20,G.lie.z+6); sun.target.position.set(G.lie.x,gy,G.lie.z);
   }
   ambientStep(dt,now); if(H&&H.anims) for(const f of H.anims) f(dt,now);
+  if(H&&H.rings) for(const rg of H.rings){ rg.g.rotation.z+=dt*.6; rg.halo.material.opacity=rg.got?Math.max(0,rg.halo.material.opacity-dt*.6):.18+.1*Math.sin(now/300+rg.x);
+    if(rg.got){ rg.ring.material.color.lerp(new THREE.Color(0x555555),dt*2); rg.tw.visible=false; } }
   if(stars.visible){ stars.position.copy(camera.position); moon.position.set(camera.position.x-110,camera.position.y+140,camera.position.z-210); }
   outline.visible=false;
   { const aiming=G.state==="aim"||G.state==="putt"||G.state==="meter"||G.state==="puttmeter"||G.state==="windup";
