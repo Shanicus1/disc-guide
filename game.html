@@ -199,6 +199,9 @@
   .overlay h1{font-size:clamp(28px,7vw,42px);line-height:1.05;margin:6px 0 4px;letter-spacing:-.01em}
   .overlay h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--moss);margin:20px 0 8px}
   .overlay p{color:var(--muted);margin:0 0 10px}
+  #psearch{position:relative;margin-bottom:8px} #p-q{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:1rem;padding:0 84px 0 38px}
+  #psearch::before{content:"🔍";position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:.9rem;opacity:.7} #p-count{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.72rem;color:var(--muted)}
+  #opt-player .opt.on{order:-1} #opt-player .more{grid-column:1/-1;font-size:.76rem;color:var(--muted);padding:2px 4px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
   .opt{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:12px;padding:10px 12px;text-align:left;min-height:44px}
   .opt.on{border-color:var(--orange);background:rgba(255,122,26,.14)}
@@ -352,6 +355,7 @@
       <h1>West Sound Disc Golf</h1>
       <p>A just-for-fun round on courses around Kitsap, Jefferson and Clallam County. Throw your own bag, read the wind, and dodge a lot of fir trees.</p>
       <h2>Player</h2>
+      <div id="psearch"><input id="p-q" type="search" placeholder="Search players" autocomplete="off" aria-label="Search players"><span id="p-count"></span></div>
       <div class="grid" id="opt-player"></div>
       <div id="profile" class="glass"></div>
       <div id="modes"><button id="m-shop">🛒 Disc shop</button><button id="m-ach">🏅 Achievements</button><button id="m-daily">📅 Daily challenge</button><button id="m-tour">🏆 Tournaments</button><button id="m-lb" class="wide">📊 Leaderboard</button><button id="m-mp" class="wide mpb">👥 Play with friends</button></div>
@@ -1318,11 +1322,23 @@ function bag(){ const full=fullBag(), cid=G.course&&G.course.id, key=G.player+"|
   const names=packNames(G.player,cid); let sel=names?full.filter(d=>names.includes(d[0])):[]; if(!sel.length) sel=autoPack(full);
   packMemo={key,list:sel.slice(0,PACK_MAX),auto:!names}; return packMemo.list; }
 function fullBag(){ const own=prog().owned; return [...BAGS[G.player].discs,...SHOP.filter(d=>own.includes(d[0])).map(d=>d.slice(0,6)).filter(d=>!BAGS[G.player].discs.some(b=>b[0]===d[0]))]; }
+/* players: a search box instead of one long list. Shows your pick plus recent players when empty, matches as you type */
+function renderPlayers(){ const op=$("opt-player"), q=($("p-q").value||"").trim().toLowerCase(), all=Object.keys(BAGS), recent=store.get("dg-recent-players")||[];
+  const label=n=>n==="Guest"?"Guest (3-disc starter)":n+"'s bag", score=n=>{ const l=n.toLowerCase(); return l.startsWith(q)?0:l.split(/\s+/).some(w=>w.startsWith(q))?1:l.includes(q)?2:9; };
+  let list;
+  if(q) list=all.filter(n=>score(n)<9).sort((a,b)=>score(a)-score(b)||a.localeCompare(b));
+  else { const pinned=[G.player,...recent,"Shane","Tyler","Guest"].filter((n,i,a)=>BAGS[n]&&a.indexOf(n)===i); list=pinned.slice(0,6); }
+  const LIM=8, shown=list.slice(0,LIM); op.innerHTML="";
+  shown.forEach(n=>{ const b=document.createElement("button"); b.className="opt"+(G.player===n?" on":""); const c=((BAGS[n].discs||[])[0]||[])[5]||"#7fe3ff";
+    b.innerHTML=`<b><i style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:${c}"></i><span class="nm"></span></b><span>${BAGS[n].discs.length} disc${BAGS[n].discs.length===1?"":"s"}${BAGS[n].id?" · account":""}</span>`; b.querySelector(".nm").textContent=label(n);
+    b.onclick=()=>{ G.player=n; const saved=store.get("dg-arm-"+n); G.arm=saved||BAGS[n].arm; store.set("dg-recent-players",[n,...recent.filter(x=>x!==n)].slice(0,6)); $("p-q").value=""; renderStart(); }; op.appendChild(b); });
+  if(q&&!list.length) op.innerHTML=`<div class="more">No players match “${String(q).replace(/[&<>"]/g,"")}”.</div>`;
+  else if(list.length>LIM) op.insertAdjacentHTML("beforeend",`<div class="more">${list.length-LIM} more: keep typing to narrow it down.</div>`);
+  else if(!q&&all.length>list.length) op.insertAdjacentHTML("beforeend",`<div class="more">Type a name to find any of the ${all.length} players.</div>`);
+  $("p-count").textContent=`${all.length} players`; }
+$("p-q").addEventListener("input",renderPlayers);
 function renderStart(){
-  const op=$("opt-player"); op.innerHTML="";
-  Object.keys(BAGS).forEach(n=>{ const b=document.createElement("button"); b.className="opt"+(G.player===n?" on":"");
-    b.innerHTML=`<b></b><span>${BAGS[n].discs.length} discs</span>`; b.querySelector("b").textContent=n==="Guest"?"Guest (3-disc starter)":n+"'s bag";
-    b.onclick=()=>{G.player=n; const saved=store.get("dg-arm-"+n); G.arm=saved||BAGS[n].arm; renderStart();}; op.appendChild(b); });
+  renderPlayers();
   $("arm").value=G.arm; $("arm-v").textContent=G.arm+" ft";
   { const pk=bag(), full=fullBag(), esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
     $("pack").innerHTML=`<span style="font-size:1.4rem">🎒</span><span>Pack-out for ${esc(G.course.name)}<small>${pk.length} of ${full.length} discs${packMemo&&packMemo.auto?" · auto pick, tap to choose":" · tap to change"}</small></span><span class="dots">${pk.map(d=>`<i style="background:${esc(d[5]||"#888")}"></i>`).join("")}</span>`; }
