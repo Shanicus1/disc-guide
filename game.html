@@ -252,7 +252,13 @@
   .totals b{font-size:1.6rem;color:var(--orange)}
   a.back{color:var(--muted);font-size:.85rem;text-decoration:none}
   /* compact play screen: smaller chrome so more of the course shows */
-  #replay{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 206px);padding:4px 12px;opacity:.92} #replay-rel svg{width:44px;height:28px}
+  #modes .mpb{border-color:#7fe3ff88;background:rgba(127,227,255,.12)}
+  #mpboard{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 50px);padding:4px 8px;font-size:.66rem;line-height:1.35;min-width:120px;pointer-events:none}
+  #mpboard div{display:flex;gap:6px;align-items:center;white-space:nowrap} #mpboard i{width:8px;height:8px;border-radius:50%;flex:none} #mpboard b{flex:1;font-weight:800;overflow:hidden;text-overflow:ellipsis;max-width:7em} #mpboard span{font-variant-numeric:tabular-nums;font-weight:800} #mpboard em{font-style:normal;color:var(--muted);min-width:2.2em;text-align:right}
+  .mp-code{font-size:2.4rem;font-weight:900;letter-spacing:.3em;text-align:center;padding:10px;border-radius:14px;background:rgba(127,227,255,.12);border:1px dashed #7fe3ff;margin:8px 0}
+  .mp-row{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid var(--line)} .mp-row i{width:12px;height:12px;border-radius:50%} .mp-in{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-size:1.4rem;font-weight:900;letter-spacing:.3em;text-align:center;text-transform:uppercase}
+  #card-mp table{width:100%} #card-mp td{padding:4px} #card-mp tr.me{background:rgba(127,227,255,.14)}
+  #replay{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 206px);padding:4px 12px} #replay.on{opacity:.94} #replay-rel svg{width:44px;height:28px}
   #hole-box{padding:5px 9px} #hole-box .c{font-size:.62rem} #hole-box .h{font-size:.95rem} #hole-box .d{font-size:.74rem} #hole-box .d b{font-size:.9rem}
   #wx{padding:5px 8px;gap:6px} #wx svg{width:26px;height:26px} #wx .t{font-size:.66rem;line-height:1.2} #wx .t b{font-size:.78rem}
   #mini{top:calc(max(10px,env(safe-area-inset-top)) + 50px);width:74px;height:116px} #minilbl{top:calc(max(10px,env(safe-area-inset-top)) + 168px);width:74px;font-size:.56rem}
@@ -275,6 +281,7 @@
   <div id="hud">
     <div id="hole-box" class="glass"><div class="c" id="h-course">West Sound Disc Golf</div><div class="h" id="h-hole">Hole 1 · Par 3</div><div class="d" id="h-dist"><b>—</b> to pin</div></div>
     <div class="spacer"></div>
+    <div id="mpboard" class="glass" hidden></div>
     <div id="wx" class="glass">
       <svg viewBox="-20 -20 40 40" aria-label="Wind direction relative to your aim"><circle r="18" fill="none" stroke="rgba(255,255,255,.25)"/><g id="wx-arrow"><path d="M0,-13 L6,4 L0,0 L-6,4 Z" fill="#9fd3ff"/><line x1="0" y1="0" x2="0" y2="12" stroke="#9fd3ff" stroke-width="2"/></g></svg>
       <div class="t"><b id="wx-wind">— mph</b><br><span id="wx-sky">—</span></div>
@@ -347,7 +354,7 @@
       <h2>Player</h2>
       <div class="grid" id="opt-player"></div>
       <div id="profile" class="glass"></div>
-      <div id="modes"><button id="m-shop">🛒 Disc shop</button><button id="m-ach">🏅 Achievements</button><button id="m-daily">📅 Daily challenge</button><button id="m-tour">🏆 Tournaments</button><button id="m-lb" class="wide">📊 Leaderboard</button></div>
+      <div id="modes"><button id="m-shop">🛒 Disc shop</button><button id="m-ach">🏅 Achievements</button><button id="m-daily">📅 Daily challenge</button><button id="m-tour">🏆 Tournaments</button><button id="m-lb" class="wide">📊 Leaderboard</button><button id="m-mp" class="wide mpb">👥 Play with friends</button></div>
       <div class="slider" style="margin-top:10px"><span class="note" style="width:9.5em">Max distance <b id="arm-v"></b></span><input id="arm" type="range" min="150" max="500" step="10" value="300" aria-label="Max throwing distance"></div>
       <h2>Course</h2>
       <div class="grid" id="opt-course"></div>
@@ -1441,15 +1448,99 @@ $("arm").addEventListener("input",e=>{G.arm=+e.target.value; $("arm-v").textCont
 $("go").onclick=async()=>{
   audioInit(); setSound(SND.on);
   $("go").textContent="Checking the weather…"; $("go").disabled=true;
+  G.wx=await pickWx(); $("go").textContent="Tee off"; $("go").disabled=false;
+  startRound();
+};
+async function pickWx(){
   let wx=null;
   if(G.weatherMode==="live") wx=await liveWeather(G.course);
   if(/wx=rain/.test(location.search)) wx={label:"Heavy rain",code:65,rain:2,mph:14,gust:22,from:200,temp:47,live:false};
   if(!wx&&G.weatherMode==="storm"){ const r=Math.random(); wx={label:"Storm, heavy rain",code:65,rain:2,mph:16+Math.round(r*6),gust:26+Math.round(r*8),from:Math.round(160+r*60),temp:46,live:false}; }
   if(!wx) wx=G.weatherMode==="calm"?{label:"Calm",code:0,rain:0,mph:0,gust:0,from:0,temp:58,live:false}:randomWeather(Date.now());
   if(G.weatherMode==="live"&&!wx.live) wx.label+=" (live unavailable)";
-  G.wx=wx; $("go").textContent="Tee off"; $("go").disabled=false;
-  startRound();
-};
+  return wx;
+}
+
+/* ===================== live matches: everyone on their own phone, same course and weather, live scores and ghost discs ===================== */
+const MP={on:false,ch:null,code:null,host:false,started:false,me:null,roster:[],peers:new Map(),ghosts:[],marks:new Map(),startMsg:null};
+const mpEsc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function mpMe(){ const D=window.DGAPI; let id=store.get("dg-mpid"); if(!id){ id="g"+Math.random().toString(36).slice(2,10); store.set("dg-mpid",id); }
+  let name=G.player==="Guest"?"Guest":G.player, color=((BAGS[G.player].discs||[])[0]||[])[5]||"#7fe3ff";
+  try{ const u=D&&D.ready?await D.api.user():null; if(u){ const pr=await D.api.player(u.id); if(pr){ name=pr.name||name; color=pr.color||color; id=u.id; } } }catch(e){}
+  return {id,name:String(name).slice(0,18),color}; }
+function mpSend(m){ if(MP.ch) MP.ch.send({...m,name:MP.me.name,color:MP.me.color}); }
+function mpState(){ if(!MP.started||!G.holes) return; mpSend({t:"st",hole:G.hi,lie:{x:+G.lie.x.toFixed(2),z:+G.lie.z.toFixed(2)},sh:G.strokesHole,strokes:G.strokes,done:G.done,par:G.holes.map(h=>h.par),fin:!!G.mpFin}); }
+async function mpJoin(code,host){ const D=window.DGAPI; if(!D||!D.realtime) throw new Error("Matches need the account service, which isn't loaded.");
+  MP.me=await mpMe(); MP.code=code; MP.host=host; MP.ch=await D.realtime(code,MP.me,{msg:mpMsg,presence:mpPresence}); MP.on=true; MP.started=false;
+  if(!host) mpSend({t:"hello"}); }
+function mpLeave(){ try{ MP.ch&&MP.ch.leave(); }catch(e){} MP.ch=null; MP.on=MP.started=false; MP.peers.clear(); MP.roster=[]; mpClearScene(); $("mpboard").hidden=true; }
+window.addEventListener("pagehide",()=>{ if(MP.ch) mpLeave(); });
+function mpPresence(list){ MP.roster=list; if(!$("panel").hidden&&$("panel-t").textContent.startsWith("Play with")) mpPanel(); mpBoard(); }
+function mpMsg(m,from){ if(!m) return;
+  if(m.t==="start"){ if(!MP.started) mpStart(m); return; }
+  if(m.t==="hello"){ if(MP.host&&MP.started&&MP.startMsg){ mpSend(MP.startMsg); mpState(); } return; }
+  const pr=MP.peers.get(from)||{}; pr.name=m.name; pr.color=m.color; MP.peers.set(from,pr);
+  if(m.t==="st"){ const was=pr.done||[]; Object.assign(pr,{hole:m.hole,lie:m.lie,sh:m.sh,strokes:m.strokes,done:m.done,par:m.par,fin:m.fin});
+    (m.done||[]).forEach((d,i)=>{ if(d&&!was[i]&&m.par){ const rel=m.strokes[i]-m.par[i]; if(m.strokes[i]===1) toast(`🎉 ${mpEsc(m.name)} aced hole ${i+1}!`,"gold"); else if(rel<=-1) toast(`🐦 ${mpEsc(m.name)}: ${NAMES[rel]||"under par"} on ${i+1}`); } });
+    mpBoard(); mpMarks(); mpCard(); }
+  else if(m.t==="throw"&&MP.started&&m.hole===G.hi&&H) mpGhost(m);
+  else if(m.t==="putt"&&MP.started&&m.hole===G.hi&&H) mpGhostPutt(m); }
+function mpStart(m){ const c=COURSES.find(x=>x.id===m.course); if(!c) return;
+  MP.started=true; MP.startMsg={t:"start",course:m.course,wx:m.wx}; G.course=c; G.wx=m.wx; G.mode="round"; G.mpFin=false; AI.on=false;
+  $("panel").hidden=true; audioInit(); setSound(SND.on); startRound(); $("mpboard").hidden=false; mpBoard(); setTimeout(mpState,400); }
+function mpToPar(strokes,done,par){ let s=0,n=0; (done||[]).forEach((d,i)=>{ if(d){ s+=strokes[i]-par[i]; n++; } }); return {s,n}; }
+function mpRows(){ const rows=[]; if(G.holes) { const t=mpToPar(G.strokes,G.done,G.holes.map(h=>h.par)); rows.push({me:true,name:MP.me.name,color:MP.me.color,s:t.s,n:t.n,fin:G.mpFin,hole:G.hi}); }
+  MP.peers.forEach((p,id)=>{ if(!p.par) return; const t=mpToPar(p.strokes,p.done,p.par); rows.push({name:p.name,color:p.color,s:t.s,n:t.n,fin:p.fin,hole:p.hole,gone:!MP.roster.some(r=>r.id===id)}); });
+  return rows.sort((a,b)=>a.s-b.s||b.n-a.n); }
+const fmtTP=v=>v>0?"+"+v:v===0?"E":String(v);
+function mpBoard(){ const el=$("mpboard"); if(!MP.started){ el.hidden=true; return; } el.hidden=false;
+  el.innerHTML=mpRows().slice(0,5).map(r=>`<div><i style="background:${mpEsc(r.color)}"></i><b>${mpEsc(r.me?"You":r.name)}</b><span>${fmtTP(r.s)}</span><em>${r.gone?"left":r.fin?"F":r.n?"thru "+r.n:"H1"}</em></div>`).join(""); }
+function mpCard(){ const el=$("card-mp"); if(!el) return; const rows=mpRows();
+  el.innerHTML=`<h2>Match ${mpEsc(MP.code)}</h2><table>${rows.map((r,i)=>`<tr class="${r.me?"me":""}"><td><b>${i+1}</b></td><td><span class="dot" style="background:${mpEsc(r.color)};display:inline-block;width:10px;height:10px;border-radius:50%"></span> ${mpEsc(r.me?r.name+" (you)":r.name)}</td><td style="text-align:right"><b>${fmtTP(r.s)}</b></td><td style="text-align:right;color:var(--muted)">${r.fin?"final":"thru "+r.n}</td></tr>`).join("")}</table>`; }
+// name tags, ghost discs and where each friend's disc is lying on this hole
+function mpTag(text,color){ const cv=document.createElement("canvas"); cv.width=256; cv.height=64; const g=cv.getContext("2d");
+  g.fillStyle="rgba(10,20,25,.72)"; g.beginPath(); if(g.roundRect) g.roundRect(4,8,248,48,24); else g.rect(4,8,248,48); g.fill(); g.fillStyle=color; g.beginPath(); g.arc(32,32,11,0,7); g.fill();
+  g.fillStyle="#fff"; g.font="800 26px sans-serif"; g.textBaseline="middle"; g.fillText(text.slice(0,16),52,33);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false})); sp.scale.set(1.5,.375,1); sp.renderOrder=20; return sp; }
+function mpDisc(color){ const g=new THREE.Group(), m=new THREE.Mesh(new THREE.CylinderGeometry(.11,.1,.03,22),toon({color})); m.castShadow=true; g.add(m);
+  const gl=new THREE.Sprite(discGlow.material.clone()); gl.scale.setScalar(.55); gl.material.opacity=.45; g.add(gl); return g; }
+function mpMarks(){ MP.peers.forEach((p,id)=>{ let mk=MP.marks.get(id); const show=MP.started&&H&&p.hole===G.hi&&p.lie&&!(p.done&&p.done[G.hi])&&!MP.ghosts.some(x=>x.id===id);
+    if(!mk&&show){ mk={g:new THREE.Group(),key:""}; mk.d=mpDisc(p.color); mk.g.add(mk.d); scene.add(mk.g); MP.marks.set(id,mk); }
+    if(!mk) return; mk.g.visible=!!show; if(!show) return;
+    const key=p.name+"|"+p.sh; if(mk.key!==key){ if(mk.tag) mk.g.remove(mk.tag); mk.tag=mpTag(`${p.name} · ${p.sh}`,p.color); mk.tag.position.y=1.4; mk.g.add(mk.tag); mk.key=key; }
+    mk.g.position.set(p.lie.x,H.groundY(p.lie.x,p.lie.z)+.05,p.lie.z); }); }
+function mpGhost(m){ const pts=m.pts.map(q=>({x:q[0],y:q[1],z:q[2],t:q[3]})); if(pts.length<2) return;
+  const d=mpDisc(m.color), tag=mpTag(m.name,m.color); tag.position.y=.7; d.add(tag); scene.add(d);
+  const tg=new THREE.BufferGeometry(); tg.setAttribute("position",new THREE.BufferAttribute(new Float32Array(pts.length*3),3)); tg.setDrawRange(0,0);
+  const trail=new THREE.Line(tg,new THREE.LineBasicMaterial({color:m.color,transparent:true,opacity:.75})); trail.frustumCulled=false; scene.add(trail);
+  MP.ghosts.push({id:m.from||m.name,d,trail,pts,t:0}); mpMarks(); }
+function mpGhostPutt(m){ const a=m.a, b=m.b, T=.55+Math.hypot(b.x-a.x,b.z-a.z)*.06, pts=[];
+  for(let i=0;i<=12;i++){ const u=i/12; pts.push({x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u)+Math.sin(u*Math.PI)*.35,z:lerp(a.z,b.z,u),t:u*T}); }
+  mpGhost({...m,pts:pts.map(p=>[p.x,p.y,p.z,p.t])}); }
+function mpStep(dt){ for(let k=MP.ghosts.length-1;k>=0;k--){ const g=MP.ghosts[k], P=g.pts; g.t+=dt; let i=P.findIndex(p=>p.t>=g.t); if(i<0) i=P.length-1;
+    const a=P[Math.max(0,i-1)], b=P[i], f=b.t>a.t?clamp((g.t-a.t)/(b.t-a.t),0,1):1; g.d.position.set(lerp(a.x,b.x,f),lerp(a.y,b.y,f),lerp(a.z,b.z,f)); g.d.rotation.y+=dt*15;
+    const at=g.trail.geometry.attributes.position; for(let j=0;j<=i;j++) at.setXYZ(j,P[j].x,P[j].y,P[j].z); at.needsUpdate=true; g.trail.geometry.setDrawRange(0,i+1);
+    if(g.t>P[P.length-1].t+1.2){ scene.remove(g.d); scene.remove(g.trail); g.trail.geometry.dispose(); MP.ghosts.splice(k,1); mpMarks(); } } }
+function mpClearScene(){ MP.ghosts.forEach(g=>{ scene.remove(g.d); scene.remove(g.trail); }); MP.ghosts=[]; MP.marks.forEach(m=>scene.remove(m.g)); MP.marks.clear(); }
+function mpPanel(){ const lobby=MP.ch;
+  if(!lobby){ openPanel("Play with friends",`<p>Everyone plays the same course and weather on their own phone. You see each other's scores live and watch their discs fly on the hole you're on.</p>
+    <button class="big-go" id="mp-new">Create a match on ${mpEsc(G.course.name)}</button>
+    <h3 style="margin-top:18px">Join a friend</h3><input class="mp-in" id="mp-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters"><div id="mp-err" style="color:#ffb27a;min-height:1.2em;font-size:.8rem"></div><button class="big-go alt" id="mp-join">Join match</button>
+    <p class="note">Your name comes from your account if you're signed in, otherwise from the bag you picked (${mpEsc(G.player)}). Pack-outs and arm settings stay your own.</p>`);
+    $("mp-new").onclick=async()=>{ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let c=""; for(let i=0;i<4;i++) c+=A[Math.floor(Math.random()*A.length)];
+      $("mp-new").disabled=true; $("mp-new").textContent="Connecting…"; try{ await mpJoin(c,true); mpPanel(); }catch(e){ $("mp-new").disabled=false; $("mp-new").textContent="Create a match"; $("mp-err").textContent=e.message||String(e); } };
+    $("mp-join").onclick=async()=>{ const c=$("mp-code").value.trim().toUpperCase(); if(!/^[A-Z0-9]{4}$/.test(c)){ $("mp-err").textContent="Enter the 4-character code."; return; }
+      $("mp-join").disabled=true; $("mp-join").textContent="Connecting…"; try{ await mpJoin(c,false); mpPanel(); }catch(e){ $("mp-join").disabled=false; $("mp-join").textContent="Join match"; $("mp-err").textContent=e.message||String(e); } };
+    $("mp-code").oninput=()=>$("mp-err").textContent="";
+    return; }
+  const ppl=MP.roster.length?MP.roster:[MP.me];
+  openPanel("Play with friends",`<p>Share this code with your friends:</p><div class="mp-code">${mpEsc(MP.code)}</div>
+    <h3>In the match (${ppl.length})</h3>${ppl.map(p=>`<div class="mp-row"><i style="background:${mpEsc(p.color)}"></i><b>${mpEsc(p.name)}</b>${p.id===MP.me.id?' <span class="note">(you)</span>':""}</div>`).join("")}
+    ${MP.host?`<p class="note">You're the host. The match uses your course (${mpEsc(G.course.name)}) and weather setting. Pick them on the start screen before you start.</p><button class="big-go" id="mp-start">Start match</button>`:`<p class="note">Waiting for the host to start…</p>`}
+    <button class="big-go alt" id="mp-leave">Leave match</button>`);
+  const st=$("mp-start"); if(st) st.onclick=async()=>{ st.disabled=true; st.textContent="Starting…"; const wx=await pickWx(); const m={t:"start",course:G.course.id,wx}; mpSend(m); mpStart(m); };
+  $("mp-leave").onclick=()=>{ mpLeave(); mpPanel(); }; }
+$("m-mp").onclick=()=>mpPanel();
 
 /* ===================== round flow ===================== */
 function startRound(){
@@ -1473,6 +1564,7 @@ function startHole(){
   const h=G.holes[G.hi]; buildHole(h); G.trails=[];
   avatar.visible=false; aiAvatar.visible=false; G.lie={x:0,z:0}; G.stepOrigin=null; G.mandoDone=false; ghost.visible=false; G.aim=aimToPin(); G.loft=0; G.strokesHole=0; G.disc=defaultDisc("drive"); renderDiscs(); setDiscObj(); placeDiscAtLie();
   aiResetHole(); updateHud(); drawMini();
+  if(MP.started){ mpClearScene(); mpState(); mpMarks(); }
   flyover();
 }
 function aimToPin(){ return Math.atan2(H.B.x-G.lie.x,-(H.B.z-G.lie.z))*180/Math.PI; }
@@ -1663,6 +1755,7 @@ function setupAimState(){
     suggestStart(); markGuide();
   }
   $("throw").disabled=false;
+  if(MP.started) mpState();
   const dd=distPinFt(), sw=$("puttsw"); sw.hidden=!(dd>33&&dd<=66); sw.textContent=G.state==="putt"?"Throw instead":"🥏 Putt it";
 }
 
@@ -2049,19 +2142,28 @@ function doThrow(power){ G.forcePutt=false; $("puttsw").hidden=true;
   W=null; $("throw").disabled=true; G.state="flight";
   const d=bag()[G.disc]; const sim=simulate(d,power,G.aim,G.rel,G.dir,{style:G.style});
   Object.assign(discObj.userData,{bank:G.relDeg*G.dir*Math.PI/180,pitch:.12+G.loft*.18,lp:null,sv:12,yaw:null});
-  fl={sim,d,t:0,trail:[],style:G.style,power,ft:distPinFt(),from:{...G.lie},rel:G.relDeg,dir:G.dir}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole; sfx.whoosh(clamp(power,.4,1.1));
+  fl={sim,d,t:0,trail:[],style:G.style,power,ft:distPinFt(),from:{...G.lie},rel:G.relDeg,dir:G.dir}; G.strokesHole++; G.strokes[G.hi]=G.strokesHole;
+  if(MP.started){ const P=sim.pts, st=Math.max(1,Math.ceil(P.length/80)), out=P.filter((q,i)=>i%st===0||i===P.length-1).map(q=>[+q.x.toFixed(2),+q.y.toFixed(2),+q.z.toFixed(2),+q.t.toFixed(2)]); mpSend({t:"throw",hole:G.hi,pts:out,disc:d[0],from:MP.me.id}); } sfx.whoosh(clamp(power,.4,1.1));
   const pct=Math.round(power*100); say(`${pct}%`,G.style==="air"?`${d[0]} · ${relText().toLowerCase()} ${G.dir>0?"backhand":"forehand"}`:`${d[0]} · ${G.style} ${G.dir>0?"backhand":"forehand"}`,900);
 }
 function doPutt(made,dft){ const pw=meter.v, dname=bag()[G.disc][0]; G.lastPuttFt=dft; G.forcePutt=false; $("puttsw").hidden=true;
   $("throw").disabled=true; G.state="puttanim"; G.strokesHole++; G.strokes[G.hi]=G.strokesHole;
-  const dm=dft*FT; let p=made?clamp(1.02-dm*.03-G.wx.mph*.004-G.wx.rain*.04,.35,.99):.12;
+  // putting is read off the meter: inside the green zone it's a good putt (most go in, misses are spit-outs near the pole);
+  // outside it the error is distance along the line (short or long), with only a little sideways drift
+  const dm=dft*FT, z=meter.zone||[.4,.6], zc=(z[0]+z[1])/2, half=Math.max(.02,(z[1]-z[0])/2), e=dft<=5?0:(pw-zc)/half, ae=Math.abs(e);
+  let p=ae<=1?clamp(.985-dm*.009-G.wx.mph*.003-G.wx.rain*.03-ae*.08,.55,.99):Math.max(0,.25-(ae-1)*.5);
   if(dft<=5) p=.995;
   const ok=Math.random()<p; if(G.round) G.round.putts.push({ft:dft,ok}); if(ok&&G.round) G.round.longPutt=Math.max(G.round.longPutt||0,dft);
   const B=H.B, start={x:G.lie.x,z:G.lie.z,y:H.groundY(G.lie.x,G.lie.z)+1.1};
+  const ux=(B.x-start.x)/Math.max(.01,dm), uz=(B.z-start.z)/Math.max(.01,dm), wl=windLocal(H.h,G.wx.mph*.447), cross=wl.x*(-uz)+wl.z*ux;
   let end;
   if(ok){ const a=Math.atan2(start.z-B.z,start.x-B.x); end={x:B.x+Math.cos(a)*.12,z:B.z+Math.sin(a)*.12,y:B.y+.95}; }
-  else { const a=Math.random()*Math.PI*2, m=.6+Math.random()*(1.2+dm*.12); end={x:B.x+Math.cos(a)*m,z:B.z+Math.sin(a)*m,y:H.groundY(B.x+Math.cos(a)*m,B.z+Math.sin(a)*m)+.03}; }
+  else { let along, lat;
+    if(ae<=1){ along=(Math.random()-.6)*.8; lat=(Math.random()<.5?-1:1)*(.35+Math.random()*.6); }            // clanged off the cage, drops close
+    else { along=clamp(Math.sign(e)*(ae-1+.3)*(.5+dm*.05),-dm*.8,2.2+dm*.12); lat=(Math.random()-.5)*(.3+dm*.025)+cross*.04*(1+dm*.05); }
+    const ex=B.x+ux*along-uz*lat, ez=B.z+uz*along+ux*lat; end={x:ex,z:ez,y:H.groundY(ex,ez)+.03}; }
   fl={putt:{start,end,ok,T:.55+dm*.06,ft:dft,power:dft<=5?null:pw,disc:dname},t:0};
+  if(MP.started) mpSend({t:"putt",hole:G.hi,a:{x:+start.x.toFixed(2),y:+start.y.toFixed(2),z:+start.z.toFixed(2)},b:{x:+end.x.toFixed(2),y:+end.y.toFixed(2),z:+end.z.toFixed(2)},from:MP.me.id});
 }
 /* penalties: out of bounds (play from where it crossed), missed mandatory (drop zone), water handled with the pond */
 function isOB(x,z){ return !!(H.obD&&H.obSide*H.latOff(x,z)>H.obD); }
@@ -2153,7 +2255,7 @@ function holeOut(fromThrow){
     if(rel<=-2) achieve("eagle"); if(n===1) achieve("ace");
     if(!fromThrow&&G.lastPuttFt>=50) achieve("longputt"); if(!fromThrow&&G.lastPuttFt>33) achieve("c2"); if(fromThrow&&fl&&fl.ft>33) achieve("c2"); if(fromThrow&&fl&&fl.ft>=50) achieve("longputt");
     R2.rolledHole=false; }
-  G.done[G.hi]=true;
+  G.done[G.hi]=true; if(MP.started) mpState();
   const name=G.strokesHole===1?"ACE!!!":(NAMES[rel]||`+${rel}`);
   if(!G.celebrated) celebrate(); G.celebrated=false;
   updateHud(); drawMini(); zoneEl.style.display="none";
@@ -2167,7 +2269,7 @@ function nextHole(){
   if(G.hi>=G.holes.length-1){ finishRound(); return; }
   G.hi++; startHole();
 }
-function finishRound(){
+function finishRound(){ if(MP.started){ G.mpFin=true; mpState(); }
   const k=`dg-best-${G.course.id}-${G.player}`, tp=toPar(), best=store.get(k);
   if(G.mode!=="daily"&&(best==null||tp<best)) store.set(k,tp);
   const P=prog(); G.newBest=G.mode!=="daily"&&(best==null||tp<best);
@@ -2211,7 +2313,7 @@ function showCard(final){
       ${stat(Math.round(RS.longest||0)+" ft","longest throw")}${stat(Math.round(RS.longPutt||0)+" ft","longest putt")}${stat(G.penalties||0,"penalty strokes")}${stat(RS.trees||0,"trees hit")}${stat(RS.maxStreak||RS.streak||0,"birdie streak")}</div>
     <div class="glass profbox card-prof"><div class="lv">Lv ${Lv.lv}</div><div class="xp"><i style="width:${Math.round(Lv.into/Lv.need*100)}%"></i></div><div class="meta">${Lv.into}/${Lv.need} XP</div><div class="coins">🪙 ${P.coins}</div></div>`;
   if(final&&G.tourDone){ ex+=`<h2>${G.tourDone.name} ${G.tourDone.mid?"· standings":"· final"}</h2>${G.tourDone.html}`+(G.tourDone.mid?`<button class="big-go" id="tour-next">Next round ▶</button>`:`<div class="banner best">You finished ${G.tourDone.pos}${["st","nd","rd"][G.tourDone.pos-1]||"th"} · +${G.tourDone.prize} 🪙</div>`); }
-  $("card-extra").innerHTML=ex+(final?`<div id="card-lb"></div>`:""); const tn=$("tour-next"); if(tn) tn.onclick=()=>{ $("card").hidden=true; G.tourDone=null; startTourRound(); };
+  $("card-extra").innerHTML=(final&&MP.started?`<div id="card-mp"></div>`:"")+ex+(final?`<div id="card-lb"></div>`:""); if(final&&MP.started) mpCard(); const tn=$("tour-next"); if(tn) tn.onclick=()=>{ $("card").hidden=true; G.tourDone=null; startTourRound(); };
   $("card-close").style.display=final?"none":"block";
   $("card").hidden=false;
 }
@@ -2449,7 +2551,7 @@ function frame(now){
     if(H.sock) sockStep(H.sock,w,mph,dt,now); }
   syncStyles(); updateCaution(now); ghost.visible=ghost.visible&&!!H; if(ghost.material) ghost.material.opacity=(G.state==="aim"||G.state==="scout")?.45:0; if(now-(G.stepAt||0)>200){ G.stepAt=now; updateStepPad(); }
   if(G.state!=="aim"&&G.state!=="meter"){ guideLine.visible=guideRing.visible=guideDots.visible=false; }
-  discGlow.visible=false;
+  discGlow.visible=false; if(MP.ghosts.length) mpStep(dt);
   if(G.state==="flyover"&&fly){
     fly.t+=dt; const u=clamp(fly.t/fly.T,0,1), e=u*u*(3-2*u), B=H.B;
     const top=G.course.fol==="woodsy"||G.course.fol==="corridor"?48:34;
@@ -2552,7 +2654,7 @@ function frame(now){
 }
 
 /* test hook (only with ?debug in the URL) */
-if(/debug/.test(location.search)) window.__dg={rp:()=>RP,G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),disc:()=>discObj,cam:()=>camera,resume:()=>resumePlayer(),startHole:()=>startHole(),flies:()=>flies,cyl:()=>CYL,finishRound:()=>finishRound(),throwAt:p=>doThrow(p),fl:()=>fl,ds:()=>discScreen()};
+if(/debug/.test(location.search)) window.__dg={rp:()=>RP,MP,G,hole:()=>H,simulate,bag,aimCam:()=>aimCam(1,true),disc:()=>discObj,cam:()=>camera,resume:()=>resumePlayer(),startHole:()=>startHole(),flies:()=>flies,cyl:()=>CYL,finishRound:()=>finishRound(),throwAt:p=>doThrow(p),fl:()=>fl,ds:()=>discScreen()};
 /* boot */
 G.arm=store.get("dg-arm-Shane")||300;
 renderStart(); camera.position.set(0,30,40); camera.lookAt(0,0,0);
@@ -2567,8 +2669,8 @@ requestAnimationFrame(frame);
 </script>
 <script src="config.js"></script>
 <script type="module">
-import { api, ready, ranked } from "./accounts.js?v=5";
-window.DGAPI = { api, ranked, ready };
+import { api, ready, ranked, realtime } from "./accounts.js?v=6";
+window.DGAPI = { api, ranked, ready, realtime };
 if (ready) api.allBags().then(list => window.__addOnlinePlayers(list, new URLSearchParams(location.search).get("player"))).catch(e => console.warn("online bags", e));
 </script>
 </body>

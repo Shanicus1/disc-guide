@@ -145,3 +145,27 @@ export function guideConfig(player, discs) {
   const pick = D.filter(d => d.type !== "putter").map(d => d.n);
   return { name: player.name, armFt: player.arm_ft || 280, default3d: (D.find(d => d.type === "mid") || D[0] || {}).n, selected: pick.slice(0, 5).length ? pick.slice(0, 5) : D.slice(0, 5).map(d => d.n), discs: D, gaps: gaps.slice(0, 3), suggestions: sug.slice(0, 6) };
 }
+
+/* ---------- live matches: a broadcast channel per match code, with presence (who's in the room) ----------
+   handlers: { msg(payload, fromId), presence(list of {id,name,color}) }. Test mode uses BroadcastChannel between tabs. */
+export async function realtime(code, me, handlers) {
+  const room = "dg-match-" + String(code).toUpperCase();
+  if (MOCK) {
+    const bc = new BroadcastChannel(room), seen = new Map(); let alive = true;
+    const emitP = () => handlers.presence([me, ...[...seen.values()].filter(p => Date.now() - p.at < 4000)]);
+    bc.onmessage = e => { const d = e.data; if (!d || d.from === me.id) return;
+      if (d.hb) { const had = seen.has(d.from); seen.set(d.from, { ...d.hb, at: Date.now() }); if (!had) emitP(); return; }
+      if (d.bye) { seen.delete(d.from); emitP(); return; }
+      handlers.msg(d.p, d.from); };
+    const hb = () => { if (alive) bc.postMessage({ from: me.id, hb: me }); };
+    hb(); const iv = setInterval(() => { hb(); emitP(); }, 1500); setTimeout(emitP, 50);
+    return { send: p => bc.postMessage({ from: me.id, p }), leave: () => { alive = false; clearInterval(iv); bc.postMessage({ from: me.id, bye: 1 }); bc.close(); } };
+  }
+  const c = await client();
+  const ch = c.channel(room, { config: { broadcast: { self: false, ack: false }, presence: { key: me.id } } });
+  ch.on("broadcast", { event: "m" }, ({ payload }) => handlers.msg(payload.p, payload.from));
+  ch.on("presence", { event: "sync" }, () => { const st = ch.presenceState(); handlers.presence(Object.values(st).map(a => a[0]).filter(Boolean)); });
+  await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("Couldn't connect to the match server.")), 12000);
+    ch.subscribe(s => { if (s === "SUBSCRIBED") { clearTimeout(t); ch.track(me); res(); } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") { clearTimeout(t); rej(new Error("Couldn't connect to the match server (" + s + ").")); } }); });
+  return { send: p => ch.send({ type: "broadcast", event: "m", payload: { from: me.id, p } }), leave: () => { ch.untrack(); c.removeChannel(ch); } };
+}
