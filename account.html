@@ -131,32 +131,45 @@ function showBag() {
   app.innerHTML = `<h1>${esc(player.name)}'s bag</h1><p><span id="cnt">${bag.length}</span> discs · max ${player.arm_ft} ft</p>
   <div class="links"><a href="player.html?id=${encodeURIComponent(me.id)}${api.mock ? "&mock=1" : ""}">📈 My guide</a><a href="game.html?player=${encodeURIComponent(me.id)}${api.mock ? "&mock=1" : ""}">🥏 Play as me</a></div>
   <div class="card" id="imp"><b>Already have a bag on the site?</b><div class="muted" style="font-size:.85rem">Copy its discs (and any disc photos) into your account, then edit freely.</div>
-    <div class="row" style="margin-top:8px"><button class="btn alt" data-imp="shane">Copy Shane's bag</button><button class="btn alt" data-imp="tyler">Copy Tyler's bag</button></div><div class="muted" id="impmsg" style="font-size:.85rem;margin-top:6px"></div></div>
+    <input type="search" id="iq" placeholder="Search players to copy from" autocomplete="off" style="margin-top:8px"><div class="results" id="ires"></div><div class="muted" id="impmsg" style="font-size:.85rem;margin-top:6px"></div></div>
   <h2>Add a disc</h2><div class="card"><input type="search" id="q" placeholder="Search molds: Buzzz, Destroyer, Luna…" autocomplete="off"><div class="muted" id="qs" style="font-size:.8rem;margin-top:4px">Loading the disc list…</div><div class="results" id="res"></div></div>
   <h2>In the bag</h2><div class="card" id="list"></div>
   <p class="note">Photos are public. Use the blur tool to hide any name or phone number written on a disc.</p>
   <h2>Player details</h2><div class="card"><form id="pf">${playerForm(player)}<div class="row" style="margin-top:14px"><button class="btn">Save details</button><span class="ok" id="pok"></span></div></form></div>
   <button class="btn alt" id="so">Sign out</button>`;
   bindPlayerForm(); drawList();
-  app.querySelectorAll("[data-imp]").forEach(b => b.onclick = () => importBag(b.dataset.imp));
+  loadSources().then(() => impSearch()); $("iq").oninput = impSearch;
   $("so").onclick = async () => { await api.signOut(); me = null; player = null; boot(); };
   $("pf").onsubmit = async e => { e.preventDefault(); player = await api.savePlayer({ id: me.id, name: $("nm").value.trim(), arm_ft: +$("arm").value, color: $("col").value }); $("pok").textContent = "Saved"; setTimeout(() => $("pok").textContent = "", 1500); app.querySelector("h1").textContent = player.name + "'s bag"; };
   (CAT ? Promise.resolve(CAT) : catalog()).then(c => { CAT = c; $("qs").textContent = `${c.length} molds · tap one to add it`; search(); });
   $("q").oninput = search;
 }
-/* copy one of the hand-made bags (shane.html / tyler.html) into this account */
+/* copy someone's bag: the hand-made guides (Shane, Tyler) plus every account player, found by search */
+let SOURCES = null;
+async function loadSources() { if (SOURCES) return SOURCES;
+  SOURCES = [{ key: "shane", name: "Shane", color: "#2f6ea8", note: "guide" }, { key: "tyler", name: "Tyler", color: "#c2453b", note: "guide" }];
+  try { (await api.players()).forEach(p => { if (p.id === me.id || !(p.discs || (p.bag_discs && p.bag_discs.length))) return; SOURCES.push({ pid: p.id, name: p.name, color: p.color || "#2f6ea8", note: `${p.discs} disc${p.discs === 1 ? "" : "s"}` }); }); } catch (e) { console.warn(e); }
+  return SOURCES; }
+function impSearch() { const res = $("ires"); if (!res || !SOURCES) return; const q = $("iq").value.trim().toLowerCase();
+  const sc = s => { const n = s.name.toLowerCase(); return !q ? 1 : n.startsWith(q) ? 0 : n.includes(q) ? 2 : 9; };
+  const hits = SOURCES.filter(s => sc(s) < 9).sort((a, b) => q ? sc(a) - sc(b) || a.name.localeCompare(b.name) : 0).slice(0, q ? 8 : 3);
+  res.innerHTML = hits.length ? hits.map((s, i) => `<button class="res" data-i="${i}"><i style="background:${esc(s.color)}"></i><span><b>Copy ${esc(s.name)}'s bag</b><em>${esc(s.note)}</em></span><b class="add">⤵</b></button>`).join("")
+    + (!q && SOURCES.length > 3 ? `<div class="muted" style="font-size:.8rem;padding:4px">Type a name to find any of the ${SOURCES.length} bags.</div>` : "") : `<div class="muted" style="font-size:.85rem;padding:6px">No players match that name.</div>`;
+  res.querySelectorAll(".res").forEach(b => b.onclick = () => importBag(hits[+b.dataset.i])); }
 const CATS = { putter: "Putter", mid: "Midrange", fairway: "Control Driver", distance: "Distance Driver" };
-async function importBag(who) {
-  const msg = $("impmsg"), btns = app.querySelectorAll("[data-imp]"); btns.forEach(b => b.disabled = true);
+async function importBag(srcInfo) {
+  const msg = $("impmsg"), btns = app.querySelectorAll("#ires .res"); btns.forEach(b => b.disabled = true);
   try {
-    msg.textContent = "Reading the bag…";
-    const html = await (await fetch(`${who}.html`, { cache: "no-cache" })).text(), m = html.match(/const BAG=(\{.*?\});\n/);
-    if (!m) throw new Error("Couldn't read that bag.");
-    const src = JSON.parse(m[1]), have = new Set(bag.map(d => d.mold.toLowerCase())); let n = 0, k = 0;
+    msg.textContent = "Reading the bag…"; let src;
+    if (srcInfo.key) { const html = await (await fetch(`${srcInfo.key}.html`, { cache: "no-cache" })).text(), m = html.match(/const BAG=(\{.*?\});\n/);
+      if (!m) throw new Error("Couldn't read that bag."); src = JSON.parse(m[1]); }
+    else { const pl = await api.player(srcInfo.pid), ds = await api.discs(srcInfo.pid); const TY = { "Putter": "putter", "Midrange": "mid", "Control Driver": "fairway", "Hybrid Driver": "fairway", "Distance Driver": "distance" };
+      src = { armFt: pl && pl.arm_ft, discs: ds.map(d => ({ n: d.mold, s: d.speed, g: d.glide, t: d.turn, f: d.fade, c: d.color, type: TY[d.category] || null, url: d.art_path || null })) }; }
+    const have = new Set(bag.map(d => d.mold.toLowerCase())); let n = 0, k = 0;
     const todo = src.discs.filter(d => !d.off && !have.has(String(d.n).toLowerCase()));
     for (const d of todo) {
       msg.textContent = `Adding ${d.n} (${++k}/${todo.length})…`;
-      let row = await api.addDisc({ player_id: me.id, mold: d.n, brand: null, category: CATS[d.type] || null, speed: +d.s, glide: +d.g, turn: +d.t, fade: +d.f, color: d.c || "#ff7a1a", sort: bag.length });
+      let row = await api.addDisc({ player_id: me.id, mold: d.n, brand: null, category: CATS[d.type] || null, art_path: d.url || null, speed: +d.s, glide: +d.g, turn: +d.t, fade: +d.f, color: d.c || "#ff7a1a", sort: bag.length });
       if (d.img && /^data:image/.test(d.img)) { try { const blob = await (await fetch(d.img)).blob(); row = await api.updateDisc(row.id, { art_path: await api.uploadArt(me.id, row.id, blob) }); } catch (e) { console.warn("photo", e); } }
       bag.push(row); n++; drawList();
     }

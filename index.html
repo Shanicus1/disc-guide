@@ -21,6 +21,9 @@
   .tip{font-size:.85rem;margin-top:24px}
   .disc.art{background-size:cover;background-position:center}
   a.card.new{border-style:dashed;border-color:var(--green)} a.card.new .disc{background:transparent;border:2px dashed var(--green);box-shadow:none;display:grid;place-items:center;color:var(--green);font-size:1.6rem;font-weight:800}
+  .ps{position:relative;margin:8px 0 4px} #pq{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;padding:0 90px 0 40px}
+  .ps::before{content:"🔍";position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:.9rem;opacity:.7} #pc{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.78rem;color:var(--muted)}
+  .pmore{font-size:.85rem;color:var(--muted);margin:2px 4px 8px}
   h2{font-size:1rem;margin:22px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 </style>
 </head>
@@ -30,9 +33,13 @@
   <p>Pick your bag. Each guide shows your discs' flight paths, a stability map, gaps to fill, a hole planner and a 3D flight replay.</p>
   <a class="card game" href="game.html"><div class="disc" style="background:radial-gradient(circle at 35% 35%,#ffb066,#ff7a1a)"></div><div><b>Play: West Sound Disc Golf</b><span>3D game on Kitsap, Jefferson &amp; Clallam County courses, with live wind and rain</span></div></a>
   <h2>Bags</h2>
+  <div class="ps"><input id="pq" type="search" placeholder="Search players" autocomplete="off" aria-label="Search players"><span id="pc"></span></div>
+  <div id="plist"></div><div id="pmore" class="pmore"></div>
+  <div id="pool" hidden>
   <a class="card" id="static-shane" href="shane.html"><div class="disc" style="background:#2f6ea8"></div><div><b>Shane</b><span>13 discs · 4 on the shelf</span></div></a>
   <a class="card" id="static-tyler" href="tyler.html"><div class="disc" style="background:#c2453b"></div><div><b>Tyler</b><span>15 discs</span></div></a>
   <div id="online"></div>
+  </div>
   <a class="card new" href="account.html" id="newbag"><div class="disc">＋</div><div><b id="newbag-t">Add your bag</b><span id="newbag-s">Make an account, pick your discs and add a photo of each one</span></div></a>
   <p class="tip">On a phone, open a guide and use your browser's "Add to Home Screen" to keep it like an app. Set your max distance in the Conditions bar at the top of your guide.</p>
 </main>
@@ -40,6 +47,26 @@
 <script type="module">
 // Everyone who has made an account, with their disc counts, straight from the account service.
 import { api, ready } from "./accounts.js?v=6";
+// players as a search instead of a list: your bag and the regulars first, matches as you type
+const recent = JSON.parse(localStorage.getItem("dg-recent-guides") || "[]");
+function cards() { return [...document.querySelectorAll("#pool a.card, #plist a.card")].filter(a => a.id !== "newbag"); }
+const nameOf = a => (a.querySelector("b")?.textContent || "").trim();
+function drawPlayers() {
+  const q = document.getElementById("pq").value.trim().toLowerCase(), all = cards(), pool = document.getElementById("pool"), out = document.getElementById("plist");
+  all.forEach(a => pool.appendChild(a));
+  const score = a => { const n = nameOf(a).toLowerCase(); return n.startsWith(q) ? 0 : n.split(/\s+/).some(w => w.startsWith(q)) ? 1 : n.includes(q) ? 2 : 9; };
+  let list;
+  if (q) list = all.filter(a => score(a) < 9).sort((a, b) => score(a) - score(b) || nameOf(a).localeCompare(nameOf(b)));
+  else { const mine = all.filter(a => a.dataset.me), rec = recent.map(n => all.find(a => nameOf(a) === n)).filter(Boolean), regs = all.filter(a => /^static-/.test(a.id));
+    list = [...mine, ...rec, ...regs, ...all].filter((a, i, arr) => arr.indexOf(a) === i).slice(0, 4); }
+  const LIM = 8; list.slice(0, LIM).forEach(a => out.appendChild(a));
+  document.getElementById("pc").textContent = `${all.length} players`;
+  document.getElementById("pmore").textContent = q ? (!list.length ? "No players match that name." : list.length > LIM ? `${list.length - LIM} more: keep typing to narrow it down.` : "")
+    : all.length > list.length ? `Type a name to find any of the ${all.length} players.` : "";
+}
+document.getElementById("pq").addEventListener("input", drawPlayers);
+document.addEventListener("click", e => { const a = e.target.closest("#plist a.card"); if (a) localStorage.setItem("dg-recent-guides", JSON.stringify([nameOf(a), ...recent.filter(n => n !== nameOf(a))].slice(0, 6))); });
+drawPlayers();
 if (ready) {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const q = api.mock ? "&mock=1" : "";
@@ -47,6 +74,8 @@ if (ready) {
     const [list, me] = await Promise.all([api.players(), api.user()]);
     list.forEach(p => { const s = document.getElementById("static-" + String(p.name).trim().toLowerCase()); if (s && p.discs) s.remove(); });
     document.getElementById("online").innerHTML = list.map(p => `<a class="card" href="player.html?id=${encodeURIComponent(p.id)}${q}"><div class="disc" style="background:${esc(p.color || "#2f6ea8")}"></div><div><b>${esc(p.name)}</b><span>${p.discs} disc${p.discs === 1 ? "" : "s"}</span></div></a>`).join("");
+    if (me) { const mine = document.querySelector(`#online a[href*="${encodeURIComponent(me.id)}"]`); if (mine) mine.dataset.me = "1"; }
+    drawPlayers();
     if (me && list.some(p => p.id === me.id)) { document.getElementById("newbag-t").textContent = "Edit my bag"; document.getElementById("newbag-s").textContent = "Add or remove discs, change photos"; }
     if (api.mock) document.getElementById("newbag").href = "account.html?mock=1";
   } catch (e) { console.warn("Couldn't load player bags", e); }
