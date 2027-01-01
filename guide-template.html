@@ -102,6 +102,7 @@
   .ts .ctl-row{margin:2px 0 10px} .ts .btn.on{background:var(--ink);color:var(--card)}
   .ts .set-item b{color:var(--ink);font-variant-numeric:tabular-nums;float:right} .ts input[type=range]{height:28px;margin:0}
   .ts:disabled{opacity:.5}
+  @media (max-width:640px){.ts .set-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 
   details.learn{border-top:1px solid var(--line);padding:4px 0}
   details.learn:last-child{border-bottom:1px solid var(--line)}
@@ -223,8 +224,8 @@
         <button class="btn ghost" id="ts-reset">Reset</button>
       </div>
       <div class="set-grid">
-        <label class="set-item"><span>Release angle <b id="ts-rel-v"></b></span><input id="ts-rel" type="range" min="-45" max="45" step="5"></label>
-        <label class="set-item"><span>Launch angle <b id="ts-launch-v"></b></span><input id="ts-launch" type="range" min="-17" max="33" step="1"></label>
+        <label class="set-item"><span>Release <b id="ts-rel-v"></b></span><input id="ts-rel" type="range" min="-45" max="45" step="5"></label>
+        <label class="set-item"><span>Launch <b id="ts-launch-v"></b></span><input id="ts-launch" type="range" min="-17" max="33" step="1"></label>
         <label class="set-item"><span>Power <b id="ts-power-v"></b></span><input id="ts-power" type="range" min="10" max="110" step="5"></label>
         <label class="set-item"><span>Aim <b id="ts-aim-v"></b></span><input id="ts-aim" type="range" min="-45" max="45" step="1"></label>
       </div>
@@ -434,14 +435,14 @@ const DiscPhys=(()=>{
       const fw=nrm({x:vh.x-dn*n.x,y:vh.y-dn*n.y,z:vh.z-dn*n.z}), q=.5*RHO*V*V*AREA;
       const al=cl(aoa,-.35,.42), stall=aoa>.42?Math.max(.3,1-(aoa-.42)*1.6):1;
       const CL=(C.CL0+C.CLa*al)*stall*liftM, CD=(C.CD0+C.CDa*(aoa-C.A0)*(aoa-C.A0))*dragM, sp=V/C.Vr, CM=C.CM0+C.CMt*cl(sp,0,1.6)+C.CMslow*Math.max(0,1-sp)-C.CMfast*Math.max(0,sp-1)+C.CMa*cl(aoa,-.5,.6);
-      if(i%2===0){ const hv=nrm({x:v.x,y:0,z:v.z}), left={x:hv.z,y:0,z:-hv.x}; out.push({x:p.x,y:p.y,z:p.z,t,bank:Math.asin(cl(dot(n,left),-1,1)),aoa,v:V}); }
+      if(i%2===0){ const hv=nrm({x:v.x,y:0,z:v.z}), left={x:hv.z,y:0,z:-hv.x}; out.push({x:p.x,y:p.y,z:p.z,t,bank:Math.asin(cl(dot(n,left),-1,1)),pitch:Math.atan2(-dot(n,hv),n.y),aoa,v:V}); }
       const F={x:(q*(CL*Ld.x-CD*vh.x))/M,y:(q*(CL*Ld.y-CD*vh.y))/M-G9,z:(q*(CL*Ld.z-CD*vh.z))/M};
       v={x:v.x+F.x*dt,y:v.y+F.y*dt,z:v.z+F.z*dt}; p={x:p.x+v.x*dt,y:p.y+v.y*dt,z:p.z+v.z*dt};
       // gyroscopic precession: the pitching moment rolls the spinning disc
       const Mm=q*DIA*CM, ax=cross(fw,n), k=Mm/(INER*w);
       n=nrm({x:n.x+ax.x*k*dt,y:n.y+ax.y*k*dt,z:n.z+ax.z*k*dt});
       w*=Math.exp(-dt*.06); t+=dt;
-      if(p.y<=ground(p.x,p.z)+.03){ const hv=nrm({x:v.x,y:0,z:v.z}), left={x:hv.z,y:0,z:-hv.x}; out.push({x:p.x,y:ground(p.x,p.z)+.03,z:p.z,t,bank:Math.asin(cl(dot(n,left),-1,1)),aoa,v:V,land:true,vx:v.x,vz:v.z}); break; }
+      if(p.y<=ground(p.x,p.z)+.03){ const hv=nrm({x:v.x,y:0,z:v.z}), left={x:hv.z,y:0,z:-hv.x}; out.push({x:p.x,y:ground(p.x,p.z)+.03,z:p.z,t,bank:Math.asin(cl(dot(n,left),-1,1)),pitch:Math.atan2(-dot(n,hv),n.y),aoa,v:V,land:true,vx:v.x,vz:v.z}); break; }
     }
     return out;
   }
@@ -917,6 +918,12 @@ const LAUNCH0=8, TS={shot:"air",run:false,rel:release*REL_DEG,launch:LAUNCH0,pow
 let tsRelease=release;
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 const windVec=()=>{ const ws=windStr*WIND_MS; return {x:windDir==="crossL"?ws:windDir==="crossR"?-ws:0, z:windDir==="head"?ws:windDir==="tail"?-ws:0}; };
+/* the disc's attitude as it leaves the hand, in radians: yaw = aim, pitch = nose up, bank = hyzer/anhyzer (+ tips the left edge down).
+   An air shot's numbers are exactly what DiscPhys starts from; nose angle works out to the launch setting. */
+function releasePose(){
+  const r=TS.rel*Math.PI/180*throwDir;
+  return {yaw:-TS.aim*Math.PI/180, pitch:TS.launch*Math.PI/180, bank:TS.shot==="roller"?throwDir*1.1+r*.4:TS.shot==="grenade"?Math.PI+r:r};
+}
 function throwPts(d){
   const w=windVec(), lf=(TS.launch-LAUNCH0)/10, pw=TS.power/100;
   if(TS.shot==="air") return DiscPhys.fly([d.n,d.s,d.g,d.t,d.f],{mph:DiscPhys.armMph(armFt*(TS.run?1.1:1))*Math.sqrt(pw),launch:9+lf*7,nose:-1+lf*3,hyzer:TS.rel,dir:throwDir,aim:TS.aim,wind:()=>w});
@@ -931,13 +938,14 @@ function throwPts(d){
   if(roller){ D*=.32; H=.35+Math.min(H,2)*.25; } else { D*=.6; H=H*1.6+2.5; }
   const T=2.2+D/26, N=200, out=[], cr=w.x*R.x+w.z*R.z, al=w.x*A.x+w.z*A.z;
   const sideFt=p=>(-t*dist*.04*Math.sin(Math.PI/2*Math.min(p/.7,1))-f*dist*.035*Math.pow(Math.max(0,(p-.5)/.5),2.2)-rel*dist*.025*Math.sin(Math.PI/2*Math.min(p/.5,1)))*throwDir;
-  let dc=0, da=0;
+  const pose=releasePose(); let dc=0, da=0;
   for(let i=0;i<=N;i++){
     const u=i/N, p=.45*u+.55*(1-Math.pow(1-u,1.6)), k=T/N*(.55+.45*u); if(i){ dc+=cr*.2*k; da+=al*.05*k; }   // wind drift
     const lat=(roller?sideFt(p)*FT*.35:throwDir*D*.2*Math.pow(p,1.8))+dc, fwd=p*D+da;
     const y=roller?1.4*(1-p)+H*Math.sin(Math.PI*p)*(1+.3*p)/1.12:1.9*(1-p)+H*Math.sin(Math.PI*Math.pow(p,.75));
-    out.push({x:A.x*fwd+R.x*lat,y:Math.max(y,.04),z:A.z*fwd+R.z*lat,t:u*T,bank:roller?throwDir*1.1:Math.PI});
+    out.push({x:A.x*fwd+R.x*lat,y:Math.max(y,.04),z:A.z*fwd+R.z*lat,t:u*T,bank:pose.bank});
   }
+  for(let i=0;i<=N;i++){ const a=out[Math.max(0,i-1)], b=out[Math.min(N,i+1)], u=i/N; out[i].pitch=pose.pitch*(1-u)+clampN(Math.atan2(b.y-a.y,Math.hypot(b.x-a.x,b.z-a.z)),-.5,.5)*u; }   // nose follows the path down
   const a=out[N-1], b=out[N]; let hd=Math.atan2(b.x-a.x,b.z-a.z), x=b.x, z=b.z; const v=clampN(Math.hypot(b.x-a.x,b.z-a.z)/(T/N),3,30);
   if(roller){
     // turn and fade steer and size a roller, same as game.html: change both together
@@ -959,7 +967,7 @@ function tsDraw(){
   $("ts-note").textContent=(SHOT_TXT[TS.shot]||"Hyzer tips the outside edge down, anhyzer tips it up. Run-up adds distance.")+" Wind and max distance come from Conditions at the top.";
 }
 function tsReset(){ Object.assign(TS,{shot:"air",run:false,rel:release*REL_DEG,launch:LAUNCH0,power:100,aim:0}); tsRelease=release; tsDraw(); }
-function tsSet(k,v){ TS[k]=v; tsDraw(); if(st.mode!=="idle"){ queue=[]; idle(current); } }
+function tsSet(k,v){ TS[k]=v; tsDraw(); pose(); }
 function flightFor(d){
   const pts=throwPts(d), end=pts[pts.length-1];
   return {pts, D:Math.max(8,...pts.map(p=>-p.z)), H:Math.max(...pts.map(p=>p.y)), T:end.t};
@@ -969,7 +977,7 @@ function flightPos(F,u,out){
   const P=F.pts, t=u*F.T; let i=Math.min(P.length-2,Math.floor(u*(P.length-1)));
   while(i>0&&P[i].t>t) i--; while(i<P.length-2&&P[i+1].t<t) i++;
   const a=P[i], b=P[i+1], f=Math.min(1,Math.max(0,(t-a.t)/((b.t-a.t)||1))), m=(p,q)=>p+(q-p)*f;
-  F.bank=m(a.bank,b.bank); F.m=b.m;
+  F.bank=m(a.bank,b.bank); F.m=b.m; F.pitch=m(a.pitch||0,b.pitch||0);
   return out.set(m(a.x,b.x), Math.max(m(a.y,b.y),0.04), m(a.z,b.z));
 }
 
@@ -1005,13 +1013,21 @@ function show(d){
 }
 function hud(lines){ $("d3-hud").textContent=lines; }
 function idle(d){
-  show(d); st={mode:"idle",t:0};
+  aimArrow.visible=false; show(d); st={mode:"idle",t:0};
   active.position.set(0,1.3,0); active.rotation.set(0,0,0);
   hud(`${d.n}\n${d.s} | ${d.g} | ${d.t} | ${d.f}\nTap Throw`);
   $("d3-camlabel").textContent="inspect";
 }
+/* hold the disc at its release angle, seen from behind the thrower's shoulder, while the settings change */
+const aimArrow=new THREE.ArrowHelper(new THREE.Vector3(0,0,-1),new THREE.Vector3(),.5,0xff7a1a,.13,.08); aimArrow.visible=false; scene.add(aimArrow);
+function pose(){
+  const was=st.mode==="pose";
+  if(!was){ queue=[]; show(current); active.position.set(0,1.3,0); const p=releasePose(); active.rotation.set(p.pitch,p.yaw,p.bank,"YXZ"); st={mode:"pose",t:0,cut:true}; }
+  hud(`${current.n}  ${throwTxt()}\nlaunch ${TS.launch}° · aim ${$("ts-aim-v").textContent.toLowerCase()}`);
+  $("d3-camlabel").textContent="release angle";
+}
 function throwDisc(d){
-  show(d);
+  aimArrow.visible=false; show(d);
   const F=flightFor(d);
   st={mode:"flying",d,F,u:0,maxH:0,trail:newTrail(new THREE.Color(d.c)),last:new THREE.Vector3(0,1.5,0)};
   active.rotation.set(0,0,0);
@@ -1038,6 +1054,18 @@ function frame(now){
     camera.lookAt(0,1.3,0); rightTrees.visible=true;
     sun.position.set(6,14,8); sun.target.position.set(0,0,0);
   }
+  else if(st.mode==="pose"){
+    st.t+=dtReal; const q=releasePose(), k=1-Math.exp(-dtReal*12), R=active.rotation;
+    R.set(R.x+(q.pitch-R.x)*k,R.y+(q.yaw-R.y)*k,R.z+(q.bank-R.z)*k,"YXZ");
+    active.position.set(0,1.3,0); sp.rotation.y-=throwDir*dtReal*.8;
+    const up=TS.shot==="air"?(9+(TS.launch-LAUNCH0)*.7)*Math.PI/180:q.pitch, c=Math.cos(up);   // arrow: the way it leaves the hand
+    const dirV=new THREE.Vector3(-Math.sin(R.y)*c,Math.sin(up),-Math.cos(R.y)*c);
+    aimArrow.visible=true; aimArrow.setDirection(dirV); aimArrow.position.set(0,1.3,0).addScaledVector(dirV,.26);
+    const eye=new THREE.Vector3(.42,1.62,1.0); camera.up.set(0,1,0);
+    if(st.cut){ camera.position.copy(eye); st.cut=false; } else camera.position.lerp(eye,1-Math.exp(-dtReal*5));
+    look.set(0,1.4,-.12); camera.lookAt(look); rightTrees.visible=true;
+    sun.position.set(6,14,8); sun.target.position.set(0,0,0);
+  }
   else if(st.mode==="flying"||st.mode==="landed"){
     const d=st.d, F=st.F;
     if(st.mode==="flying"){
@@ -1046,7 +1074,7 @@ function frame(now){
       const vx=ahead.x-back.x, vz=ahead.z-back.z;
       const yaw=Math.atan2(-vx,-vz);
       const bank=st.bank=st.bank==null||TS.shot==="air"||F.m==="fall"?F.bank:st.bank+(F.bank-st.bank)*(1-Math.exp(-dt*9));   // rollers ease onto their edge
-      const pitch=F.m?0:.12-.3*Math.pow(u,4);
+      const pitch=F.pitch;
       active.position.copy(pos);
       active.rotation.set(pitch,yaw,bank,"YXZ");
       if(F.m==="roll") sp.rotation.y-=Math.hypot(vx,vz)/(.02*F.T)*dt/DISC_SCALE*Math.sign(bank||1);   // rolling on edge
@@ -1198,9 +1226,11 @@ updateWind();
 ["rel","launch","power","aim"].forEach(k=>$("ts-"+k).addEventListener("input",e=>tsSet(k,+e.target.value)));
 document.querySelectorAll("#ts-shot button").forEach(b=>b.onclick=()=>tsSet("shot",b.dataset.shot));
 $("ts-run").onclick=()=>tsSet("run",!TS.run);
-$("ts-reset").onclick=()=>{ tsReset(); if(st.mode!=="idle"){ queue=[]; idle(current); } };
+$("ts-reset").onclick=()=>{ tsReset(); pose(); };
 tsDraw();
-throwListeners.push(()=>{ updateWind(); if(release!==tsRelease){ tsRelease=release; TS.rel=release*REL_DEG; tsDraw(); } if(st.mode!=="idle"){ queue=[]; idle(current); } });
+let tsDir=throwDir;
+throwListeners.push(()=>{ updateWind(); const turned=release!==tsRelease||throwDir!==tsDir; tsDir=throwDir; if(release!==tsRelease){ tsRelease=release; TS.rel=release*REL_DEG; tsDraw(); }
+  if(turned||st.mode==="pose"){ pose(); return; } if(st.mode!=="idle"){ queue=[]; idle(current); } });
 window.throw3D=name=>{
   const i=D3.findIndex(d=>d.n===name); if(i<0) return;
   sel.value=String(i); queue=[]; tsReset(); drawArtPanel(); throwDisc(D3[i]);

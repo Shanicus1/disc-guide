@@ -1328,14 +1328,14 @@ const DiscPhys=(()=>{
       const fw=nrm({x:vh.x-dn*n.x,y:vh.y-dn*n.y,z:vh.z-dn*n.z}), q=.5*RHO*V*V*AREA;
       const al=cl(aoa,-.35,.42), stall=aoa>.42?Math.max(.3,1-(aoa-.42)*1.6):1;
       const CL=(C.CL0+C.CLa*al)*stall*liftM, CD=(C.CD0+C.CDa*(aoa-C.A0)*(aoa-C.A0))*dragM, sp=V/C.Vr, CM=C.CM0+C.CMt*cl(sp,0,1.6)+C.CMslow*Math.max(0,1-sp)-C.CMfast*Math.max(0,sp-1)+C.CMa*cl(aoa,-.5,.6);
-      if(i%2===0){ const hv=nrm({x:v.x,y:0,z:v.z}), left={x:hv.z,y:0,z:-hv.x}; out.push({x:p.x,y:p.y,z:p.z,t,bank:Math.asin(cl(dot(n,left),-1,1)),aoa,v:V}); }
+      if(i%2===0){ const hv=nrm({x:v.x,y:0,z:v.z}), left={x:hv.z,y:0,z:-hv.x}; out.push({x:p.x,y:p.y,z:p.z,t,bank:Math.asin(cl(dot(n,left),-1,1)),pitch:Math.atan2(-dot(n,hv),n.y),aoa,v:V}); }
       const F={x:(q*(CL*Ld.x-CD*vh.x))/M,y:(q*(CL*Ld.y-CD*vh.y))/M-G9,z:(q*(CL*Ld.z-CD*vh.z))/M};
       v={x:v.x+F.x*dt,y:v.y+F.y*dt,z:v.z+F.z*dt}; p={x:p.x+v.x*dt,y:p.y+v.y*dt,z:p.z+v.z*dt};
       // gyroscopic precession: the pitching moment rolls the spinning disc
       const Mm=q*DIA*CM, ax=cross(fw,n), k=Mm/(INER*w);
       n=nrm({x:n.x+ax.x*k*dt,y:n.y+ax.y*k*dt,z:n.z+ax.z*k*dt});
       w*=Math.exp(-dt*.06); t+=dt;
-      if(p.y<=ground(p.x,p.z)+.03){ const hv=nrm({x:v.x,y:0,z:v.z}), left={x:hv.z,y:0,z:-hv.x}; out.push({x:p.x,y:ground(p.x,p.z)+.03,z:p.z,t,bank:Math.asin(cl(dot(n,left),-1,1)),aoa,v:V,land:true,vx:v.x,vz:v.z}); break; }
+      if(p.y<=ground(p.x,p.z)+.03){ const hv=nrm({x:v.x,y:0,z:v.z}), left={x:hv.z,y:0,z:-hv.x}; out.push({x:p.x,y:ground(p.x,p.z)+.03,z:p.z,t,bank:Math.asin(cl(dot(n,left),-1,1)),pitch:Math.atan2(-dot(n,hv),n.y),aoa,v:V,land:true,vx:v.x,vz:v.z}); break; }
     }
     return out;
   }
