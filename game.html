@@ -1777,11 +1777,11 @@ function simulate(d,power,aimDeg,rel,dir,opt={}){
             sx=nx; sz=nz; pts.push({x:sx,z:sz,y:gY(sx,sz)+REST+Hh*4*f*(1-f),t:t0s+T*f,m:"skip",bank:lb*(1-f*.6)}); }
           t0s+=T; vS*=.55; if(stop) break; }
         result.x=sx; result.z=sz; result.skipped=Math.round(sk*100); } }
-    const curlRaw=-(d[2]+d[3]*.6)+(rel<0?-rel*1.5:0), rollChance=opt.det?0:clamp((-e.t-.25*e.f-(rel<0?rel*.9:0)-.7)*.2,0,.28);
+    const curlRaw=-(d[3]+d[4]*.6)+(rel<0?-rel*1.5:0), rollChance=opt.det?0:clamp((-e.t-.25*e.f-(rel<0?rel*.9:0)-.7)*.2,0,.28);
     const rolls=style==="roller"||(style==="air"&&r()<rollChance);
     if(rolls){
       const curl=clamp(curlRaw,-4,4), lean=(curl*dir>=0?1:-1)*1.32;
-      let L=style==="roller"?e.dist*FT*.8*clamp(1-.06*(d[2]+d[3]),.5,1.35):2+r()*7;
+      let L=style==="roller"?e.dist*FT*.8*clamp(1-.06*(d[3]+d[4]),.5,1.35):2+r()*7;
       L*=(1-.3*G.wx.rain)*(.85+r()*.3); const v=vS*.75, Tr=clamp(2*L/v,1,7.5), n=Math.max(12,Math.round(L/.4));
       let prevS=0;
       for(let i2=1;i2<=n;i2++){ const f=i2/n, sNow=L*(1-(1-f)*(1-f)), ds=sNow-prevS; prevS=sNow;

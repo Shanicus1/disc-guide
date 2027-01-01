@@ -911,7 +911,7 @@ function refreshMaterials(d){
 
 /* ---------- throw settings: the same controls as the game, for this replay only ----------
    Air shots use DiscPhys exactly as the game does. Rollers and grenades copy game.html's simulate(), minus its random misses. */
-const SHOT_TXT={air:"",roller:"Roller: a low release on edge, so a short flight and then it rolls. The release angle steers it.",
+const SHOT_TXT={air:"",roller:"Roller: a low release on edge, so a short flight and then it rolls. Overstable discs curl back, understable ones roll further.",
   grenade:"Grenade: thrown overhead and upside down. It goes tall and short, curves hard, then dives."};
 const LAUNCH0=8, TS={shot:"air",run:false,rel:release*REL_DEG,launch:LAUNCH0,power:100,aim:0};
 let tsRelease=release;
@@ -940,8 +940,8 @@ function throwPts(d){
   }
   const a=out[N-1], b=out[N]; let hd=Math.atan2(b.x-a.x,b.z-a.z), x=b.x, z=b.z; const v=clampN(Math.hypot(b.x-a.x,b.z-a.z)/(T/N),3,30);
   if(roller){
-    // game.html steers and sizes rollers from glide and turn, so this does too: change both together
-    const curl=clampN(-(d.g+d.t*.6)+(rel<0?-rel*1.5:0),-4,4), lean=(curl*throwDir>=0?1:-1)*1.32, L=dist*FT*.8*clampN(1-.06*(d.g+d.t),.5,1.35), Tr=clampN(2*L/(v*.75),1,7.5), n=Math.max(12,Math.round(L/.4)), yR=DISC_SCALE*Math.sin(1.32)+.03;
+    // turn and fade steer and size a roller, same as game.html: change both together
+    const curl=clampN(-(d.t+d.f*.6)+(rel<0?-rel*1.5:0),-4,4), lean=(curl*throwDir>=0?1:-1)*1.32, L=dist*FT*.8*clampN(1-.06*(d.t+d.f),.5,1.35), Tr=clampN(2*L/(v*.75),1,7.5), n=Math.max(12,Math.round(L/.4)), yR=DISC_SCALE*Math.sin(1.32)+.03;
     let was=0;
     for(let i=1;i<=n;i++){ const q=i/n, s=L*(1-(1-q)*(1-q)); hd-=throwDir*curl*.06*(.2+q*1.6)/n*6; x+=Math.sin(hd)*(s-was); z+=Math.cos(hd)*(s-was); was=s; out.push({x,y:yR,z,t:T+Tr*q,bank:lean,m:"roll"}); }
     for(let i=1;i<=6;i++){ const q=i/6, bk=lean*(1-q*q); x+=Math.sin(hd)*.03; z+=Math.cos(hd)*.03; out.push({x,y:DISC_SCALE*Math.abs(Math.sin(bk))+.04,z,t:T+Tr+q*.45,bank:bk,m:"fall"}); }
