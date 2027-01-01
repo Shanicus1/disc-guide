@@ -21,8 +21,8 @@
   .tip{font-size:.85rem;margin-top:24px}
   .disc.art{background-size:cover;background-position:center}
   a.card.new{border-style:dashed;border-color:var(--green)} a.card.new .disc{background:transparent;border:2px dashed var(--green);box-shadow:none;display:grid;place-items:center;color:var(--green);font-size:1.6rem;font-weight:800}
-  .ps{position:relative;margin:8px 0 4px} #pq{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;padding:0 90px 0 40px}
-  .ps::before{content:"🔍";position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:.9rem;opacity:.7} #pc{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.78rem;color:var(--muted)}
+  .ps{position:relative;margin:8px 0 4px} #pq,#cq{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;padding:0 90px 0 40px}
+  .ps::before{content:"🔍";position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:.9rem;opacity:.7} #pc,#cc{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:.78rem;color:var(--muted)}
   .pmore{font-size:.85rem;color:var(--muted);margin:2px 4px 8px}
   h2{font-size:1rem;margin:22px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 </style>
@@ -41,9 +41,15 @@
   <div id="online"></div>
   </div>
   <a class="card new" href="account.html" id="newbag"><div class="disc">＋</div><div><b id="newbag-t">Add your bag</b><span id="newbag-s">Make an account, pick your discs and add a photo of each one</span></div></a>
+  <h2>Courses</h2>
+  <p class="pmore">Live weather at each course. Open one to see the wind on every hole.</p>
+  <div class="ps"><input id="cq" type="search" placeholder="Search courses, cities or counties" autocomplete="off" aria-label="Search courses"><span id="cc"></span></div>
+  <div id="cnone" class="pmore" hidden>No courses match that search.</div>
+  <div id="courses"></div>
   <p class="tip">On a phone, open a guide and use your browser's "Add to Home Screen" to keep it like an app. Set your max distance in the Conditions bar at the top of your guide.</p>
 </main>
 <script src="config.js"></script>
+<script src="weather.js?v=2"></script>
 <script type="module">
 // Everyone who has made an account, with their disc counts, straight from the account service.
 import { api, ready } from "./accounts.js?v=6";
